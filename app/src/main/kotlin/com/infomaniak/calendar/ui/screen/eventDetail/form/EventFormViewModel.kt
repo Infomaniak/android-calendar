@@ -17,6 +17,8 @@
  */
 package com.infomaniak.calendar.ui.screen.eventDetail.form
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
@@ -35,6 +37,11 @@ import com.infomaniak.calendar.components.eventdetail.models.EventDraft
 import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.calendar.manager.TimeZoneManager
 import com.infomaniak.calendar.ui.screen.eventDetail.EventCreationCalendarsUseCase
+import com.infomaniak.core.common.cancellable
+import com.infomaniak.core.sentry.SentryLog
+import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.MeetRoom
+import com.infomaniak.multiplatform_calendar.core.managers.CalendarManager
 import com.infomaniak.calendar.ui.screen.eventDetail.EventDetailUiState
 import com.infomaniak.calendar.ui.screen.eventDetail.EventLoader
 import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
@@ -47,6 +54,7 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
@@ -66,6 +74,7 @@ class EventFormViewModel(
     private val eventLoader: EventLoader,
     private val settingsDataValues: SettingsDataValues,
     private val timeZoneManager: TimeZoneManager,
+    private val calendarManager: CalendarManager,
     private val calendarBookableResourcesManager: CalendarBookableResourcesManager,
 ) : ViewModel() {
     /** The form once loaded, for the screens it opens. */
@@ -76,6 +85,11 @@ class EventFormViewModel(
         private set
 
     private var isInitialized = false
+
+    /** In memory only: after process death, a generated URL is saved like a typed one, without its description block. */
+    var generatedMeetRoom: MeetRoom? = null
+        private set
+    private var generateKMeetJob: Job? = null
 
     fun initCreation(mode: EventCreationMode) {
         if (isInitialized) return
@@ -146,6 +160,20 @@ class EventFormViewModel(
         }
     }
 
+    fun generateKMeetUrl() {
+        val formState = formState ?: return
+        if (generateKMeetJob?.isActive == true) return
+        generateKMeetJob = viewModelScope.launch {
+            runCatching { calendarManager.generateMeetRoom(CalendarId(formState.calendar.id)) }
+                .cancellable()
+                .onSuccess { room ->
+                    generatedMeetRoom = room
+                    formState.kMeetUrlTextState.setTextAndPlaceCursorAtEnd(room.url)
+                }
+                .onFailure { SentryLog.e(TAG, "generateKMeetUrl() failed", it) }
+        }
+    }
+
     @AssistedFactory
     @ViewModelAssistedFactoryKey(EventFormViewModel::class)
     @ContributesIntoMap(AppScope::class)
@@ -158,6 +186,7 @@ class EventFormViewModel(
     companion object {
         private const val FORM_KEY = "form"
         private const val INITIAL_DRAFT_KEY = "initialDraft"
+        private const val TAG = "EventFormViewModel"
 
         private val NullableFormSaver = Saver<EventFormState?, Any>(
             save = { formState -> formState?.let { with(EventFormState.Saver) { save(it) } } },
