@@ -86,6 +86,8 @@
     </plurals>
     <string name="noAttendeesLabel">Ingen</string>
     <string name="notificationAllDay">Hele dagen</string>
+    <string name="notificationBeforeAt">%1$s før kl. %2$s</string>
+    <string name="notificationOnTheDayAt">På selve dagen kl. %1$s</string>
     <string name="notificationTimeAfter">%1$s etter</string>
     <string name="notificationTimeAtStart">På tidspunktet for hendelsen</string>
     <string name="notificationTimeBefore">%1$s før</string>

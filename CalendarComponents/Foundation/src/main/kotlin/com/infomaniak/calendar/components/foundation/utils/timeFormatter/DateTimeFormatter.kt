@@ -24,10 +24,13 @@ import androidx.compose.ui.res.stringResource
 import com.infomaniak.calendar.components.resources.R
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import java.util.Locale
+import kotlin.math.ceil
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 private const val SHORT_NUMERIC_DATE_SKELETON = "dM"
@@ -58,6 +61,12 @@ internal fun LocalDate.formatShortNumericDate(locale: Locale, currentYear: Int):
     return format(skeleton, locale)
 }
 
+
+@Composable
+fun reminderOffsetText(offset: Duration, isAllDay: Boolean): String {
+    return if (isAllDay) offset.formatAllDayOffset() else offset.formatDurationOffset()
+}
+
 /** `1 hour, 30 minutes before`, `At the event time`, `2 days after`, weeks being the largest unit of duration we display. */
 @Composable
 @ReadOnlyComposable
@@ -83,6 +92,22 @@ fun Duration.formatDuration(): String {
         val days = (totalDays % DateTimeUnit.WEEK.days).toInt()
         return formatDurationParts(weeks, days, hours, minutes)
     }
+}
+
+/** An all-day event's reminder [this] long after its start, midnight: the day it rings on and at what time. */
+@Composable
+fun Duration.formatAllDayOffset(): String {
+    val daysBefore = ceil(-this / 1.days).toInt().coerceAtLeast(0)
+    val time = (this + daysBefore.days).let { LocalTime.fromSecondOfDay(it.inWholeSeconds.toInt()) }.formatExplicitTimeLabel()
+    if (daysBefore == 0) return stringResource(R.string.notificationOnTheDayAt, time)
+
+    val weeks = daysBefore / DateTimeUnit.WEEK.days
+    val amount = if (daysBefore % DateTimeUnit.WEEK.days == 0) {
+        pluralStringResource(R.plurals.weekAmount, weeks, weeks)
+    } else {
+        pluralStringResource(R.plurals.dayAmount, daysBefore, daysBefore)
+    }
+    return stringResource(R.string.notificationBeforeAt, amount, time)
 }
 
 @Composable

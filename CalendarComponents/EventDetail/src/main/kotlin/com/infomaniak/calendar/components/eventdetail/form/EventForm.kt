@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.components.eventdetail.form
 
+import android.R.attr.value
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
@@ -74,8 +75,6 @@ import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetail
 import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailCalendarGroups
 import com.infomaniak.calendar.components.foundation.utils.rememberInitialFocusRequester
 import com.infomaniak.core.common.utils.today
-import com.infomaniak.designsystem.icons.EsdsIcons
-import com.infomaniak.designsystem.icons.symbols.List
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -117,15 +116,15 @@ fun EventForm(
         Section {
             item { shapes ->
                 AllDaySwitch(
-                    checked = state.isAllDay::value,
-                    onCheckedChange = { state.isAllDay.value = it },
+                    checked = state::isAllDay,
+                    onCheckedChange = state::updateIsAllDay,
                     shapes = shapes,
                 )
             }
 
             dateAndTimeEditable(
                 dateAndTimeState = state.dateAndTimeState,
-                isAllDay = state.isAllDay::value,
+                isAllDay = state::isAllDay,
                 selectedEntryState = selectedEntryState,
                 onTimeZoneClick = onTimeZoneClick,
             )
@@ -170,12 +169,14 @@ fun EventForm(
 
         ReminderItemsSection(
             reminders = state.reminders,
+            isAllDay = state.isAllDay,
             onRemove = { reminder -> state.reminders.remove(reminder) },
             onAddClick = { isReminderOffsetDialogVisible = true },
         )
 
         ReminderDialog(
             reminders = state.reminders,
+            isAllDay = state.isAllDay,
             onCustomReminderClick = onCustomReminderClick,
             isReminderOffsetDialogVisible = isReminderOffsetDialogVisible,
             setIsReminderOffsetDialogVisible = { isReminderOffsetDialogVisible = it },
@@ -216,12 +217,14 @@ fun EventForm(
 @Composable
 private fun ReminderDialog(
     reminders: SnapshotStateList<EventDetailUi.Reminder>,
+    isAllDay: Boolean,
     onCustomReminderClick: () -> Unit,
     isReminderOffsetDialogVisible: Boolean,
     setIsReminderOffsetDialogVisible: (Boolean) -> Unit,
 ) {
     if (isReminderOffsetDialogVisible) {
         ReminderOffsetDialog(
+            isAllDay = isAllDay,
             selectedOffset = null,
             onOffsetSelect = { offset ->
                 if (offset != null) {
@@ -246,6 +249,7 @@ private fun ReminderDialog(
 @Composable
 private fun ReminderItemsSection(
     reminders: SnapshotStateList<EventDetailUi.Reminder>,
+    isAllDay: Boolean,
     onRemove: (EventDetailUi.Reminder) -> Unit,
     onAddClick: () -> Unit,
 ) {
@@ -262,6 +266,7 @@ private fun ReminderItemsSection(
                 key(reminder) { // Required for proper appearance/disappearance animation
                     AnimatedReminderItem(
                         reminder = reminder,
+                        isAllDay = isAllDay,
                         isVisible = reminder in reminders,
                         onRemoveClick = { onRemove(reminder) },
                         onExitFinish = { lastRenderedReminders -= reminder },
@@ -289,6 +294,7 @@ private fun AnimatedReminderItem(
     onRemoveClick: () -> Unit,
     onExitFinish: () -> Unit,
     shapes: ListItemShapes,
+    isAllDay: Boolean,
     modifier: Modifier = Modifier,
     animateEnter: Boolean = true,
 ) {
@@ -303,6 +309,7 @@ private fun AnimatedReminderItem(
     ) {
         ReminderItemEditable(
             reminder = reminder,
+            isAnAllDayEvent = isAllDay,
             shapes = shapes,
             onRemoveClick = onRemoveClick,
             modifier = Modifier.reminderSharedBounds(reminder),

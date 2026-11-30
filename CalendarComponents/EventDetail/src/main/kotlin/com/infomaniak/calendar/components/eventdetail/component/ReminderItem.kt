@@ -41,14 +41,17 @@ import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.models.ReminderTime
 import com.infomaniak.calendar.components.eventdetail.modifier.reminderSharedBounds
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatAllDayOffset
 import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDateTime
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDurationOffset
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.reminderOffsetText
 import com.infomaniak.core.common.utils.today
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Cross
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -59,6 +62,7 @@ import com.infomaniak.core.common.R as RCommon
 @Composable
 internal fun ReminderItem(
     reminder: EventDetailUi.Reminder,
+    isAnAllDayEvent: Boolean,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
@@ -71,7 +75,7 @@ internal fun ReminderItem(
         contentPadding = contentPadding + ListItemDefaults.ContentPadding,
         trailingContent = {
             Text(
-                text = reminderTimeText(reminder.time),
+                text = reminderTimeText(reminder.time, isAnAllDayEvent),
                 style = MaterialTheme.typography.labelLarge,
                 textAlign = TextAlign.End,
                 modifier = Modifier.fillMaxWidth(0.5f),
@@ -82,9 +86,9 @@ internal fun ReminderItem(
 }
 
 @Composable
-internal fun reminderTimeText(time: ReminderTime): String {
+internal fun reminderTimeText(time: ReminderTime, isAllDay: Boolean): String {
     return when (time) {
-        is ReminderTime.Offset -> time.duration.formatDurationOffset()
+        is ReminderTime.Offset -> reminderOffsetText(time.duration, isAllDay)
         is ReminderTime.Absolute -> {
             val timeZone = LocalTimeZone.current
             val currentYear = Clock.today(timeZone).year
@@ -97,6 +101,7 @@ internal fun reminderTimeText(time: ReminderTime): String {
 @Composable
 internal fun ReminderItemEditable(
     reminder: EventDetailUi.Reminder,
+    isAnAllDayEvent: Boolean,
     onRemoveClick: () -> Unit,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
@@ -111,7 +116,7 @@ internal fun ReminderItemEditable(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.md),
             ) {
-                Text(reminderTimeText(reminder.time), style = MaterialTheme.typography.labelLarge)
+                Text(reminderTimeText(reminder.time, isAllDay = isAnAllDayEvent), style = MaterialTheme.typography.labelLarge)
                 IconButton(onClick = onRemoveClick) {
                     Icon(EsdsIcons.Cross.Small, contentDescription = stringResource(RCommon.string.deleteButton))
                 }
@@ -127,6 +132,7 @@ private fun PreviewReminderItemEditable() {
     MaterialTheme {
         Surface {
             ReminderItemEditable(
+                isAnAllDayEvent = false,
                 reminder = EventDetailUi.Reminder(
                     type = EventDetailUi.Reminder.Type.Push,
                     time = ReminderTime.Offset((-15).minutes),
@@ -144,6 +150,7 @@ private fun PreviewAbsoluteReminder() {
     MaterialTheme {
         Surface {
             ReminderItem(
+                isAnAllDayEvent = false,
                 reminder =
                     EventDetailUi.Reminder(
                         EventDetailUi.Reminder.Type.Email,
@@ -161,6 +168,7 @@ private fun PreviewAbsoluteReminderNextYear() {
     MaterialTheme {
         Surface {
             ReminderItem(
+                isAnAllDayEvent = false,
                 reminder = EventDetailUi.Reminder(
                     EventDetailUi.Reminder.Type.Email,
                     ReminderTime.Absolute(Instant.parse("2027-05-20T07:00:00Z")),
@@ -177,6 +185,7 @@ private fun PreviewOffsetReminder() {
     MaterialTheme {
         Surface {
             ReminderItem(
+                isAnAllDayEvent = false,
                 reminder = EventDetailUi.Reminder(
                     EventDetailUi.Reminder.Type.Push,
                     ReminderTime.Offset((-90).minutes),
@@ -193,6 +202,7 @@ private fun PreviewLongOffsetReminder() {
     MaterialTheme {
         Surface {
             ReminderItem(
+                isAnAllDayEvent = false,
                 reminder = EventDetailUi.Reminder(
                     EventDetailUi.Reminder.Type.Push,
                     ReminderTime.Offset(90.days + 30.minutes),
@@ -209,6 +219,7 @@ private fun PreviewOffsetReminderAtStart() {
     MaterialTheme {
         Surface {
             ReminderItem(
+                isAnAllDayEvent = false,
                 reminder = EventDetailUi.Reminder(
                     EventDetailUi.Reminder.Type.Push,
                     ReminderTime.Offset((0).seconds),

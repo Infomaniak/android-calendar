@@ -86,6 +86,8 @@
     </plurals>
     <string name="noAttendeesLabel">Aucun</string>
     <string name="notificationAllDay">Toute la journée</string>
+    <string name="notificationBeforeAt">%1$s avant à %2$s</string>
+    <string name="notificationOnTheDayAt">Le jour même à %1$s</string>
     <string name="notificationTimeAfter">%1$s après</string>
     <string name="notificationTimeAtStart">À l’heure de l’évènement</string>
     <string name="notificationTimeBefore">%1$s avant</string>

@@ -73,7 +73,8 @@ class EventFormState(
     val eventColorState = mutableStateOf(eventColor)
     var calendar by mutableStateOf(calendar)
         private set
-    val isAllDay = mutableStateOf(isAllDay)
+    var isAllDay by mutableStateOf(isAllDay)
+        private set
     val dateAndTimeState = DateAndTimeState(
         start = DateAndTimeState.Entry(
             date = mutableStateOf(start.date),
@@ -117,12 +118,19 @@ class EventFormState(
         organizerSource = OrganizerSource.Dynamic(owner)
     }
 
+    /** Switches the event between all-day and timed, clearing its reminders. */
+    fun updateIsAllDay(isAllDay: Boolean) {
+        if (isAllDay == this.isAllDay) return
+        this.isAllDay = isAllDay
+        reminders.clear()
+    }
+
     fun toEventDraft(): EventDraft {
         return EventDraft(
             title = titleTextState.text.toString(),
             color = eventColorState.value.getColorToStore(),
             calendarId = calendar.id,
-            isAllDay = isAllDay.value,
+            isAllDay = isAllDay,
             start = start,
             startTimeZone = dateAndTimeState.start.timeZone,
             end = end,

@@ -86,6 +86,8 @@
     </plurals>
     <string name="noAttendeesLabel">Κανένας</string>
     <string name="notificationAllDay">Όλη την ημέρα</string>
+    <string name="notificationBeforeAt">%1$s πριν στις %2$s</string>
+    <string name="notificationOnTheDayAt">Την ίδια ημέρα στις %1$s</string>
     <string name="notificationTimeAfter">%1$s μετά</string>
     <string name="notificationTimeAtStart">Κατά την ώρα του γεγονότος</string>
     <string name="notificationTimeBefore">%1$s πριν</string>

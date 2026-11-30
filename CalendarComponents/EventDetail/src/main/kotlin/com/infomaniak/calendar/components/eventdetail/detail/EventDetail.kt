@@ -159,7 +159,7 @@ fun EventDetail(
 
             Section {
                 reminders.forEach { reminder ->
-                    item { ReminderItem(reminder = reminder, shapes = it) }
+                    item { ReminderItem(reminder = reminder, isAnAllDayEvent = isAllDay, shapes = it) }
                 }
             }
 

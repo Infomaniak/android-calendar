@@ -34,27 +34,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDurationOffset
+import com.infomaniak.calendar.components.eventdetail.models.ReminderPreset
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.reminderOffsetText
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
 
-private val reminderOffsetPresets = listOf(
-    null,
-    Duration.ZERO,
-    (-5).minutes,
-    (-10).minutes,
-    (-15).minutes,
-    (-30).minutes,
-    (-1).hours,
-    (-1).days,
-)
 
 @Composable
 internal fun ReminderOffsetDialog(
+    isAllDay: Boolean,
     selectedOffset: Duration?,
     onOffsetSelect: (offset: Duration?) -> Unit,
     onCustomClick: () -> Unit,
@@ -74,16 +63,16 @@ internal fun ReminderOffsetDialog(
             ) {
                 val colors = ListItemDefaults.colors(containerColor = AlertDialogDefaults.containerColor)
 
-                reminderOffsetPresets.forEach { offset ->
-                    val isSelected = offset == selectedOffset
+                ReminderPreset.presetsFor(isAllDay).forEach { preset ->
+                    val isSelected = preset.offset == selectedOffset
 
                     ListItem(
                         selected = isSelected,
-                        onClick = { onOffsetSelect(offset) },
+                        onClick = { onOffsetSelect(preset.offset) },
                         trailingContent = { RadioButton(selected = isSelected, onClick = null) },
                         colors = colors,
                     ) {
-                        offset?.let { Text(it.formatDurationOffset()) } ?: Text(stringResource(R.string.alarmOffsetNone))
+                        preset.offset?.let { Text(reminderOffsetText(it, isAllDay)) } ?: Text(stringResource(R.string.alarmOffsetNone))
                     }
                 }
 
@@ -99,6 +88,26 @@ internal fun ReminderOffsetDialog(
 @Composable
 private fun Preview() {
     MaterialTheme {
-        ReminderOffsetDialog(selectedOffset = null, onOffsetSelect = {}, onCustomClick = {}, onDismissRequest = {})
+        ReminderOffsetDialog(
+            isAllDay = false,
+            selectedOffset = null,
+            onOffsetSelect = {},
+            onCustomClick = {},
+            onDismissRequest = {},
+        )
+    }
+}
+
+@Preview(showSystemUi = true)
+@Composable
+private fun PreviewAllDay() {
+    MaterialTheme {
+        ReminderOffsetDialog(
+            isAllDay = true,
+            selectedOffset = null,
+            onOffsetSelect = {},
+            onCustomClick = {},
+            onDismissRequest = {},
+        )
     }
 }
