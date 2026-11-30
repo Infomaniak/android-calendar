@@ -40,6 +40,10 @@
     <string name="generalSettingsStartOfWeekLabel">Veckans början</string>
     <string name="generalSettingsUseDeviceTimeZoneLabel">Automatisk tidszon</string>
     <string name="monthTitle">Månad</string>
+    <string name="nextEventWidgetDescription">Ditt nästa evenemang i en överblick</string>
+    <string name="nextEventWidgetEmpty">Inget evenemang</string>
+    <string name="nextEventWidgetName">Nästa evenemang</string>
+    <string name="nextEventWidgetTomorrow">Imorgon</string>
     <string name="noWritableCalendar">Ingen redigerbar kalender hittades</string>
     <string name="notificationActionOpenMap">Öppna karta</string>
     <plurals name="notificationActionSnooze">

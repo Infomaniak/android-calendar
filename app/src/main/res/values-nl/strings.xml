@@ -40,6 +40,10 @@
     <string name="generalSettingsStartOfWeekLabel">Begin van de week</string>
     <string name="generalSettingsUseDeviceTimeZoneLabel">Automatische tijdzone</string>
     <string name="monthTitle">Maand</string>
+    <string name="nextEventWidgetDescription">Je volgende evenement in één oogopslag</string>
+    <string name="nextEventWidgetEmpty">Geen evenement</string>
+    <string name="nextEventWidgetName">Volgend evenement</string>
+    <string name="nextEventWidgetTomorrow">Morgen</string>
     <string name="noWritableCalendar">Geen bewerkbare kalender gevonden</string>
     <string name="notificationActionOpenMap">Kaart openen</string>
     <plurals name="notificationActionSnooze">

@@ -40,6 +40,10 @@
     <string name="generalSettingsStartOfWeekLabel">Wochenanfang</string>
     <string name="generalSettingsUseDeviceTimeZoneLabel">Automatische Zeitzone</string>
     <string name="monthTitle">Monat</string>
+    <string name="nextEventWidgetDescription">Ihr nächster Anlass auf einen Blick</string>
+    <string name="nextEventWidgetEmpty">Kein Anlass</string>
+    <string name="nextEventWidgetName">Nächster Anlass</string>
+    <string name="nextEventWidgetTomorrow">Morgen</string>
     <string name="noWritableCalendar">Kein bearbeitbarer Kalender gefunden</string>
     <string name="notificationActionOpenMap">Karte öffnen</string>
     <plurals name="notificationActionSnooze">

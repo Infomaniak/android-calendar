@@ -40,6 +40,10 @@
     <string name="generalSettingsStartOfWeekLabel">Viikon aloituspäivä</string>
     <string name="generalSettingsUseDeviceTimeZoneLabel">Automaattinen aikavyöhyke</string>
     <string name="monthTitle">Kuukausi</string>
+    <string name="nextEventWidgetDescription">Seuraava tapahtumasi yhdellä silmäyksellä</string>
+    <string name="nextEventWidgetEmpty">Ei tapahtumia</string>
+    <string name="nextEventWidgetName">Seuraava tapahtuma</string>
+    <string name="nextEventWidgetTomorrow">Huomenna</string>
     <string name="noWritableCalendar">Muokattavaa kalenteria ei löytynyt</string>
     <string name="notificationActionOpenMap">Avaa kartta</string>
     <plurals name="notificationActionSnooze">

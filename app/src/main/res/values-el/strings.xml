@@ -40,6 +40,10 @@
     <string name="generalSettingsStartOfWeekLabel">Έναρξη εβδομάδας</string>
     <string name="generalSettingsUseDeviceTimeZoneLabel">Αυτόματη ζώνη ώρας</string>
     <string name="monthTitle">Μήνας</string>
+    <string name="nextEventWidgetDescription">Η επόμενη εκδήλωσή σας με μια ματιά</string>
+    <string name="nextEventWidgetEmpty">Καμία εκδήλωση</string>
+    <string name="nextEventWidgetName">Επόμενη εκδήλωση</string>
+    <string name="nextEventWidgetTomorrow">Αύριο</string>
     <string name="noWritableCalendar">Δεν βρέθηκε επεξεργάσιμο ημερολόγιο</string>
     <string name="notificationActionOpenMap">Άνοιγμα χάρτη</string>
     <plurals name="notificationActionSnooze">
