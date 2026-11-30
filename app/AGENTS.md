@@ -251,8 +251,10 @@ app/
 - **Opening the app on a destination**: notifications and widgets open `MainActivity` with a `PendingDestination`
   intent (`PendingDestination.toIntent`, its own `calendar://` data per destination so PendingIntents don't merge).
   `MainActivity` keeps it (saved across recreation, ignored when launched from recents since the task replays it) until
-  the user is connected, then navigates: `Day` sets the shared visible date and replaces the root with the day view,
-  `EventCreation` and `EventDetail` are pushed. The activity is exported: unreadable extras are ignored.
+  the user is connected, then navigates: `Today` sets the shared visible date to today and replaces the root with the day
+  view, `EventCreation` (on today) and `EventDetail` are pushed. `Today` and `EventCreation` carry no date: today is read in
+  the settings time zone when navigating, so a widget not redrawn since midnight can't open yesterday. The activity is
+  exported: unreadable extras are ignored.
 - **Next event widget** (`widget/nextEvent/`, Jetpack Glance): a fixed 2×2 widget (`SizeMode.Single`,
   `resizeMode="none"`) showing today (settings time zone) with a "+" creating an event on it, over the next event within
   30 days (`NextEventFinder`: an ongoing event stays until its end, the one started last first; all-day ones included,

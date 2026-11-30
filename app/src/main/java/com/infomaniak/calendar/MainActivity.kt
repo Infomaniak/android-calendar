@@ -67,7 +67,10 @@ import com.infomaniak.calendar.ui.navigation.state.rememberToolbarScrollableStat
 import com.infomaniak.calendar.ui.state.LocalVisibleDayState
 import com.infomaniak.calendar.ui.state.LocalWeekNumbering
 import com.infomaniak.calendar.ui.theme.CalendarTheme
+import com.infomaniak.core.common.utils.today
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.datetime.LocalDate
+import kotlin.time.Clock
 import com.infomaniak.core.common.R as RCore
 
 // Copied from internal value inside enableEdgeToEdge()
@@ -180,7 +183,7 @@ private fun MainContent(
     LaunchedEffect(pendingDestination, isUserConnected) {
         val destination = pendingDestination ?: return@LaunchedEffect
         if (isUserConnected) {
-            backStack.navigateTo(destination, visibleDayState, onCalendarViewSelected)
+            backStack.navigateTo(destination, Clock.today(uiState.timeZone), visibleDayState, onCalendarViewSelected)
             onClearPendingDestination()
         }
     }
@@ -211,18 +214,19 @@ private fun MainContent(
 
 private fun NavBackStack<NavDestination>.navigateTo(
     destination: PendingDestination,
+    today: LocalDate,
     visibleDayState: VisibleDayState,
     onCalendarViewSelected: (NavDestination.CalendarView) -> Unit,
 ) {
     when (destination) {
-        is PendingDestination.Day -> {
+        PendingDestination.Today -> {
             // A day view composed anew starts on the visible date, one already shown jumps to it
-            visibleDayState.updateVisibleDate(destination.date)
-            visibleDayState.jumpTo(destination.date)
+            visibleDayState.updateVisibleDate(today)
+            visibleDayState.jumpTo(today)
             onCalendarViewSelected(NavDestination.CalendarView.Day)
             replaceRoot(NavDestination.CalendarView.Day)
         }
-        is PendingDestination.EventCreation -> addOnce(NavDestination.EventForm.EventCreation(destination.date))
+        PendingDestination.EventCreation -> addOnce(NavDestination.EventForm.EventCreation(today))
         is PendingDestination.EventDetail -> addOnce(NavDestination.EventDetail(destination.occurrenceId))
     }
 }
