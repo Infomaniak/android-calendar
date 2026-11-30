@@ -260,8 +260,8 @@ app/
   Taps open the day view on today, the event creation on today or the event detail. `NextEventRepository` (app-scoped)
   observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone`; the widget loads its first state before
   `provideContent` and collects it inside. `NextEventWidgetUpdater` (started from `MainApplication`) collects it only while
-  widgets exist (`NextEventWidgetReceiver.onEnabled` / `onDisabled`), calls `updateAll` on each change and sets an inexact,
-  non-wakeup alarm at `NextEventWidgetState.nextRefresh` (the current event's end, the next one's start or midnight)
+  widgets exist (`NextEventWidgetReceiver.onEnabled` / `onDisabled`), calls `updateAll` on each change and sets a non-wakeup
+  alarm, exact when `AlarmScheduler.canScheduleExactAlarms()` allows it, at `NextEventWidgetState.nextRefresh` (the current event's end, the next one's start or midnight)
   for the non-exported `NextEventWidgetRefreshReceiver`; `BootReceiver` refreshes it too (boot, time / format / time zone
   change), and Glance redraws it on a language change. Glance can't round corners before API 31: backgrounds are tinted
   drawables (`widget_*`). Event colors come from the KMP event colors, like `EventItem`'s. Previews use Glance's `@Preview`.

@@ -26,6 +26,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.core.content.getSystemService
 import androidx.glance.appwidget.updateAll
+import com.infomaniak.calendar.notification.AlarmScheduler
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -43,13 +44,14 @@ import kotlin.time.Instant
 
 /**
  * Keeps the next event widgets up to date while some are on the home screen: redrawn whenever what they show changes, and
- * woken up by an inexact alarm when the time moves it on (an event ends or starts, the day changes).
+ * woken up by an alarm when the time moves it on (an event ends or starts, the day changes), exact when allowed.
  */
 @Inject
 @SingleIn(AppScope::class)
 class NextEventWidgetUpdater(
     private val appContext: Context,
     private val repository: NextEventRepository,
+    private val alarmScheduler: AlarmScheduler,
 ) {
     private val alarmManager by lazy { appContext.getSystemService<AlarmManager>() }
     private val widgetChanges = MutableStateFlow(0)
@@ -97,7 +99,12 @@ class NextEventWidgetUpdater(
         val alarmManager = alarmManager ?: return
         // Not a wakeup alarm: a widget only needs to be up to date once the screen is on.
         runCatching {
-            alarmManager.set(AlarmManager.RTC, at.toEpochMilliseconds(), refreshPendingIntent())
+            val atMs = at.toEpochMilliseconds()
+            if (alarmScheduler.canScheduleExactAlarms()) {
+                alarmManager.setExact(AlarmManager.RTC, atMs, refreshPendingIntent())
+            } else {
+                alarmManager.set(AlarmManager.RTC, atMs, refreshPendingIntent())
+            }
         }.onFailure { exception ->
             Log.w(TAG, "Failed to schedule the widget refresh", exception)
         }
