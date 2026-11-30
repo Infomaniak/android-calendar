@@ -88,7 +88,7 @@ fun NextEventWidgetContent(
     ) {
         if (state != null) {
             Header(
-                day = state.today.formatWidgetDay(locale),
+                day = if (isCompact) state.today.formatWidgetShortDay(locale) else state.today.formatWidgetDay(locale),
                 isCompact = isCompact,
                 onDayClick = onDayClick,
                 onCreateEventClick = onCreateEventClick,
@@ -212,6 +212,11 @@ private fun CompactLaterPreview() {
     val later = NextEventPreviewData.today.plus(2, DateTimeUnit.DAY)
     PreviewContent(NextEventPreviewData.state(NextEventPreviewData.event(date = later)))
 }
+
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 110, heightDp = 110)
+@Composable
+private fun CompactTodayPreview() = PreviewContent(NextEventPreviewData.state(NextEventPreviewData.event()))
 
 @OptIn(ExperimentalGlancePreviewApi::class)
 @Preview(widthDp = 160, heightDp = 160)

@@ -30,11 +30,15 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import com.infomaniak.calendar.components.resources.R as RComponents
 
-// A fixed pattern, so the widget's header keeps the same layout in every language, like the day view's header.
+// Fixed patterns, so the widget's header keeps the same layout in every language, like the day view's header.
 private const val DAY_PATTERN = "EEEE d"
+private const val SHORT_DAY_PATTERN = "EEE d"
 
 /** `Monday 21`, the widget's header. */
 internal fun LocalDate.formatWidgetDay(locale: Locale): String = format(DAY_PATTERN, locale)
+
+/** `Wed 21`, the header of the widget at its smallest size. */
+internal fun LocalDate.formatWidgetShortDay(locale: Locale): String = format(SHORT_DAY_PATTERN, locale)
 
 /** Nothing on [today], `Tomorrow` on the next day, `Wed, Dec 23` later on: the day the widget's event happens. */
 internal fun LocalDate.formatWidgetEventDay(context: Context, locale: Locale, today: LocalDate): String? = when (this) {
