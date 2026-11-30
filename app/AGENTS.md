@@ -265,14 +265,15 @@ app/
   Taps open the day view on today, the event creation on today or the event detail. `NextEventRepository` (app-scoped)
   observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone`; the widget loads its first state before
   `provideContent` and collects it inside. `NextEventWidgetUpdater` (started from `MainApplication`) collects it only while
-  widgets exist (`NextEventWidgetReceiver.onEnabled` / `onDisabled`), calls `updateAll` on each change and sets a non-wakeup
-  alarm, exact when `AlarmScheduler.canScheduleExactAlarms()` allows it, at `NextEventWidgetState.nextRefresh`
-  (`NextEventFinder.nextRefresh`: the shown event's start, or its end once started, or midnight if sooner; data changes
-  come through the observed flow) for the non-exported `NextEventWidgetRefreshReceiver`;
-  `BootReceiver` refreshes it too (boot, time / format / time zone change). `NextEventWidgetUpdater.refresh` reads a fresh
-  state itself (`NextEventRepository.loadState`), sets the next alarm and redraws, within the broadcast's time, without
-  waiting for the collector. Glance redraws it on a language change. Glance can't round corners before API 31: backgrounds are tinted
-  drawables (`widget_*`). Event colors come from the KMP event colors, like `EventItem`'s. Previews use Glance's `@Preview`.
+  widgets exist (`NextEventWidgetReceiver.onEnabled` / `onDisabled`). `refreshAndReschedule` is the only path setting
+  the alarm and calling `updateAll`: from the collector with the observed state, or from the non-exported
+  `NextEventWidgetRefreshReceiver` and `BootReceiver` (boot, time / format / time zone change; side by side with the
+  reminders sync), which await it within `BroadcastRefreshTimeout` and get a fresh state (`NextEventRepository.loadState`,
+  bounded, else a 15 min inexact retry). Calls are serialized and one overtaken by a newer call leaves it the work. The
+  alarm is non-wakeup, exact when `AlarmScheduler.canScheduleExactAlarms()` allows it, at
+  `NextEventWidgetState.nextRefresh` (`NextEventFinder.nextRefresh`: the shown event's start, or its end once started, or
+  midnight if sooner; data changes come through the observed flow). Glance redraws it on a language change. Glance can't
+  round corners before API 31: backgrounds are tinted drawables (`widget_*`). Event colors come from the KMP event colors, like `EventItem`'s. Previews use Glance's `@Preview`.
 - **Shared logic**: Prefer reusing models / logic from `com.infomaniak.multiplatform_calendar.*` instead of duplicating
   Android-only equivalents.
   KMP's `EventDaySlice` spans `startDate` through `endDate`; the app identifies each slice by its occurrence and

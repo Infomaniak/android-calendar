@@ -25,7 +25,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Duration.Companion.seconds
 
 /** Refreshes the next event widgets at the time [NextEventWidgetUpdater] scheduled, when what they show moves on. */
 class NextEventWidgetRefreshReceiver : BroadcastReceiver() {
@@ -36,7 +35,9 @@ class NextEventWidgetRefreshReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                withTimeoutOrNull(RefreshTimeout) { context.appGraph.nextEventWidgetUpdater.refresh() }
+                withTimeoutOrNull(NextEventWidgetUpdater.BroadcastRefreshTimeout) {
+                    context.appGraph.nextEventWidgetUpdater.refreshAndReschedule()
+                }
             } finally {
                 pendingResult.finish()
             }
@@ -45,8 +46,5 @@ class NextEventWidgetRefreshReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_REFRESH = "com.infomaniak.calendar.widget.nextEvent.ACTION_REFRESH"
-
-        // A broadcast must be done within 10 seconds
-        private val RefreshTimeout = 8.seconds
     }
 }

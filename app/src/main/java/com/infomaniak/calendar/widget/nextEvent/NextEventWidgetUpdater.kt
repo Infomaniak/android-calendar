@@ -40,6 +40,13 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
@@ -55,6 +62,8 @@ class NextEventWidgetUpdater(
 ) {
     private val alarmManager by lazy { appContext.getSystemService<AlarmManager>() }
     private val widgetChanges = MutableStateFlow(0)
+    private val refreshMutex = Mutex()
+    private val lastRequestId = AtomicLong()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun startObserving(scope: CoroutineScope) {
@@ -70,10 +79,7 @@ class NextEventWidgetUpdater(
                         emptyFlow()
                     }
                 }
-                .collectLatest { state ->
-                    scheduleRefresh(at = state.nextRefresh)
-                    updateWidgets()
-                }
+                .collectLatest { state -> refreshAndReschedule(state) }
         }
     }
 
@@ -81,17 +87,29 @@ class NextEventWidgetUpdater(
     fun onWidgetsChanged() = widgetChanges.update { it + 1 }
 
     /**
-     * Shows the widgets again, as the time moved on or its format, the time zone or the language changed, and sets the next
-     * alarm, without relying on [startObserving]'s collector, which may not be running yet in a process just woken up.
+     * The only path setting the widgets' alarm and redrawing them, from the observed [state], or from a fresh one read here
+     * (as the time moved on or its format, the time zone or the language changed) when called from a broadcast, which
+     * mustn't rely on [startObserving]'s collector. Calls run one at a time, and a call overtaken by a newer one leaves it
+     * the alarm and the redraw, so an older state never arms the alarm last. Without a fresh state in time, a retry is set.
      */
-    suspend fun refresh() {
-        repository.refresh()
-        if (!hasWidgets()) {
-            cancelRefresh()
-            return
+    suspend fun refreshAndReschedule(state: NextEventWidgetState? = null) {
+        val requestId = lastRequestId.incrementAndGet()
+
+        refreshMutex.withLock {
+            if (!hasWidgets()) return cancelRefresh()
+
+            val currentState = state ?: withTimeoutOrNull(StateTimeout) { repository.loadState() }
+            if (requestId != lastRequestId.get()) return
+
+            if (currentState == null) {
+                scheduleRefresh(at = Clock.System.now() + RetryDelay, exactIfAllowed = false)
+                return
+            }
+            scheduleRefresh(at = currentState.nextRefresh)
+            // The shared state, which the widgets draw, has to move on with the time too.
+            if (state == null) repository.refresh()
+            updateWidgets()
         }
-        scheduleRefresh(at = repository.loadState().nextRefresh)
-        updateWidgets()
     }
 
     private suspend fun updateWidgets() {
@@ -103,12 +121,12 @@ class NextEventWidgetUpdater(
         return runCatching { AppWidgetManager.getInstance(appContext).getAppWidgetIds(receiver).isNotEmpty() }.getOrDefault(false)
     }
 
-    private fun scheduleRefresh(at: Instant) {
+    private fun scheduleRefresh(at: Instant, exactIfAllowed: Boolean = true) {
         val alarmManager = alarmManager ?: return
         // Not a wakeup alarm: a widget only needs to be up to date once the screen is on.
         runCatching {
             val atMs = at.toEpochMilliseconds()
-            if (alarmScheduler.canScheduleExactAlarms()) {
+            if (exactIfAllowed && alarmScheduler.canScheduleExactAlarms()) {
                 alarmManager.setExact(AlarmManager.RTC, atMs, refreshPendingIntent())
             } else {
                 alarmManager.set(AlarmManager.RTC, atMs, refreshPendingIntent())
@@ -129,7 +147,14 @@ class NextEventWidgetUpdater(
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    private companion object {
-        const val TAG = "NextEventWidgetUpdater"
+    companion object {
+        private const val TAG = "NextEventWidgetUpdater"
+
+        /** How long a broadcast receiver waits for [refreshAndReschedule], within the 10 seconds it's given. */
+        val BroadcastRefreshTimeout = 8.seconds
+
+        // Short enough for the alarm to be set again within BroadcastRefreshTimeout.
+        private val StateTimeout = 5.seconds
+        private val RetryDelay = 15.minutes
     }
 }
