@@ -24,9 +24,11 @@ import androidx.glance.GlanceId
 import androidx.glance.action.actionStartActivity
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import com.infomaniak.calendar.MainActivity
 import com.infomaniak.calendar.extensions.appGraph
+import com.infomaniak.calendar.ui.navigation.PendingDestination
 import com.infomaniak.calendar.widget.CalendarWidgetTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -44,12 +46,17 @@ class NextEventWidget : GlanceAppWidget() {
 
         provideContent {
             val state by repository.state.collectAsState(initialState)
+            // Without a state yet, the app opens on its own last view.
+            val today = state?.today
+            fun open(destination: PendingDestination) = actionStartActivity(destination.toIntent(context))
+
             CalendarWidgetTheme {
                 NextEventWidgetContent(
                     state = state,
-                    onDayClick = actionStartActivity<MainActivity>(),
-                    onCreateEventClick = actionStartActivity<MainActivity>(),
-                    onEventClick = { actionStartActivity<MainActivity>() },
+                    onDayClick = today?.let { open(PendingDestination.Day(it)) } ?: actionStartActivity<MainActivity>(),
+                    onCreateEventClick = today?.let { open(PendingDestination.EventCreation(it)) }
+                        ?: actionStartActivity<MainActivity>(),
+                    onEventClick = { event -> open(PendingDestination.EventDetail(event.occurrenceId)) },
                 )
             }
         }
