@@ -19,6 +19,8 @@ package com.infomaniak.calendar.widget.nextEvent
 
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -40,6 +42,16 @@ class NextEventUiTest {
         assertEquals(LocalDate(2026, 11, 2), event.lastDay)
         assertFalse(event.lastsADayOrMore)
         assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
+        assertTrue(event.isWidgetTimingWrapping(isNarrow = false, is24Hour = true))
+    }
+
+    @Test
+    fun `an event of 24 hours on the clock keeps its times when DST makes it 23 hours long`() {
+        val zone = TimeZone.of("Europe/Zurich")
+        val event = event(start = LocalDateTime(2026, 3, 28, 10, 0), end = LocalDateTime(2026, 3, 29, 10, 0), zone)
+
+        assertFalse(event.lastsADayOrMore)
+        assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
     }
 
     @Test
@@ -50,5 +62,8 @@ class NextEventUiTest {
         assertTrue(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
     }
 
-    private fun event(start: LocalDateTime, end: LocalDateTime) = NextEventPreviewData.event().copy(start = start, end = end)
+    private fun event(start: LocalDateTime, end: LocalDateTime, timeZone: TimeZone = TimeZone.UTC): NextEventUi {
+        val duration = end.toInstant(timeZone) - start.toInstant(timeZone)
+        return NextEventPreviewData.event().copy(start = start, end = end, duration = duration)
+    }
 }

@@ -24,7 +24,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.minus
-import kotlinx.datetime.plus
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 
 /** The event shown by the next event widget, its bounds read on the settings time zone's clock. */
 @Immutable
@@ -35,12 +36,16 @@ data class NextEventUi(
     val isAllDay: Boolean,
     val start: LocalDateTime,
     val end: LocalDateTime,
+    /** The time elapsed from [start] to [end], their clock times being an hour off it across a DST change. */
+    val duration: Duration,
     val colors: NextEventColorsUi,
 ) {
     /** The last day the event takes up, its [end] being exclusive: an event ending at midnight ends on the day before. */
     val lastDay: LocalDate
         get() = if (end.time == LocalTime(0, 0) && end.date > start.date) end.date.minus(1, DateTimeUnit.DAY) else end.date
 
-    /** Whether the event lasts 24 hours or more, by the clock: shorter ones are shown with their times only. */
-    val lastsADayOrMore: Boolean get() = end >= LocalDateTime(start.date.plus(1, DateTimeUnit.DAY), start.time)
+    val isOnSeveralDays: Boolean get() = lastDay > start.date
+
+    /** Whether 24 hours or more elapse during the event: a narrow widget shows shorter ones with their times only. */
+    val lastsADayOrMore: Boolean get() = duration >= 24.hours
 }

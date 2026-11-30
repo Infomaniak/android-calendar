@@ -24,6 +24,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 /** Sample data for the widget's previews. */
@@ -36,6 +37,7 @@ internal object NextEventPreviewData {
         isAllDay: Boolean = false,
         date: LocalDate = today,
     ) = NextEventUi(
+        duration = if (isAllDay) 24.hours else 1.hours,
         occurrenceId = OccurrenceId.Master(EventId("event://preview")),
         title = title,
         location = location,
