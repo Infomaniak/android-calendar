@@ -38,6 +38,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -45,6 +46,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -69,6 +71,7 @@ class NextEventWidgetUpdater(
     private val widgetChanges = MutableStateFlow(0)
     private val refreshRequests = CoalescedRequests()
     private val _state = MutableStateFlow<NextEventWidgetState?>(null)
+    private val observedDay = MutableStateFlow<LocalDate?>(null)
 
     /** What the widgets show, set by the latest refresh, `null` while none is shown. */
     val state: StateFlow<NextEventWidgetState?> = _state.asStateFlow()
@@ -77,9 +80,8 @@ class NextEventWidgetUpdater(
     fun startObserving(scope: CoroutineScope) {
         scope.launch { refreshRequests.process(::refresh) }
         scope.launch {
-            widgetChanges
-                .map { hasWidgets() }
-                .distinctUntilChanged()
+            // Observed again on a new day, as the observed range starts on the day it's observed from.
+            combine(widgetChanges.map { hasWidgets() }.distinctUntilChanged(), observedDay) { hasWidgets, _ -> hasWidgets }
                 .flatMapLatest { hasWidgets -> if (hasWidgets) repository.state else emptyFlow() }
                 .collect { requestRefresh() }
         }
@@ -115,6 +117,7 @@ class NextEventWidgetUpdater(
 
         scheduleRefresh(at = state.nextRefresh)
         _state.value = state
+        observedDay.value = state.today
         if (updateWidgets()) cancelRetry()
     }
 
