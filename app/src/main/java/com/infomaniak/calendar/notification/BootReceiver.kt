@@ -39,6 +39,8 @@ class BootReceiver : BroadcastReceiver() {
                     appGraph.calendarDataValues.scheduledAlarmIds.setValue(emptySet())
                 }
                 appGraph.alarmScheduler.syncUpcomingAlarms()
+                // The time, its format or the time zone may have changed what the widgets show
+                appGraph.nextEventWidgetUpdater.refresh()
             } finally {
                 pendingResult.finish()
             }

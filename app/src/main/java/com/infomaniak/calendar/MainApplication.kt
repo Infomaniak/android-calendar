@@ -65,6 +65,7 @@ class MainApplication : Application(), MetroApplication {
 
         appGraph.calendarNotificationChannels.startObserving(applicationScope)
         appGraph.alarmScheduler.startObserving(applicationScope)
+        appGraph.nextEventWidgetUpdater.startObserving(applicationScope)
 
         initStoredAccounts()
         appGraph.cachedCalendarManager // Start loading calendars now so they're ready before any screen needs them
