@@ -32,20 +32,19 @@ import com.infomaniak.calendar.notification.AlarmScheduler
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -54,6 +53,9 @@ import kotlin.time.Instant
 /**
  * Keeps the next event widgets up to date while some are on the home screen: redrawn whenever what they show changes, and
  * woken up by an alarm when the time moves it on (an event ends or starts, the day changes), exact when allowed.
+ *
+ * Every trigger only requests a refresh, run by a single worker one at a time: it arms a retry first, so an alarm is
+ * always set whatever happens next, then reads the state at that time, draws it and sets the alarm it calls for.
  */
 @Inject
 @SingleIn(AppScope::class)
@@ -64,54 +66,51 @@ class NextEventWidgetUpdater(
 ) {
     private val alarmManager by lazy { appContext.getSystemService<AlarmManager>() }
     private val widgetChanges = MutableStateFlow(0)
-    private val refreshMutex = Mutex()
-    private val lastRequestId = AtomicLong()
+    private val refreshRequests = CoalescedRequests()
+    private val _state = MutableStateFlow<NextEventWidgetState?>(null)
+
+    /** What the widgets show, set by the latest refresh. */
+    val state: StateFlow<NextEventWidgetState?> = _state.asStateFlow()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun startObserving(scope: CoroutineScope) {
+        scope.launch { refreshRequests.process(::refresh) }
         scope.launch {
             widgetChanges
                 .map { hasWidgets() }
                 .distinctUntilChanged()
-                .flatMapLatest { hasWidgets ->
-                    if (hasWidgets) {
-                        repository.state
-                    } else {
-                        cancelRefresh()
-                        emptyFlow()
-                    }
-                }
-                .collectLatest { state -> refreshAndReschedule(state) }
+                .flatMapLatest { hasWidgets -> if (hasWidgets) repository.state else emptyFlow() }
+                .collect { requestRefresh() }
         }
     }
 
-    /** To call when widgets are added or removed, to only observe the events while some are shown. */
-    fun onWidgetsChanged() = widgetChanges.update { it + 1 }
+    /** To call when widgets are added, updated or removed, to only observe the events while some are shown. */
+    fun onWidgetsChanged() {
+        widgetChanges.update { it + 1 }
+        requestRefresh()
+    }
 
-    /**
-     * The only path setting the widgets' alarm and redrawing them, from the observed [state], or from a fresh one read here
-     * (as the time moved on or its format, the time zone or the language changed) when called from a broadcast, which
-     * mustn't rely on [startObserving]'s collector. Calls run one at a time, and a call overtaken by a newer one leaves it
-     * the alarm and the redraw, so an older state never arms the alarm last. Without a fresh state in time, a retry is set.
-     */
-    suspend fun refreshAndReschedule(state: NextEventWidgetState? = null) {
-        val requestId = lastRequestId.incrementAndGet()
+    fun requestRefresh() = refreshRequests.request()
 
-        refreshMutex.withLock {
-            if (!hasWidgets()) return cancelRefresh()
+    /** Requests a refresh and waits for it, for broadcast receivers, which mustn't rely on [startObserving]'s collector. */
+    suspend fun refreshAndAwait() = refreshRequests.requestAndAwait()
 
-            val currentState = state ?: withTimeoutOrNull(StateTimeout) { repository.loadState() }
-            if (requestId != lastRequestId.get()) return
+    private suspend fun refresh() {
+        if (!hasWidgets()) return cancelRefresh()
 
-            if (currentState == null) {
-                scheduleRefresh(at = Clock.System.now() + RetryDelay, exactIfAllowed = false)
-                return
-            }
-            scheduleRefresh(at = currentState.nextRefresh)
-            // The shared state, which the widgets draw, has to move on with the time too.
-            if (state == null) repository.refresh()
-            updateWidgets()
-        }
+        scheduleRetry()
+        val state = try {
+            withTimeoutOrNull(StateTimeout) { repository.loadState() }
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Log.w(TAG, "Failed to read the widgets' state", exception)
+            null
+        } ?: return
+
+        _state.value = state
+        updateWidgets()
+        scheduleRefresh(at = state.nextRefresh)
     }
 
     private suspend fun updateWidgets() {
@@ -123,12 +122,22 @@ class NextEventWidgetUpdater(
         return runCatching { AppWidgetManager.getInstance(appContext).getAppWidgetIds(receiver).isNotEmpty() }.getOrDefault(false)
     }
 
-    private fun scheduleRefresh(at: Instant, exactIfAllowed: Boolean = true) {
+    /** The safety net replaced by [scheduleRefresh], in case the state can't be read or the refresh is interrupted. */
+    private fun scheduleRetry() {
+        runCatching {
+            val atMs = (Clock.System.now() + RetryDelay).toEpochMilliseconds()
+            alarmManager?.set(AlarmManager.RTC, atMs, refreshPendingIntent(MAIN_REQUEST_CODE))
+        }.onFailure { exception ->
+            Log.w(TAG, "Failed to schedule the widget refresh retry", exception)
+        }
+    }
+
+    private fun scheduleRefresh(at: Instant) {
         val alarmManager = alarmManager ?: return
         // Not a wakeup alarm: a widget only needs to be up to date once the screen is on.
         runCatching {
             val atMs = at.toEpochMilliseconds()
-            if (exactIfAllowed && alarmScheduler.canScheduleExactAlarms()) {
+            if (alarmScheduler.canScheduleExactAlarms()) {
                 alarmManager.setExact(AlarmManager.RTC, atMs, refreshPendingIntent(MAIN_REQUEST_CODE))
                 if (isExactAlarmAccessRevocable) {
                     alarmManager.set(AlarmManager.RTC, atMs, refreshPendingIntent(FALLBACK_REQUEST_CODE))
@@ -166,10 +175,9 @@ class NextEventWidgetUpdater(
         // Revoking the exact alarms access silently cancels them, before USE_EXACT_ALARM is granted (API 33).
         private val isExactAlarmAccessRevocable = SDK_INT in Build.VERSION_CODES.S..Build.VERSION_CODES.S_V2
 
-        /** How long a broadcast receiver waits for [refreshAndReschedule], within the 10 seconds it's given. */
+        /** How long a broadcast receiver waits for [refreshAndAwait], within the 10 seconds it's given. */
         val BroadcastRefreshTimeout = 8.seconds
 
-        // Short enough for the alarm to be set again within BroadcastRefreshTimeout.
         private val StateTimeout = 5.seconds
         private val RetryDelay = 15.minutes
     }
