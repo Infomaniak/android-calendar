@@ -35,8 +35,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
 
-/** From the declared minimum size of 2 × 2 cells (110 dp) up to this height, the widget gets a compact layout. */
-internal val NextEventWidgetRegularHeight = 140.dp
+/**
+ * From the declared minimum size of 2 × 2 cells (110 dp) up to this height, the widget gets a compact layout, whose
+ * smaller margins fit 3 lines below the event's title at 110 dp. From this height, the regular one fits 4 of them.
+ */
+internal val NextEventWidgetRegularHeight = 170.dp
 
 /** From the declared minimum size of 2 × 2 cells (110 dp) up to this width, the widget's header has a short weekday. */
 internal val NextEventWidgetWideWidth = 180.dp
