@@ -27,9 +27,10 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * Picks the event the next event widget shows: the ongoing event that started first, kept until its end (the one ending
- * first among those starting together), otherwise the next one to start. All-day events count like the others, cancelled
- * ones are skipped.
+ * Picks the event the next event widget shows, on the first day in the time zone with an ongoing or upcoming event: the
+ * ongoing event that started first, kept until its end (the one ending first among those starting together), otherwise
+ * the next one to start. That day's timed events come first: its all-day ones are only shown once no timed one is left.
+ * Cancelled events are skipped.
  */
 object NextEventFinder {
 
@@ -48,7 +49,18 @@ object NextEventFinder {
     }
 
     private fun select(events: Iterable<EventSummary>, now: Instant, timeZone: TimeZone): Candidate? {
-        val (ongoing, upcoming) = candidates(events, now, timeZone).partition { it.start <= now }
+        val today = now.toLocalDateTime(timeZone).date
+        val candidates = candidates(events, now, timeZone)
+        // An ongoing event is on today, an upcoming one on the day it starts.
+        fun Candidate.day() = maxOf(start.toLocalDateTime(timeZone).date, today)
+
+        val firstDay = candidates.minOfOrNull { it.day() } ?: return null
+        val (timed, allDay) = candidates.filter { it.day() == firstDay }.partition { !it.event.timing.isAllDay }
+        return firstOf(timed.ifEmpty { allDay }, now)
+    }
+
+    private fun firstOf(candidates: List<Candidate>, now: Instant): Candidate? {
+        val (ongoing, upcoming) = candidates.partition { it.start <= now }
         val byStart = compareBy<Candidate> { it.start }.thenBy { it.end }
         return ongoing.minWithOrNull(byStart) ?: upcoming.minWithOrNull(byStart)
     }
