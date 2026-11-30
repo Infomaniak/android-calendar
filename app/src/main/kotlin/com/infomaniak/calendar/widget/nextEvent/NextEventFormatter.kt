@@ -25,6 +25,7 @@ import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatS
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortDateTimeRange
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.plus
 import kotlinx.datetime.toJavaLocalDate
 import java.time.format.DateTimeFormatter
@@ -49,14 +50,21 @@ internal fun LocalDate.formatWidgetEventDay(context: Context, locale: Locale, to
 }
 
 /**
- * `08:00 - 09:00`, or `All day`, its day being shown above it. A timed event lasting several days gets its dates and
- * times, or only its dates when [isNarrow], as both wouldn't fit there.
+ * `08:00 - 09:00`, or `All day`, its day being shown above it. An event taking up several days (its end being exclusive)
+ * gets its dates and times, or only its dates when [isNarrow], as both wouldn't fit there.
  */
-internal fun NextEventUi.formatWidgetTiming(context: Context, locale: Locale, isNarrow: Boolean): String = when {
-    isAllDay -> context.getString(RComponents.string.notificationAllDay)
-    isNarrow && start.date != end.date -> formatShortDateRange(start.date, end.date, locale, currentYear = start.year)
-    else -> formatShortDateTimeRange(start, end, locale, DateFormat.is24HourFormat(context), today = start.date)
+internal fun NextEventUi.formatWidgetTiming(context: Context, locale: Locale, isNarrow: Boolean): String {
+    val is24Hour = DateFormat.is24HourFormat(context)
+    return when {
+        isAllDay -> context.getString(RComponents.string.notificationAllDay)
+        !isOnSeveralDays -> formatShortDateTimeRange(start, end.withDate(start.date), locale, is24Hour, today = start.date)
+        isNarrow -> formatShortDateRange(start.date, lastDay, locale, currentYear = start.year)
+        else -> formatShortDateTimeRange(start, end, locale, is24Hour, today = start.date)
+    }
 }
+
+// So an event ending at midnight is formatted like one ending on its own day: `23:30 - 00:00`.
+private fun LocalDateTime.withDate(date: LocalDate) = LocalDateTime(date, time)
 
 private fun LocalDate.format(pattern: String, locale: Locale): String {
     return toJavaLocalDate().format(DateTimeFormatter.ofPattern(pattern, locale)).replaceFirstChar { it.titlecase(locale) }
