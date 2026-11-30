@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
@@ -59,9 +60,8 @@ class NextEventRepository(
     private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val refreshRequests = MutableStateFlow(0)
 
-    /** Emits again whenever the events, the accounts or the time zone change, and on [refresh]. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val state: Flow<NextEventWidgetState> = combine(
+    private val freshState: Flow<NextEventWidgetState> = combine(
         accountUtils.users.map { it.isNotEmpty() }.distinctUntilChanged(),
         timeZoneManager.timeZone,
         refreshRequests,
@@ -71,14 +71,19 @@ class NextEventRepository(
             if (isConnected) observeEvents(timeZone) else flowOf(stateOf(events = emptyList(), timeZone))
         }
         .distinctUntilChanged()
-        .shareIn(
-            scope = repositoryScope,
-            started = SharingStarted.WhileSubscribed(stopTimeout = 5.seconds, replayExpiration = 0.seconds),
-            replay = 1,
-        )
+
+    /** Emits again whenever the events, the accounts or the time zone change, and on [refresh]. */
+    val state: Flow<NextEventWidgetState> = freshState.shareIn(
+        scope = repositoryScope,
+        started = SharingStarted.WhileSubscribed(stopTimeout = 5.seconds, replayExpiration = 0.seconds),
+        replay = 1,
+    )
 
     /** Reads the state again, as the time it depends on moved on, e.g. once an event ends or the day changes. */
     fun refresh() = refreshRequests.update { it + 1 }
+
+    /** Reads the state at this time, without waiting for [state] to share it. */
+    suspend fun loadState(): NextEventWidgetState = freshState.first()
 
     private fun observeEvents(timeZone: TimeZone): Flow<NextEventWidgetState> {
         val today = Clock.System.now().toLocalDateTime(timeZone).date
