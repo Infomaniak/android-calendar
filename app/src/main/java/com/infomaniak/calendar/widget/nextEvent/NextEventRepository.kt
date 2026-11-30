@@ -25,29 +25,20 @@ import com.infomaniak.multiplatform_calendar.core.managers.CalendarManager
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.shareIn
-import kotlinx.coroutines.flow.update
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
 
 /** Observes what the next event widget shows, in the settings time zone. */
 @Inject
@@ -57,33 +48,20 @@ class NextEventRepository(
     private val calendarManager: CalendarManager,
     timeZoneManager: TimeZoneManager,
 ) {
-    private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val refreshRequests = MutableStateFlow(0)
-
+    /** Emits again whenever the events, the accounts or the time zone change, but not as the time moves on. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val freshState: Flow<NextEventWidgetState> = combine(
+    val state: Flow<NextEventWidgetState> = combine(
         accountUtils.users.map { it.isNotEmpty() }.distinctUntilChanged(),
         timeZoneManager.timeZone,
-        refreshRequests,
-    ) { isConnected, timeZone, _ -> isConnected to timeZone }
+    ) { isConnected, timeZone -> isConnected to timeZone }
         .flatMapLatest { (isConnected, timeZone) ->
             // Logged out, the calendar never emits: the widget shows its empty state.
             if (isConnected) observeEvents(timeZone) else flowOf(stateOf(events = emptyList(), timeZone))
         }
         .distinctUntilChanged()
 
-    /** Emits again whenever the events, the accounts or the time zone change, and on [refresh]. */
-    val state: Flow<NextEventWidgetState> = freshState.shareIn(
-        scope = repositoryScope,
-        started = SharingStarted.WhileSubscribed(stopTimeout = 5.seconds, replayExpiration = 0.seconds),
-        replay = 1,
-    )
-
-    /** Reads the state again, as the time it depends on moved on, e.g. once an event ends or the day changes. */
-    fun refresh() = refreshRequests.update { it + 1 }
-
-    /** Reads the state at this time, without waiting for [state] to share it. */
-    suspend fun loadState(): NextEventWidgetState = freshState.first()
+    /** Reads the state at this time. */
+    suspend fun loadState(): NextEventWidgetState = state.first()
 
     private fun observeEvents(timeZone: TimeZone): Flow<NextEventWidgetState> {
         val today = Clock.System.now().toLocalDateTime(timeZone).date

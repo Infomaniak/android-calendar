@@ -264,13 +264,14 @@ app/
   cancelled ones skipped; "Tomorrow" or its short date with day name and month, Foundation's
   `formatShortDateWithDayName`, above it when not today), or "No event" (also when logged out).
   Taps open the day view on today, the event creation on today or the event detail. `NextEventRepository` (app-scoped)
-  observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone`; the widget loads its first state before
-  `provideContent` and collects it inside. `NextEventWidgetUpdater` (started from `MainApplication`) collects it only while
-  widgets exist (`NextEventWidgetReceiver.onEnabled` / `onDisabled`). `refreshAndReschedule` is the only path setting
-  the alarm and calling `updateAll`: from the collector with the observed state, or from the non-exported
-  `NextEventWidgetRefreshReceiver` and `BootReceiver` (boot, time / format / time zone change; side by side with the
-  reminders sync), which await it within `BroadcastRefreshTimeout` and get a fresh state (`NextEventRepository.loadState`,
-  bounded, else a 15 min inexact retry). Calls are serialized and one overtaken by a newer call leaves it the work. The
+  observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone`. `NextEventWidgetUpdater` (started from
+  `MainApplication`) owns the drawn `state` (the widget waits for the first one before `provideContent`) and refreshes
+  through a single worker (`CoalescedRequests`): triggers only request a refresh, coalesced while one runs. They are the
+  repository's changes, collected only while widgets exist, `NextEventWidgetReceiver` (`onUpdate` / `onEnabled` /
+  `onDisabled`), and the non-exported `NextEventWidgetRefreshReceiver` and `BootReceiver` (boot, time / format / time
+  zone change; side by side with the reminders sync), which await it within `BroadcastRefreshTimeout`. Each run arms a
+  15 min inexact retry first, then reads the state at that time (`loadState`, bounded), draws it (`updateAll`) and
+  replaces the retry with the alarm it calls for, so a timeout or failure never leaves no alarm. That
   alarm is non-wakeup, exact when `AlarmScheduler.canScheduleExactAlarms()` allows it (doubled by an inexact one on
   API 31–32, where revoking the access silently cancels exact alarms), at
   `NextEventWidgetState.nextRefresh` (`NextEventFinder.nextRefresh`: the shown event's start, or its end once started, or

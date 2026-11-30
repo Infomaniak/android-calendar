@@ -36,7 +36,7 @@ class NextEventWidgetRefreshReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 withTimeoutOrNull(NextEventWidgetUpdater.BroadcastRefreshTimeout) {
-                    context.appGraph.nextEventWidgetUpdater.refreshAndReschedule()
+                    context.appGraph.nextEventWidgetUpdater.refreshAndAwait()
                 }
             } finally {
                 pendingResult.finish()

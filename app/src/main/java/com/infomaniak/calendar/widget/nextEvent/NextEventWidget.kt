@@ -30,6 +30,7 @@ import androidx.glance.appwidget.provideContent
 import com.infomaniak.calendar.extensions.appGraph
 import com.infomaniak.calendar.ui.navigation.PendingDestination
 import com.infomaniak.calendar.widget.CalendarWidgetTheme
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
@@ -45,12 +46,15 @@ class NextEventWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(NextEventWidgetCompactSize, NextEventWidgetRegularSize))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val repository = context.appGraph.nextEventRepository
+        val updater = context.appGraph.nextEventWidgetUpdater
         // Waiting for the first state avoids flashing the empty state while the events load.
-        val initialState = withTimeoutOrNull(InitialStateTimeout) { repository.state.first() }
+        if (updater.state.value == null) {
+            updater.requestRefresh()
+            withTimeoutOrNull(InitialStateTimeout) { updater.state.filterNotNull().first() }
+        }
 
         provideContent {
-            val state by repository.state.collectAsState(initialState)
+            val state by updater.state.collectAsState()
             // The app reads today itself when tapped, so a widget not redrawn yet since midnight can't open yesterday.
             fun open(destination: PendingDestination) = actionStartActivity(destination.toIntent(context))
 

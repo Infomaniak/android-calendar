@@ -49,7 +49,7 @@ class BootReceiver : BroadcastReceiver() {
                     // The time, its format or the time zone may have changed what the widgets show
                     launch {
                         withTimeoutOrNull(NextEventWidgetUpdater.BroadcastRefreshTimeout) {
-                            appGraph.nextEventWidgetUpdater.refreshAndReschedule()
+                            appGraph.nextEventWidgetUpdater.refreshAndAwait()
                         }
                     }
                 }
