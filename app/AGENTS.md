@@ -267,8 +267,9 @@ app/
   Taps open the day view on today, the event creation on today or the event detail. `NextEventRepository` (app-scoped)
   observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone`. `NextEventWidgetUpdater` (started from
   `MainApplication`) owns the drawn `state` (dropped once no widget is left; the widget waits for one before
-  `provideContent`) and refreshes through a single worker (`CoalescedRequests`): triggers only request a refresh, coalesced while one runs. They are the
-  repository's changes, collected only while widgets exist, `NextEventWidgetReceiver` (`onUpdate` / `onEnabled` /
+  `provideContent`) and refreshes through a single worker (`CoalescedRequests`): triggers only request a refresh,
+  coalesced while one runs. They are the repository's changes, collected only while widgets exist (and again from each
+  new day a run reads, so its 30 days range follows), `NextEventWidgetReceiver` (`onUpdate` / `onEnabled` /
   `onDisabled`), and the non-exported `NextEventWidgetRefreshReceiver` and `BootReceiver` (boot, time / format / time
   zone change; side by side with the reminders sync), which await it within `BroadcastRefreshTimeout`. Each run arms a
   15 min inexact retry first (its own alarm, so the previous transition keeps its deadline), then reads the state at
