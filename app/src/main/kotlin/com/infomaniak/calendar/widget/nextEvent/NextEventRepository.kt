@@ -90,6 +90,7 @@ class NextEventRepository(
         isAllDay = timing.isAllDay,
         start = timing.startIn(timeZone),
         end = timing.endIn(timeZone),
+        duration = timing.endInstant(timeZone) - timing.startInstant(timeZone),
         colors = NextEventColorsUi(
             accentColor = colors.calendarSourceColor.argb,
             containerColor = colors.containerColor,
