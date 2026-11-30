@@ -270,7 +270,8 @@ app/
   `NextEventWidgetRefreshReceiver` and `BootReceiver` (boot, time / format / time zone change; side by side with the
   reminders sync), which await it within `BroadcastRefreshTimeout` and get a fresh state (`NextEventRepository.loadState`,
   bounded, else a 15 min inexact retry). Calls are serialized and one overtaken by a newer call leaves it the work. The
-  alarm is non-wakeup, exact when `AlarmScheduler.canScheduleExactAlarms()` allows it, at
+  alarm is non-wakeup, exact when `AlarmScheduler.canScheduleExactAlarms()` allows it (doubled by an inexact one on
+  API 31–32, where revoking the access silently cancels exact alarms), at
   `NextEventWidgetState.nextRefresh` (`NextEventFinder.nextRefresh`: the shown event's start, or its end once started, or
   midnight if sooner; data changes come through the observed flow). Glance redraws it on a language change. Glance can't
   round corners before API 31: backgrounds are tinted drawables (`widget_*`). Event colors come from the KMP event colors, like `EventItem`'s. Previews use Glance's `@Preview`.
