@@ -17,21 +17,58 @@
  */
 package com.infomaniak.calendar.manager
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.calendar.model.settings.SettingTimeZone
 import com.infomaniak.calendar.model.settings.toTimeZone
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.TimeZone
 
-/** The time zone the whole app shows dates in, following the time zone setting. */
-// TODO[timeZone]: Observe device time zone updates to notify consumers so they can update data that depend on it.
+/**
+ * The time zone the whole app shows dates in, following the time zone setting, and the device's time zone changes while
+ * the setting follows the device.
+ */
 @Inject
 @SingleIn(AppScope::class)
-class TimeZoneManager(settingsDataValues: SettingsDataValues) {
-    val timeZone: Flow<TimeZone> = settingsDataValues.timeZone.flow.map(SettingTimeZone::toTimeZone).distinctUntilChanged()
+class TimeZoneManager(private val appContext: Context, settingsDataValues: SettingsDataValues) {
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val timeZone: Flow<TimeZone> = settingsDataValues.timeZone.flow
+        .flatMapLatest { setting ->
+            if (setting is SettingTimeZone.Custom) flowOf(setting.toTimeZone()) else observeDeviceTimeZone()
+        }
+        .distinctUntilChanged()
+
+    private fun observeDeviceTimeZone(): Flow<TimeZone> = callbackFlow {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                // The broadcast names the new zone: the process' default zone may not be updated yet when it's received
+                val zoneId = intent.getStringExtra(Intent.EXTRA_TIMEZONE)
+                trySend(zoneId?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault())
+            }
+        }
+        ContextCompat.registerReceiver(
+            appContext,
+            receiver,
+            IntentFilter(Intent.ACTION_TIMEZONE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        // Read once registered, so that no change can be missed in between
+        send(SettingTimeZone.Automatic.toTimeZone())
+        awaitClose { appContext.unregisterReceiver(receiver) }
+    }.conflate()
 }
