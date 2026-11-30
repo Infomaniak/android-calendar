@@ -55,7 +55,8 @@ import kotlin.time.Instant
  * woken up by an alarm when the time moves it on (an event ends or starts, the day changes), exact when allowed.
  *
  * Every trigger only requests a refresh, run by a single worker one at a time: it arms a retry first, so an alarm is
- * always set whatever happens next, then reads the state at that time, draws it and sets the alarm it calls for.
+ * always set whatever happens next, then reads the state at that time, sets the alarm it calls for, draws it and only then
+ * cancels the retry. The retry has its own alarm, so the previous one keeps its deadline until it's replaced.
  */
 @Inject
 @SingleIn(AppScope::class)
@@ -108,13 +109,15 @@ class NextEventWidgetUpdater(
             null
         } ?: return
 
-        _state.value = state
-        updateWidgets()
         scheduleRefresh(at = state.nextRefresh)
+        _state.value = state
+        if (updateWidgets()) cancelRetry()
     }
 
-    private suspend fun updateWidgets() {
-        runCatching { NextEventWidget().updateAll(appContext) }.onFailure { Log.w(TAG, "Failed to update the widgets", it) }
+    private suspend fun updateWidgets(): Boolean {
+        return runCatching { NextEventWidget().updateAll(appContext) }
+            .onFailure { Log.w(TAG, "Failed to update the widgets", it) }
+            .isSuccess
     }
 
     private fun hasWidgets(): Boolean {
@@ -122,14 +125,18 @@ class NextEventWidgetUpdater(
         return runCatching { AppWidgetManager.getInstance(appContext).getAppWidgetIds(receiver).isNotEmpty() }.getOrDefault(false)
     }
 
-    /** The safety net replaced by [scheduleRefresh], in case the state can't be read or the refresh is interrupted. */
+    /** The safety net cancelled once a refresh succeeds, in case the state can't be read or the refresh is interrupted. */
     private fun scheduleRetry() {
         runCatching {
             val atMs = (Clock.System.now() + RetryDelay).toEpochMilliseconds()
-            alarmManager?.set(AlarmManager.RTC, atMs, refreshPendingIntent(MAIN_REQUEST_CODE))
+            alarmManager?.set(AlarmManager.RTC, atMs, refreshPendingIntent(RETRY_REQUEST_CODE))
         }.onFailure { exception ->
             Log.w(TAG, "Failed to schedule the widget refresh retry", exception)
         }
+    }
+
+    private fun cancelRetry() {
+        runCatching { alarmManager?.cancel(refreshPendingIntent(RETRY_REQUEST_CODE)) }
     }
 
     private fun scheduleRefresh(at: Instant) {
@@ -157,6 +164,7 @@ class NextEventWidgetUpdater(
         runCatching {
             alarmManager?.cancel(refreshPendingIntent(MAIN_REQUEST_CODE))
             alarmManager?.cancel(refreshPendingIntent(FALLBACK_REQUEST_CODE))
+            alarmManager?.cancel(refreshPendingIntent(RETRY_REQUEST_CODE))
         }
     }
 
@@ -171,6 +179,7 @@ class NextEventWidgetUpdater(
         private const val TAG = "NextEventWidgetUpdater"
         private const val MAIN_REQUEST_CODE = 0
         private const val FALLBACK_REQUEST_CODE = 1
+        private const val RETRY_REQUEST_CODE = 2
 
         // Revoking the exact alarms access silently cancels them, before USE_EXACT_ALARM is granted (API 33).
         private val isExactAlarmAccessRevocable = SDK_INT in Build.VERSION_CODES.S..Build.VERSION_CODES.S_V2

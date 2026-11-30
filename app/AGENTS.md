@@ -271,8 +271,9 @@ app/
   repository's changes, collected only while widgets exist, `NextEventWidgetReceiver` (`onUpdate` / `onEnabled` /
   `onDisabled`), and the non-exported `NextEventWidgetRefreshReceiver` and `BootReceiver` (boot, time / format / time
   zone change; side by side with the reminders sync), which await it within `BroadcastRefreshTimeout`. Each run arms a
-  15 min inexact retry first, then reads the state at that time (`loadState`, bounded), draws it (`updateAll`) and
-  replaces the retry with the alarm it calls for, so a timeout or failure never leaves no alarm. That
+  15 min inexact retry first (its own alarm, so the previous transition keeps its deadline), then reads the state at
+  that time (`loadState`, bounded), replaces the transition alarm with the one it calls for, draws it (`updateAll`) and
+  only then cancels the retry, so a timeout or failure never loses an alarm. The transition
   alarm is non-wakeup, exact when `AlarmScheduler.canScheduleExactAlarms()` allows it (doubled by an inexact one on
   API 31–32, where revoking the access silently cancels exact alarms), at
   `NextEventWidgetState.nextRefresh` (`NextEventFinder.nextRefresh`: the shown event's start, or its end once started, or
