@@ -51,12 +51,16 @@ internal fun LocalDate.formatWidgetEventDay(context: Context, locale: Locale, to
 
 /**
  * `All day`, or `08:00 - 09:00`, its day being shown above it. In a wide widget, an event ending on another day than its
- * start gets its dates and times. Both wouldn't fit in a narrow one: there, an event lasting 24 hours or more only gets
- * its dates, up to [NextEventUi.lastDay], and a shorter one only its times, like `23:30 - 00:30`.
+ * start gets its dates and times. Both wouldn't fit in a narrow one: there, an event lasting 24 hours or more, or ending
+ * on another day at its start's time (shorter across a DST change), only gets its dates, up to [NextEventUi.lastDay], and
+ * another one only its times, like `23:30 - 00:30`.
  */
 internal fun NextEventUi.widgetTimingFormat(isNarrow: Boolean): NextEventTimingFormat = when {
     isAllDay -> NextEventTimingFormat.AllDay
-    isNarrow -> if (lastsADayOrMore) NextEventTimingFormat.Dates else NextEventTimingFormat.Times
+    isNarrow -> {
+        val endsOnAnotherDayAtItsStartTime = end.date != start.date && end.time == start.time
+        if (lastsADayOrMore || endsOnAnotherDayAtItsStartTime) NextEventTimingFormat.Dates else NextEventTimingFormat.Times
+    }
     start.date != end.date -> NextEventTimingFormat.DatesAndTimes
     else -> NextEventTimingFormat.Times
 }
