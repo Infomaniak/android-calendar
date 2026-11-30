@@ -56,6 +56,7 @@
     <string name="contentDescriptionHasAttendees">Har deltagare</string>
     <string name="contentDescriptionHasKMeetLink">Har en kMeet-länk</string>
     <string name="contentDescriptionHasLocation">Har en plats</string>
+    <string name="contentDescriptionHasRoom">Har ett bokat rum</string>
     <string name="contentDescriptionSearch">Sök</string>
     <string name="contentDescriptionToday">Idag</string>
     <string name="customAlarmLabel">Anpassad</string>

@@ -132,6 +132,7 @@ class WeekPackingTest {
         myStatus = null,
         eventStart = date.atTime(0, 0),
         eventEnd = date.atTime(0, 0),
+        hasRoom = false,
     )
 
     private fun march(vararg days: Int) = days.map { LocalDate(2027, 3, it) }

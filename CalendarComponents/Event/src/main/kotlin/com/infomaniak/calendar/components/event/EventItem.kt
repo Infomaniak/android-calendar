@@ -203,7 +203,7 @@ enum class EventIcons(
     @StringRes private val contentDescription: Int,
 ) {
     Location(EsdsIcons.MapPin, R.string.contentDescriptionHasLocation),
-    Room(EsdsIcons.DoorOpen, R.string.contentDescriptionHasLocation),
+    Room(EsdsIcons.DoorOpen, R.string.contentDescriptionHasRoom),
     Kmeet(EsdsIcons.ProductKmeet, R.string.contentDescriptionHasKMeetLink),
     Attendees(EsdsIcons.UsersStacked, R.string.contentDescriptionHasAttendees);
 

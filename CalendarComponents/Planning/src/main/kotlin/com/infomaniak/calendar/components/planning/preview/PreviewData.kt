@@ -81,6 +81,7 @@ private fun generateEventsAround(targetDay: LocalDate): Map<LocalDate, List<Even
             colors = EventColorsUiFactory.dummyEventColorsUiFactory.create(color.toArgb()),
             hasAttendees = true,
             myStatus = ParticipationStatus.Accepted,
+            hasRoom = false,
         )
     }
 

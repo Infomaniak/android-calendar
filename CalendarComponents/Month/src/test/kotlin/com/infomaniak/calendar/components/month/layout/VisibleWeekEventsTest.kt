@@ -90,6 +90,7 @@ class VisibleWeekEventsTest {
             colors = EventColorsUiFactory.dummyEventColorsUiFactory.create(0),
             hasAttendees = false,
             myStatus = null,
+            hasRoom = false,
         ),
         startColumn = startColumn,
         span = span,

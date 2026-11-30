@@ -56,6 +56,7 @@
     <string name="contentDescriptionHasAttendees">Heeft deelnemers</string>
     <string name="contentDescriptionHasKMeetLink">Bevat een kMeet-link</string>
     <string name="contentDescriptionHasLocation">Heeft een locatie</string>
+    <string name="contentDescriptionHasRoom">Heeft een geboekte ruimte</string>
     <string name="contentDescriptionSearch">Zoeken</string>
     <string name="contentDescriptionToday">Vandaag</string>
     <string name="customAlarmLabel">Aangepast</string>

@@ -56,6 +56,7 @@
     <string name="contentDescriptionHasAttendees">Has attendees</string>
     <string name="contentDescriptionHasKMeetLink">Has a kMeet link</string>
     <string name="contentDescriptionHasLocation">Has a location</string>
+    <string name="contentDescriptionHasRoom">Has a booked room</string>
     <string name="contentDescriptionSearch">Search</string>
     <string name="contentDescriptionToday">Today</string>
     <string name="customAlarmLabel">Custom</string>

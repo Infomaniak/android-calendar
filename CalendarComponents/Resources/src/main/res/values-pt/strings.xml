@@ -56,6 +56,7 @@
     <string name="contentDescriptionHasAttendees">Tem participantes</string>
     <string name="contentDescriptionHasKMeetLink">Tem um link do kMeet</string>
     <string name="contentDescriptionHasLocation">Tem uma localização</string>
+    <string name="contentDescriptionHasRoom">Tem uma sala reservada</string>
     <string name="contentDescriptionSearch">Pesquisar</string>
     <string name="contentDescriptionToday">Hoje</string>
     <string name="customAlarmLabel">Personalizado</string>

@@ -41,7 +41,7 @@ data class OccurrenceEventSummaryUi(
     override val myStatus: ParticipationStatus?,
     override val eventStart: LocalDateTime,
     override val eventEnd: LocalDateTime,
-    override val hasRoom: Boolean = false,
+    override val hasRoom: Boolean,
 ) : EventSummaryUi.Normal {
     override val eventId: String get() = occurrenceId.value
 }

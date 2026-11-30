@@ -188,6 +188,7 @@ private fun HighlightedEventOverlayPreview(progress: Float) {
         colors = LocalEventColorsUiFactory.current.create(0xFF0098FF.toInt()),
         hasAttendees = true,
         myStatus = ParticipationStatus.Accepted,
+        hasRoom = true,
     )
     // A compressed card in the middle one of three day columns, next to a 48dp hour gutter.
     val highlight = with(density) {
