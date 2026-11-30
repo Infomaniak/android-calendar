@@ -19,7 +19,11 @@ package com.infomaniak.calendar.widget.nextEvent
 
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventStatus
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventSummary
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
@@ -30,15 +34,23 @@ import kotlin.time.Instant
 object NextEventFinder {
 
     fun find(events: Iterable<EventSummary>, now: Instant, timeZone: TimeZone): EventSummary? {
-        val candidates = candidates(events, now, timeZone)
-        val (ongoing, upcoming) = candidates.partition { it.start <= now }
-        val byStart = compareBy<Candidate> { it.start }.thenBy { it.end }
-        return (ongoing.minWithOrNull(byStart) ?: upcoming.minWithOrNull(byStart))?.event
+        return select(events, now, timeZone)?.event
     }
 
-    /** The next time [find] may pick another event: an event starting or ending. */
-    fun nextChange(events: Iterable<EventSummary>, now: Instant, timeZone: TimeZone): Instant? {
-        return candidates(events, now, timeZone).minOfOrNull { if (it.start > now) it.start else it.end }
+    /**
+     * When the widget must be redrawn as the time moves on: the picked event's start, or its end once started, or the next
+     * midnight in [timeZone] if sooner. Other events can't take its place before then, and data changes are observed.
+     */
+    fun nextRefresh(events: Iterable<EventSummary>, now: Instant, timeZone: TimeZone): Instant {
+        val nextDay = now.toLocalDateTime(timeZone).date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(timeZone)
+        val picked = select(events, now, timeZone) ?: return nextDay
+        return minOf(if (picked.start > now) picked.start else picked.end, nextDay)
+    }
+
+    private fun select(events: Iterable<EventSummary>, now: Instant, timeZone: TimeZone): Candidate? {
+        val (ongoing, upcoming) = candidates(events, now, timeZone).partition { it.start <= now }
+        val byStart = compareBy<Candidate> { it.start }.thenBy { it.end }
+        return ongoing.minWithOrNull(byStart) ?: upcoming.minWithOrNull(byStart)
     }
 
     private fun candidates(events: Iterable<EventSummary>, now: Instant, timeZone: TimeZone): List<Candidate> {

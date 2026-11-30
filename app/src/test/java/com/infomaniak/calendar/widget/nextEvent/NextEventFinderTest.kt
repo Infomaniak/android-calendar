@@ -87,16 +87,26 @@ class NextEventFinderTest {
 
         assertNull(NextEventFinder.find(emptyList(), now = instant(21, 12, 0), timeZone))
         assertNull(NextEventFinder.find(listOf(past), now = instant(21, 12, 0), timeZone))
-        assertNull(NextEventFinder.nextChange(listOf(past), now = instant(21, 12, 0), timeZone))
+        assertEquals(instant(22, 0, 0), NextEventFinder.nextRefresh(listOf(past), now = instant(21, 12, 0), timeZone))
     }
 
     @Test
-    fun `the next change is the nearest upcoming start or end`() {
+    fun `the next refresh only follows the picked event`() {
         val meeting = timedEvent("meeting", start = at(21, 9, 0), end = at(21, 11, 0))
         val call = timedEvent("call", start = at(21, 10, 0), end = at(21, 10, 30))
+        val events = listOf(meeting, call)
 
-        assertEquals(instant(21, 10, 0), NextEventFinder.nextChange(listOf(meeting, call), instant(21, 9, 30), timeZone))
-        assertEquals(instant(21, 10, 30), NextEventFinder.nextChange(listOf(meeting, call), instant(21, 10, 0), timeZone))
+        assertEquals(instant(21, 9, 0), NextEventFinder.nextRefresh(events, now = instant(21, 8, 0), timeZone))
+        assertEquals(instant(21, 11, 0), NextEventFinder.nextRefresh(events, now = instant(21, 9, 30), timeZone))
+    }
+
+    @Test
+    fun `the next refresh happens at midnight at the latest`() {
+        val nextWeek = timedEvent("nextWeek", start = at(28, 8, 0), end = at(28, 9, 0))
+        val allDay = allDayEvent("allDay", start = LocalDate(2026, 9, 21), end = LocalDate(2026, 9, 24))
+
+        assertEquals(instant(22, 0, 0), NextEventFinder.nextRefresh(listOf(nextWeek), now = instant(21, 12, 0), timeZone))
+        assertEquals(instant(22, 0, 0), NextEventFinder.nextRefresh(listOf(allDay), now = instant(21, 12, 0), timeZone))
     }
 
     private fun at(day: Int, hour: Int, minute: Int) = LocalDateTime(2026, 9, day, hour, minute)
