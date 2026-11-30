@@ -28,26 +28,26 @@ class NextEventUiTest {
 
     @Test
     fun `an event ending at midnight ends on the day before`() {
-        val event = event(start = LocalDateTime(2026, 11, 1, 23, 30), end = LocalDateTime(2026, 11, 2, 0, 0))
-
-        assertEquals(LocalDate(2026, 11, 1), event.lastDay)
-        assertFalse(event.isOnSeveralDays)
-    }
-
-    @Test
-    fun `an event ending after midnight takes up the next day`() {
-        val event = event(start = LocalDateTime(2026, 11, 1, 23, 30), end = LocalDateTime(2026, 11, 2, 0, 30))
-
-        assertEquals(LocalDate(2026, 11, 2), event.lastDay)
-        assertTrue(event.isOnSeveralDays)
-    }
-
-    @Test
-    fun `an event ending at midnight a few days later takes up the days until then`() {
         val event = event(start = LocalDateTime(2026, 11, 1, 10, 0), end = LocalDateTime(2026, 11, 4, 0, 0))
 
         assertEquals(LocalDate(2026, 11, 3), event.lastDay)
-        assertTrue(event.isOnSeveralDays)
+    }
+
+    @Test
+    fun `a short event crossing midnight keeps its times on a line, even in a narrow widget`() {
+        val event = event(start = LocalDateTime(2026, 11, 1, 23, 30), end = LocalDateTime(2026, 11, 2, 0, 30))
+
+        assertEquals(LocalDate(2026, 11, 2), event.lastDay)
+        assertFalse(event.lastsADayOrMore)
+        assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
+    }
+
+    @Test
+    fun `an event lasting 24 hours or more gets its dates`() {
+        val event = event(start = LocalDateTime(2026, 11, 1, 10, 0), end = LocalDateTime(2026, 11, 2, 10, 0))
+
+        assertTrue(event.lastsADayOrMore)
+        assertTrue(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
     }
 
     private fun event(start: LocalDateTime, end: LocalDateTime) = NextEventPreviewData.event().copy(start = start, end = end)
