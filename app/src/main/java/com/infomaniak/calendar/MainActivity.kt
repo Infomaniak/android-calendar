@@ -35,8 +35,10 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -180,9 +182,12 @@ private fun MainContent(
     val startDestination = if (isUserConnected) uiState.lastCalendarView else NavDestination.Onboarding.Login()
     val backStack = rememberNavDestinationBackStack(startDestination)
 
-    LaunchedEffect(pendingDestination, isUserConnected) {
+    // Connected users may still be importing their accounts or granting permissions: destinations wait for the calendar
+    val isOnboardingDone by remember(backStack) { derivedStateOf { backStack.none { it is NavDestination.Onboarding } } }
+
+    LaunchedEffect(pendingDestination, isUserConnected, isOnboardingDone) {
         val destination = pendingDestination ?: return@LaunchedEffect
-        if (isUserConnected) {
+        if (isUserConnected && isOnboardingDone) {
             backStack.navigateTo(destination, Clock.today(uiState.timeZone), visibleDayState, onCalendarViewSelected)
             onClearPendingDestination()
         }
