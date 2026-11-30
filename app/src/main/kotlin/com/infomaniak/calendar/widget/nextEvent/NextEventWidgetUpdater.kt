@@ -23,6 +23,8 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.Build.VERSION.SDK_INT
 import android.util.Log
 import androidx.core.content.getSystemService
 import androidx.glance.appwidget.updateAll
@@ -127,9 +129,16 @@ class NextEventWidgetUpdater(
         runCatching {
             val atMs = at.toEpochMilliseconds()
             if (exactIfAllowed && alarmScheduler.canScheduleExactAlarms()) {
-                alarmManager.setExact(AlarmManager.RTC, atMs, refreshPendingIntent())
+                alarmManager.setExact(AlarmManager.RTC, atMs, refreshPendingIntent(MAIN_REQUEST_CODE))
+                // Revoking the exact alarms access silently cancels them, before USE_EXACT_ALARM is granted (API 33).
+                if (SDK_INT in Build.VERSION_CODES.S..Build.VERSION_CODES.S_V2) {
+                    alarmManager.set(AlarmManager.RTC, atMs, refreshPendingIntent(FALLBACK_REQUEST_CODE))
+                } else {
+                    alarmManager.cancel(refreshPendingIntent(FALLBACK_REQUEST_CODE))
+                }
             } else {
-                alarmManager.set(AlarmManager.RTC, atMs, refreshPendingIntent())
+                alarmManager.set(AlarmManager.RTC, atMs, refreshPendingIntent(MAIN_REQUEST_CODE))
+                alarmManager.cancel(refreshPendingIntent(FALLBACK_REQUEST_CODE))
             }
         }.onFailure { exception ->
             Log.w(TAG, "Failed to schedule the widget refresh", exception)
@@ -137,18 +146,23 @@ class NextEventWidgetUpdater(
     }
 
     private fun cancelRefresh() {
-        runCatching { alarmManager?.cancel(refreshPendingIntent()) }
+        runCatching {
+            alarmManager?.cancel(refreshPendingIntent(MAIN_REQUEST_CODE))
+            alarmManager?.cancel(refreshPendingIntent(FALLBACK_REQUEST_CODE))
+        }
     }
 
-    private fun refreshPendingIntent(): PendingIntent = PendingIntent.getBroadcast(
+    private fun refreshPendingIntent(requestCode: Int): PendingIntent = PendingIntent.getBroadcast(
         appContext,
-        0,
+        requestCode,
         Intent(appContext, NextEventWidgetRefreshReceiver::class.java).setAction(NextEventWidgetRefreshReceiver.ACTION_REFRESH),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
     companion object {
         private const val TAG = "NextEventWidgetUpdater"
+        private const val MAIN_REQUEST_CODE = 0
+        private const val FALLBACK_REQUEST_CODE = 1
 
         /** How long a broadcast receiver waits for [refreshAndReschedule], within the 10 seconds it's given. */
         val BroadcastRefreshTimeout = 8.seconds
