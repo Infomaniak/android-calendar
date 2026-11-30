@@ -23,7 +23,6 @@
     <string name="buttonThisAndFollowingEvents">Dit en alle volgende evenementen</string>
     <string name="buttonThisEvent">Dit evenement</string>
     <string name="contentDescriptionBack">Terug</string>
-    <string name="contentDescriptionInbox">Postvak IN openen</string>
     <string name="contentDescriptionMenuDrawer">Menu openen</string>
     <string name="contentDescriptionToolbarCurrentViewButton">Huidige weergave: %s. Tik om de weergave te wijzigen.</string>
     <string name="dayTitle">Dag</string>
