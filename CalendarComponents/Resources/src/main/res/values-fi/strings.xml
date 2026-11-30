@@ -56,6 +56,7 @@
     <string name="contentDescriptionHasAttendees">Onko osallistujia</string>
     <string name="contentDescriptionHasKMeetLink">Sisältää kMeet-linkin</string>
     <string name="contentDescriptionHasLocation">On sijainti</string>
+    <string name="contentDescriptionHasRoom">On varattu huone</string>
     <string name="contentDescriptionSearch">Haku</string>
     <string name="contentDescriptionToday">Tänään</string>
     <string name="customAlarmLabel">Mukautettu</string>

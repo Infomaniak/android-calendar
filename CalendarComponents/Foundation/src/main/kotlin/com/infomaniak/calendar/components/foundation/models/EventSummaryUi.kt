@@ -34,6 +34,7 @@ sealed interface EventSummaryUi {
         val eventId: String get() = id
         val title: String
         val location: String?
+        val hasRoom: Boolean
         val status: EventStatus
         val start: Instant
         val end: Instant

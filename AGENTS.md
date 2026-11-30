@@ -122,7 +122,8 @@ including attendee summary state rather than a full attendee list. The consumer 
 own identity alongside — the components never read anything beyond the declared properties, and hand the instance itself
 back through their click callbacks. The app uses `OccurrenceEventSummaryUi` for KMP day-slice summaries, carrying only attendee
 summary state rather than full attendee details. It carries the KMP `OccurrenceId` without that type appearing in these
-modules. Each day slice of an event also carries the whole event's `eventId`, `eventStart` and `eventEnd`, so dragging a
+modules. The summary's required `hasRoom` distinguishes a booked room from a place, so Event uses the room icon in the planning
+and timed day cards, even when its location text is unavailable. Each day slice of an event also carries the whole event's `eventId`, `eventStart` and `eventEnd`, so dragging a
 piece moves the whole event (they default to the piece's own bounds for consumers that don't split events). `SimpleEventSummaryUi` is the ready-made implementation for consumers with nothing extra to carry (previews, simple
 hosts).
 

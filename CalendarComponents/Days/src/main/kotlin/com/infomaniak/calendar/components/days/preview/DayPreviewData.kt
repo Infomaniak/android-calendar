@@ -93,5 +93,6 @@ private fun previewEvent(
         colors = EventColorsUiFactory.dummyEventColorsUiFactory.create(color.toArgb()),
         hasAttendees = myStatus != null,
         myStatus = myStatus,
+        hasRoom = false,
     )
 }

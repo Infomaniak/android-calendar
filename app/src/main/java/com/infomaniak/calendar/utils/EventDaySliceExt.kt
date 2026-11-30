@@ -38,6 +38,7 @@ fun EventDaySlice.toEventUi(timeZone: TimeZone): OccurrenceEventSummaryUi = Occu
     occurrenceId = event.occurrenceId,
     title = event.title,
     location = event.location,
+    hasRoom = event.isBookable,
     status = event.status.toEventStatus(),
     start = displayStart.toInstant(timeZone),
     end = displayEnd.toInstant(timeZone),

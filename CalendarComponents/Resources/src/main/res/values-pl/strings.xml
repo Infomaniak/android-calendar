@@ -68,6 +68,7 @@
     <string name="contentDescriptionHasAttendees">Czy są uczestnicy?</string>
     <string name="contentDescriptionHasKMeetLink">Zawiera link do kMeet</string>
     <string name="contentDescriptionHasLocation">Ma lokalizację</string>
+    <string name="contentDescriptionHasRoom">Ma zarezerwowaną salę</string>
     <string name="contentDescriptionSearch">Szukaj</string>
     <string name="contentDescriptionToday">Dziś</string>
     <string name="customAlarmLabel">Niestandardowe</string>
