@@ -63,6 +63,13 @@ class EventDaySliceExtTest {
             myStatus = null,
             canEdit = true,
         )
-        return EventDaySlice(event, start.date, start, end, DaySpanPosition(index = 0, count = 1))
+        return EventDaySlice(
+            event = event,
+            startDate = start.date,
+            endDate = end.date,
+            displayStart = start,
+            displayEnd = end,
+            startPosition = DaySpanPosition(index = 0, count = 1),
+        )
     }
 }
