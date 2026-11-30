@@ -80,9 +80,17 @@ class NextEventWidgetUpdater(
     /** To call when widgets are added or removed, to only observe the events while some are shown. */
     fun onWidgetsChanged() = widgetChanges.update { it + 1 }
 
-    /** Shows the widgets again, as the time moved on or its format, the time zone or the language changed. */
+    /**
+     * Shows the widgets again, as the time moved on or its format, the time zone or the language changed, and sets the next
+     * alarm, without relying on [startObserving]'s collector, which may not be running yet in a process just woken up.
+     */
     suspend fun refresh() {
         repository.refresh()
+        if (!hasWidgets()) {
+            cancelRefresh()
+            return
+        }
+        scheduleRefresh(at = repository.loadState().nextRefresh)
         updateWidgets()
     }
 

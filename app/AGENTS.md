@@ -263,9 +263,11 @@ app/
   observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone`; the widget loads its first state before
   `provideContent` and collects it inside. `NextEventWidgetUpdater` (started from `MainApplication`) collects it only while
   widgets exist (`NextEventWidgetReceiver.onEnabled` / `onDisabled`), calls `updateAll` on each change and sets a non-wakeup
-  alarm, exact when `AlarmScheduler.canScheduleExactAlarms()` allows it, at `NextEventWidgetState.nextRefresh` (the current event's end, the next one's start or midnight)
-  for the non-exported `NextEventWidgetRefreshReceiver`; `BootReceiver` refreshes it too (boot, time / format / time zone
-  change), and Glance redraws it on a language change. Glance can't round corners before API 31: backgrounds are tinted
+  alarm, exact when `AlarmScheduler.canScheduleExactAlarms()` allows it, at `NextEventWidgetState.nextRefresh` (the
+  current event's end, the next one's start or midnight) for the non-exported `NextEventWidgetRefreshReceiver`;
+  `BootReceiver` refreshes it too (boot, time / format / time zone change). `NextEventWidgetUpdater.refresh` reads a fresh
+  state itself (`NextEventRepository.loadState`), sets the next alarm and redraws, within the broadcast's time, without
+  waiting for the collector. Glance redraws it on a language change. Glance can't round corners before API 31: backgrounds are tinted
   drawables (`widget_*`). Event colors come from the KMP event colors, like `EventItem`'s. Previews use Glance's `@Preview`.
 - **Shared logic**: Prefer reusing models / logic from `com.infomaniak.multiplatform_calendar.*` instead of duplicating
   Android-only equivalents.
