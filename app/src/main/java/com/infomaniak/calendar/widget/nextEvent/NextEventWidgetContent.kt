@@ -56,6 +56,7 @@ import com.infomaniak.calendar.widget.CalendarWidgetTheme
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.plus
+import kotlin.time.Duration.Companion.hours
 import com.infomaniak.calendar.components.resources.R as RComponents
 
 private val CreateEventButtonSize = 32.dp
@@ -235,7 +236,8 @@ private fun NarrowTomorrowPreview() {
 private fun CompactSeveralDaysPreview() {
     val later = NextEventPreviewData.today.plus(2, DateTimeUnit.DAY)
     val event = NextEventPreviewData.event(date = later)
-    PreviewContent(NextEventPreviewData.state(event.copy(end = LocalDateTime(later.plus(1, DateTimeUnit.DAY), event.end.time))))
+    val end = LocalDateTime(later.plus(1, DateTimeUnit.DAY), event.end.time)
+    PreviewContent(NextEventPreviewData.state(event.copy(end = end, duration = 25.hours)))
 }
 
 @OptIn(ExperimentalGlancePreviewApi::class)

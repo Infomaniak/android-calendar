@@ -50,15 +50,20 @@ internal fun LocalDate.formatWidgetEventDay(context: Context, locale: Locale, to
 }
 
 /**
- * `08:00 - 09:00`, or `All day`, its day being shown above it, even for `23:30 - 00:30`. An event lasting 24 hours or
- * more gets its dates and times, or only its dates when [isNarrow] (its end being exclusive), as both wouldn't fit there.
+ * `08:00 - 09:00`, or `All day`, its day being shown above it. An event taking up several days (its end being exclusive)
+ * gets its dates and times. Both wouldn't fit when [isNarrow]: there, it only gets its dates if it lasts 24 hours or more,
+ * otherwise only its times, like `23:30 - 00:30`.
  */
 internal fun NextEventUi.formatWidgetTiming(context: Context, locale: Locale, isNarrow: Boolean): String {
     val is24Hour = DateFormat.is24HourFormat(context)
     return when {
         isAllDay -> context.getString(RComponents.string.notificationAllDay)
-        !lastsADayOrMore -> formatShortDateTimeRange(start, end.withDate(start.date), locale, is24Hour, today = start.date)
-        isNarrow -> formatShortDateRange(start.date, lastDay, locale, currentYear = start.year)
+        isNarrow && isOnSeveralDays && lastsADayOrMore -> {
+            formatShortDateRange(start.date, lastDay, locale, currentYear = start.year)
+        }
+        isNarrow || !isOnSeveralDays -> {
+            formatShortDateTimeRange(start, end.withDate(start.date), locale, is24Hour, today = start.date)
+        }
         else -> formatShortDateTimeRange(start, end, locale, is24Hour, today = start.date)
     }
 }
@@ -69,10 +74,12 @@ internal fun NextEventUi.formatWidgetTiming(context: Context, locale: Locale, is
  */
 internal fun NextEventUi.isWidgetTimingWrapping(isNarrow: Boolean, is24Hour: Boolean): Boolean = when {
     isAllDay -> false
-    // `Nov 19 - Nov 20` takes about 83 dp, longer in most languages, and `Nov 19, 10:30 - Nov 20, 11:30` about 160 dp.
-    lastsADayOrMore -> true
+    // `Nov 19 - Nov 20` takes about 83 dp, longer in most languages.
+    isNarrow && isOnSeveralDays && lastsADayOrMore -> true
     // `08:00 - 09:00` takes about 69 dp, and `08:00 AM - 09:00 AM` about 112 dp.
-    else -> isNarrow && !is24Hour
+    isNarrow -> !is24Hour
+    // `Nov 19, 10:30 - Nov 20, 11:30` takes about 160 dp.
+    else -> isOnSeveralDays
 }
 
 // So an event ending after midnight is formatted like one ending on its own day: `23:30 - 00:30`.
