@@ -18,6 +18,7 @@
 package com.infomaniak.calendar.widget.nextEvent
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -26,6 +27,7 @@ import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
+import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
@@ -55,6 +57,7 @@ import kotlinx.datetime.plus
 import com.infomaniak.calendar.components.resources.R as RComponents
 
 private val CreateEventButtonSize = 32.dp
+private val CompactCreateEventButtonSize = 28.dp
 private val CreateEventIconSize = 20.dp
 
 /**
@@ -71,6 +74,7 @@ fun NextEventWidgetContent(
 ) {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0]
+    val isCompact = LocalSize.current.height < NextEventWidgetRegularSize.height
 
     Column(
         modifier = modifier
@@ -80,11 +84,16 @@ fun NextEventWidgetContent(
                 imageProvider = ImageProvider(R.drawable.widget_background),
                 colorFilter = ColorFilter.tint(GlanceTheme.colors.surface),
             )
-            .padding(12.dp),
+            .padding(if (isCompact) 8.dp else 12.dp),
     ) {
         if (state != null) {
-            Header(day = state.today.formatWidgetDay(locale), onDayClick = onDayClick, onCreateEventClick = onCreateEventClick)
-            Spacer(GlanceModifier.height(8.dp))
+            Header(
+                day = state.today.formatWidgetDay(locale),
+                isCompact = isCompact,
+                onDayClick = onDayClick,
+                onCreateEventClick = onCreateEventClick,
+            )
+            Spacer(GlanceModifier.height(if (isCompact) 4.dp else 8.dp))
         }
 
         val event = state?.event
@@ -96,6 +105,7 @@ fun NextEventWidgetContent(
                 day = state.eventDate?.formatWidgetEventDay(context, locale, state.today),
                 timing = event.formatWidgetTiming(context, locale, state.today),
                 onClick = onEventClick(event),
+                isCompact = isCompact,
                 modifier = GlanceModifier.fillMaxWidth(),
             )
         }
@@ -103,7 +113,7 @@ fun NextEventWidgetContent(
 }
 
 @Composable
-private fun Header(day: String, onDayClick: Action, onCreateEventClick: Action) {
+private fun Header(day: String, isCompact: Boolean, onDayClick: Action, onCreateEventClick: Action) {
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = day,
@@ -111,15 +121,18 @@ private fun Header(day: String, onDayClick: Action, onCreateEventClick: Action) 
             style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium),
             maxLines = 1,
         )
-        CreateEventButton(onClick = onCreateEventClick)
+        CreateEventButton(
+            size = if (isCompact) CompactCreateEventButtonSize else CreateEventButtonSize,
+            onClick = onCreateEventClick,
+        )
     }
 }
 
 @Composable
-private fun CreateEventButton(onClick: Action) {
+private fun CreateEventButton(size: Dp, onClick: Action) {
     Box(
         modifier = GlanceModifier
-            .size(CreateEventButtonSize)
+            .size(size)
             .background(
                 imageProvider = ImageProvider(R.drawable.widget_circle),
                 colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
@@ -190,6 +203,14 @@ private fun LongTextsPreview() {
         location = "Infomaniak, Rue Eugène-Marziano 25, 1227 Les Acacias",
     )
     PreviewContent(NextEventPreviewData.state(event))
+}
+
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 110, heightDp = 110)
+@Composable
+private fun CompactLaterPreview() {
+    val later = NextEventPreviewData.today.plus(2, DateTimeUnit.DAY)
+    PreviewContent(NextEventPreviewData.state(NextEventPreviewData.event(date = later)))
 }
 
 @OptIn(ExperimentalGlancePreviewApi::class)

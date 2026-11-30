@@ -256,8 +256,8 @@ app/
   view, `EventCreation` (on today) and `EventDetail` are pushed. `Today` and `EventCreation` carry no date: today is read in
   the settings time zone when navigating, so a widget not redrawn since midnight can't open yesterday. The activity is
   exported: unreadable extras are ignored.
-- **Next event widget** (`widget/nextEvent/`, Jetpack Glance): a fixed 2×2 widget (`SizeMode.Single`,
-  `resizeMode="none"`) showing today (settings time zone) with a "+" creating an event on it, over the next event within
+- **Next event widget** (`widget/nextEvent/`, Jetpack Glance): a fixed 2×2 widget (`resizeMode="none"`;
+  `SizeMode.Responsive` only to lay out a compact version, without the location, at the 110 dp minimum size) showing today (settings time zone) with a "+" creating an event on it, over the next event within
   30 days (`NextEventFinder`: an ongoing event stays until its end, the one started first winning; all-day ones included,
   cancelled ones skipped; "Tomorrow" or a short date above it when not today), or "No event" (also when logged out).
   Taps open the day view on today, the event creation on today or the event detail. `NextEventRepository` (app-scoped)
