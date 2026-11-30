@@ -275,8 +275,9 @@ app/
   zone change; side by side with the reminders sync), which await it within `BroadcastRefreshTimeout`. Each run arms a
   15 min inexact retry first (its own alarm, so the previous transition keeps its deadline), then reads the state at
   that time (`loadState`, bounded), replaces the transition alarm with the one it calls for, draws it (`updateAll`) and
-  only then cancels the retry, so a timeout or failure never loses an alarm. The transition
-  alarm is non-wakeup, exact when `AlarmScheduler.canScheduleExactAlarms()` allows it (doubled by an inexact one on
+  only then cancels the retry, if the transition alarm was registered, so a timeout or failure never loses an alarm. The
+  transition alarm is non-wakeup, exact when `AlarmScheduler.canScheduleExactAlarms()` allows it (inexact if that fails,
+  doubled by an inexact one on
   API 31–32, where revoking the access silently cancels exact alarms), at
   `NextEventWidgetState.nextRefresh` (`NextEventFinder.nextRefresh`: the shown event's start, or its end once started, or
   midnight if sooner; data changes come through the observed flow). Glance redraws it on a language change. Glance can't
