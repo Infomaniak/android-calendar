@@ -176,7 +176,7 @@ class AlarmScheduler @Inject constructor(
     )
 
     // Exact alarms need no permission below Android 12
-    private fun canScheduleExactAlarms(): Boolean {
+    fun canScheduleExactAlarms(): Boolean {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager?.canScheduleExactAlarms() == true
     }
 
