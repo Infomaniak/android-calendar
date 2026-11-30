@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.widget.nextEvent
 
+import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -57,7 +58,7 @@ import kotlinx.datetime.plus
 import com.infomaniak.calendar.components.resources.R as RComponents
 
 private val CreateEventButtonSize = 32.dp
-private val CompactCreateEventButtonSize = 28.dp
+private val CompactCreateEventButtonSize = 24.dp
 private val CreateEventIconSize = 20.dp
 
 /**
@@ -85,7 +86,7 @@ fun NextEventWidgetContent(
                 imageProvider = ImageProvider(R.drawable.widget_background),
                 colorFilter = ColorFilter.tint(GlanceTheme.colors.surface),
             )
-            .padding(if (isCompact) 8.dp else 12.dp),
+            .padding(if (isCompact) 6.dp else 12.dp),
     ) {
         if (state != null) {
             Header(
@@ -94,19 +95,26 @@ fun NextEventWidgetContent(
                 onDayClick = onDayClick,
                 onCreateEventClick = onCreateEventClick,
             )
-            Spacer(GlanceModifier.height(if (isCompact) 4.dp else 8.dp))
+            Spacer(GlanceModifier.height(if (isCompact) 2.dp else 8.dp))
         }
 
         val event = state?.event
         if (event == null) {
             EmptyState(modifier = GlanceModifier.defaultWeight().fillMaxWidth().clickable(onDayClick))
         } else {
+            val day = state.eventDate?.formatWidgetEventDay(context, locale, state.today)
+            // Too long for a line: the dates of an event lasting several days, or "08:00 AM - 09:00 AM" in a narrow widget.
+            val isTimingWrapping = !event.isAllDay &&
+                (event.start.date != event.end.date || isNarrow && !DateFormat.is24HourFormat(context))
             NextEventCard(
                 event = event,
-                day = state.eventDate?.formatWidgetEventDay(context, locale, state.today),
+                day = day,
                 timing = event.formatWidgetTiming(context, locale),
                 onClick = onEventClick(event),
                 isCompact = isCompact,
+                timingMaxLines = 2,
+                // The compact layout only has room for 3 lines below the title.
+                showLocation = !isCompact || day == null || !isTimingWrapping,
                 modifier = GlanceModifier.fillMaxWidth(),
             )
         }
@@ -215,7 +223,7 @@ private fun CompactLaterPreview() {
 }
 
 @OptIn(ExperimentalGlancePreviewApi::class)
-@Preview(widthDp = 110, heightDp = 140)
+@Preview(widthDp = 110, heightDp = 170)
 @Composable
 private fun NarrowTomorrowPreview() {
     val tomorrow = NextEventPreviewData.today.plus(1, DateTimeUnit.DAY)
