@@ -70,7 +70,7 @@ class NextEventWidgetUpdater(
     private val refreshRequests = CoalescedRequests()
     private val _state = MutableStateFlow<NextEventWidgetState?>(null)
 
-    /** What the widgets show, set by the latest refresh. */
+    /** What the widgets show, set by the latest refresh, `null` while none is shown. */
     val state: StateFlow<NextEventWidgetState?> = _state.asStateFlow()
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -97,7 +97,11 @@ class NextEventWidgetUpdater(
     suspend fun refreshAndAwait() = refreshRequests.requestAndAwait()
 
     private suspend fun refresh() {
-        if (!hasWidgets()) return cancelRefresh()
+        if (!hasWidgets()) {
+            // Dropped, so a widget added later, maybe after a logout, waits for a fresh state rather than showing this one.
+            _state.value = null
+            return cancelRefresh()
+        }
 
         scheduleRetry()
         val state = try {
