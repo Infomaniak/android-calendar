@@ -130,8 +130,7 @@ class NextEventWidgetUpdater(
             val atMs = at.toEpochMilliseconds()
             if (exactIfAllowed && alarmScheduler.canScheduleExactAlarms()) {
                 alarmManager.setExact(AlarmManager.RTC, atMs, refreshPendingIntent(MAIN_REQUEST_CODE))
-                // Revoking the exact alarms access silently cancels them, before USE_EXACT_ALARM is granted (API 33).
-                if (SDK_INT in Build.VERSION_CODES.S..Build.VERSION_CODES.S_V2) {
+                if (isExactAlarmAccessRevocable) {
                     alarmManager.set(AlarmManager.RTC, atMs, refreshPendingIntent(FALLBACK_REQUEST_CODE))
                 } else {
                     alarmManager.cancel(refreshPendingIntent(FALLBACK_REQUEST_CODE))
@@ -163,6 +162,9 @@ class NextEventWidgetUpdater(
         private const val TAG = "NextEventWidgetUpdater"
         private const val MAIN_REQUEST_CODE = 0
         private const val FALLBACK_REQUEST_CODE = 1
+
+        // Revoking the exact alarms access silently cancels them, before USE_EXACT_ALARM is granted (API 33).
+        private val isExactAlarmAccessRevocable = SDK_INT in Build.VERSION_CODES.S..Build.VERSION_CODES.S_V2
 
         /** How long a broadcast receiver waits for [refreshAndReschedule], within the 10 seconds it's given. */
         val BroadcastRefreshTimeout = 8.seconds
