@@ -59,13 +59,13 @@ class NextEventUiTest {
     }
 
     @Test
-    fun `an event of 24 hours on the clock keeps its times when DST makes it 23 hours long`() {
+    fun `an event of 24 hours on the clock gets its dates in a narrow widget when DST makes it 23 hours long`() {
         val zone = TimeZone.of("Europe/Zurich")
         val event = event(start = LocalDateTime(2026, 3, 28, 10, 0), end = LocalDateTime(2026, 3, 29, 10, 0), zone)
 
         assertFalse(event.lastsADayOrMore)
-        assertEquals(NextEventTimingFormat.Times, event.widgetTimingFormat(isNarrow = true))
-        assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
+        assertEquals(NextEventTimingFormat.Dates, event.widgetTimingFormat(isNarrow = true))
+        assertTrue(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
     }
 
     @Test
