@@ -48,7 +48,7 @@ private val AccentBarWidth = 4.dp
 
 /**
  * The widget's event, drawn like the calendar views' event cards, under the [day] it happens when not today.
- * [isCompact] fits the widget's smallest size, which only has room for the location without the day above.
+ * [isCompact] tightens it for the widget's smallest heights.
  */
 @Composable
 fun NextEventCard(
@@ -58,12 +58,14 @@ fun NextEventCard(
     onClick: Action,
     modifier: GlanceModifier = GlanceModifier,
     isCompact: Boolean = false,
+    timingMaxLines: Int = 2,
+    showLocation: Boolean = true,
 ) {
     Column(modifier = modifier) {
         day?.let {
             Text(
                 text = it,
-                modifier = GlanceModifier.padding(bottom = if (isCompact) 2.dp else 4.dp),
+                modifier = GlanceModifier.padding(bottom = if (isCompact) 0.dp else 4.dp),
                 style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium),
                 maxLines = 1,
             )
@@ -80,13 +82,19 @@ fun NextEventCard(
                 .padding(start = AccentBarWidth)
                 .clickable(onClick),
         ) {
-            EventCardContent(event, timing, isCompact, showLocation = !isCompact || day == null)
+            EventCardContent(event, timing, isCompact, timingMaxLines, showLocation)
         }
     }
 }
 
 @Composable
-private fun EventCardContent(event: NextEventUi, timing: String, isCompact: Boolean, showLocation: Boolean) {
+private fun EventCardContent(
+    event: NextEventUi,
+    timing: String,
+    isCompact: Boolean,
+    timingMaxLines: Int,
+    showLocation: Boolean,
+) {
     val contentColor = ColorProvider(
         day = Color(event.colors.onContainerLightColor),
         night = Color(event.colors.onContainerDarkColor),
@@ -100,14 +108,14 @@ private fun EventCardContent(event: NextEventUi, timing: String, isCompact: Bool
                 imageProvider = ImageProvider(R.drawable.widget_event_card_content),
                 colorFilter = ColorFilter.tint(FixedColorProvider(Color(event.colors.containerColor))),
             )
-            .padding(horizontal = 8.dp, vertical = if (isCompact) 4.dp else 6.dp),
+            .padding(horizontal = 8.dp, vertical = if (isCompact) 2.dp else 6.dp),
     ) {
         Text(
             text = event.title,
             style = TextStyle(color = contentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold),
             maxLines = 1,
         )
-        Text(text = timing, style = detailStyle, maxLines = 1)
+        Text(text = timing, style = detailStyle, maxLines = timingMaxLines)
         if (showLocation) event.location?.let { Text(text = it, style = detailStyle, maxLines = 1) }
     }
 }

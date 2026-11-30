@@ -258,7 +258,8 @@ app/
   exported: unreadable extras are ignored.
 - **Next event widget** (`widget/nextEvent/`, Jetpack Glance): a fixed 2×2 widget (`resizeMode="none"`;
   `SizeMode.Responsive` only to adapt to the launcher's cells: an abbreviated weekday below `NextEventWidgetWideWidth`, a
-  compact layout below `NextEventWidgetRegularHeight`, the location only when no day label sits above the card) showing
+  compact layout below `NextEventWidgetRegularHeight` fitting 3 lines below the title at 110 dp; the timing may wrap on 2
+  lines, the compact layout then leaving the location out under a day label) showing
   today (settings time zone) with a "+" creating an event on it, over the next event within 30 days (`NextEventFinder`: an
   ongoing event stays until its end, the one started first winning; all-day ones included, always labelled "All day",
   cancelled ones skipped; "Tomorrow" or its short date with day name and month, Foundation's
