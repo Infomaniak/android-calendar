@@ -24,6 +24,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 
 /** The event shown by the next event widget, its bounds read on the settings time zone's clock. */
 @Immutable
@@ -40,5 +41,6 @@ data class NextEventUi(
     val lastDay: LocalDate
         get() = if (end.time == LocalTime(0, 0) && end.date > start.date) end.date.minus(1, DateTimeUnit.DAY) else end.date
 
-    val isOnSeveralDays: Boolean get() = lastDay > start.date
+    /** Whether the event lasts 24 hours or more, by the clock: shorter ones are shown with their times only. */
+    val lastsADayOrMore: Boolean get() = end >= LocalDateTime(start.date.plus(1, DateTimeUnit.DAY), start.time)
 }
