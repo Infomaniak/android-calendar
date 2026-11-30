@@ -260,17 +260,18 @@ app/
   `SizeMode.Responsive` only to adapt to the launcher's cells: an abbreviated weekday below `NextEventWidgetWideWidth`,
   a compact layout below `NextEventWidgetRegularHeight` fitting 3 lines below the title at 110 dp; the timing may wrap
   on 2 lines, the compact layout then leaving the location out under a day label, and a narrow widget only shows the
-  dates of a timed event lasting several days) showing today (settings time zone) with a "+" creating an event on it,
-  over the next event within 30 days (`NextEventFinder`: an ongoing event stays until its end, the one started first
-  winning; all-day ones included, always labelled "All day", cancelled ones skipped; "Tomorrow" or its short date with
-  day name and month, Foundation's `formatShortDateWithDayName`, above it when not today), or "No event" (also when
-  logged out). Taps open the day view on today, the event creation on today or the event detail. `NextEventRepository`
-  (app-scoped) observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone`. `NextEventWidgetUpdater`
-  (started from `MainApplication`) owns the drawn `state` (dropped as soon as `onDisabled` reports the last widget
-  removed, a run that read it before then not publishing it; the widget waits for one before `provideContent`) and
-  refreshes through a single worker (`CoalescedRequests`): triggers only request a refresh, coalesced while one runs.
-  They are the repository's changes, collected only while widgets exist (and again from each new day a run reads, so its
-  30 days range follows), `NextEventWidgetReceiver` (`onUpdate` / `onEnabled` / `onDisabled`), and the non-exported
+  dates of a timed event taking up several days, its end being exclusive (`NextEventUi.lastDay`: an event ending at
+  midnight ends on the day before)) showing today (settings time zone) with a "+" creating an event on it, over the next
+  event within 30 days (`NextEventFinder`: an ongoing event stays until its end, the one started first winning; all-day
+  ones included, always labelled "All day", cancelled ones skipped; "Tomorrow" or its short date with day name and
+  month, Foundation's `formatShortDateWithDayName`, above it when not today), or "No event" (also when logged out). Taps
+  open the day view on today, the event creation on today or the event detail. `NextEventRepository` (app-scoped)
+  observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone`. `NextEventWidgetUpdater` (started from
+  `MainApplication`) owns the drawn `state` (dropped as soon as `onDisabled` reports the last widget removed, a run that
+  read it before then not publishing it; the widget waits for one before `provideContent`) and refreshes through a
+  single worker (`CoalescedRequests`): triggers only request a refresh, coalesced while one runs. They are the
+  repository's changes, collected only while widgets exist (and again from each new day a run reads, so its 30 days
+  range follows), `NextEventWidgetReceiver` (`onUpdate` / `onEnabled` / `onDisabled`), and the non-exported
   `NextEventWidgetRefreshReceiver` and `BootReceiver` (boot, time / format / time zone change; side by side with the
   reminders sync), which await it within `BroadcastRefreshTimeout`. Each run arms a 15 min inexact retry first (its own
   alarm, so the previous transition keeps its deadline), then reads the state at that time (`loadState`, bounded),

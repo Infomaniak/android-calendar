@@ -19,7 +19,11 @@ package com.infomaniak.calendar.widget.nextEvent
 
 import androidx.compose.runtime.Immutable
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.minus
 
 /** The event shown by the next event widget, its bounds read on the settings time zone's clock. */
 @Immutable
@@ -31,4 +35,10 @@ data class NextEventUi(
     val start: LocalDateTime,
     val end: LocalDateTime,
     val colors: NextEventColorsUi,
-)
+) {
+    /** The last day the event takes up, its [end] being exclusive: an event ending at midnight ends on the day before. */
+    val lastDay: LocalDate
+        get() = if (end.time == LocalTime(0, 0) && end.date > start.date) end.date.minus(1, DateTimeUnit.DAY) else end.date
+
+    val isOnSeveralDays: Boolean get() = lastDay > start.date
+}
