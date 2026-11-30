@@ -17,7 +17,11 @@
  */
 package com.infomaniak.calendar.components.foundation.component
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.DropdownMenuPopupPositionProvider
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -27,28 +31,48 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import com.infomaniak.calendar.components.foundation.models.QuickAction
 
-/** Opens a [QuickActionsMenuPopup] of [actions] around [content] when [content] calls the long click it is given. */
+/**
+ * Opens a [QuickActionsMenuPopup] of [actions] around [content] when [content] calls the long click it is given.
+ * With [anchorToPress], the menu is placed around the point last pressed in [content] rather than around all of it.
+ */
 @Composable
 fun <T : QuickAction> QuickActionsBox(
     actions: List<T>,
     onActionClick: (T) -> Unit,
     modifier: Modifier = Modifier,
     menuModifier: Modifier = Modifier,
+    anchorToPress: Boolean = false,
     popupPositionProvider: DropdownMenuPopupPositionProvider =
         MenuDefaults.rememberDropdownMenuPopupPositionProvider(MenuAnchorPosition.Below),
     content: @Composable (onLongClick: (() -> Unit)?) -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
 
-    Box(modifier = modifier, propagateMinConstraints = true) {
-        content({ expanded = true }.takeIf { actions.isNotEmpty() })
+    var pressPosition by remember { mutableStateOf(Offset.Zero) }
+
+    val pressModifier = if (anchorToPress) {
+        Modifier.pointerInput(Unit) {
+            awaitEachGesture {
+                pressPosition = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
+            }
+        }
+    } else {
+        Modifier
+    }
 
         QuickActionsMenuPopup(
             expanded = expanded,
@@ -58,6 +82,30 @@ fun <T : QuickAction> QuickActionsBox(
             modifier = menuModifier,
             popupPositionProvider = popupPositionProvider,
         )
+    Box(modifier = modifier.then(pressModifier), propagateMinConstraints = true) {
+        content({ expanded = true }.takeIf { actions.isNotEmpty() })
+
+        val menu = @Composable {
+            QuickActionsMenuPopup(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                actions = actions,
+                onActionClick = onActionClick,
+                modifier = menuModifier,
+                popupPositionProvider = popupPositionProvider,
+            )
+        }
+
+        if (anchorToPress) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .offset { pressPosition.round() }
+                    .requiredSize(0.dp),
+            ) { menu() }
+        } else {
+            menu()
+        }
     }
 }
 

@@ -117,6 +117,7 @@ internal fun SwipeableEventAttendee(
                         AttendeeQuickAction.Delete -> onDismiss()
                     }
                 },
+                anchorToPress = true,
                 popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(MenuAnchorPosition.Above),
             ) { onLongClick ->
                 EventAttendee(
