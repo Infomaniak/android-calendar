@@ -24,7 +24,6 @@ import androidx.core.net.toUri
 import com.infomaniak.calendar.MainActivity
 import com.infomaniak.calendar.notification.NotificationHelper
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
-import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -35,12 +34,13 @@ import kotlinx.serialization.json.Json
 @Serializable
 sealed interface PendingDestination {
 
-    /** The day calendar view, on [date]. */
+    /** The day calendar view on today, read in the settings time zone once navigating to it. */
     @Serializable
-    data class Day(val date: LocalDate) : PendingDestination
+    data object Today : PendingDestination
 
+    /** The event creation on today, read in the settings time zone once navigating to it. */
     @Serializable
-    data class EventCreation(val date: LocalDate) : PendingDestination
+    data object EventCreation : PendingDestination
 
     @Serializable
     data class EventDetail(val occurrenceId: OccurrenceId) : PendingDestination
@@ -52,13 +52,13 @@ sealed interface PendingDestination {
         action = Intent.ACTION_VIEW
         flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         when (this@PendingDestination) {
-            is Day -> {
-                data = "calendar://day/$date".toUri()
-                putExtra(EXTRA_DAY_DATE, date.toString())
+            Today -> {
+                data = "calendar://today".toUri()
+                putExtra(EXTRA_DESTINATION, DESTINATION_TODAY)
             }
-            is EventCreation -> {
-                data = "calendar://eventCreation/$date".toUri()
-                putExtra(EXTRA_EVENT_CREATION_DATE, date.toString())
+            EventCreation -> {
+                data = "calendar://eventCreation".toUri()
+                putExtra(EXTRA_DESTINATION, DESTINATION_EVENT_CREATION)
             }
             is EventDetail -> {
                 val occurrenceIdJson = Json.encodeToString(OccurrenceId.serializer(), occurrenceId)
@@ -69,8 +69,9 @@ sealed interface PendingDestination {
     }
 
     companion object {
-        private const val EXTRA_DAY_DATE = "com.infomaniak.calendar.EXTRA_DAY_DATE"
-        private const val EXTRA_EVENT_CREATION_DATE = "com.infomaniak.calendar.EXTRA_EVENT_CREATION_DATE"
+        private const val EXTRA_DESTINATION = "com.infomaniak.calendar.EXTRA_DESTINATION"
+        private const val DESTINATION_TODAY = "today"
+        private const val DESTINATION_EVENT_CREATION = "eventCreation"
 
         fun fromJson(json: String): PendingDestination? = runCatching { Json.decodeFromString(serializer(), json) }.getOrNull()
 
@@ -79,13 +80,11 @@ sealed interface PendingDestination {
             intent.getStringExtra(NotificationHelper.EXTRA_OCCURRENCE_ID_JSON)?.let { json ->
                 return runCatching { EventDetail(Json.decodeFromString(OccurrenceId.serializer(), json)) }.getOrNull()
             }
-            intent.getStringExtra(EXTRA_DAY_DATE)?.let { date -> return date.toLocalDateOrNull()?.let(::Day) }
-            intent.getStringExtra(EXTRA_EVENT_CREATION_DATE)?.let { date ->
-                return date.toLocalDateOrNull()?.let(::EventCreation)
+            return when (intent.getStringExtra(EXTRA_DESTINATION)) {
+                DESTINATION_TODAY -> Today
+                DESTINATION_EVENT_CREATION -> EventCreation
+                else -> null
             }
-            return null
         }
-
-        private fun String.toLocalDateOrNull(): LocalDate? = runCatching { LocalDate.parse(this) }.getOrNull()
     }
 }
