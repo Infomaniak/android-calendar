@@ -257,32 +257,31 @@ app/
   the settings time zone when navigating, so a widget not redrawn since midnight can't open yesterday. The activity is
   exported: unreadable extras are ignored.
 - **Next event widget** (`widget/nextEvent/`, Jetpack Glance): a fixed 2×2 widget (`resizeMode="none"`;
-  `SizeMode.Responsive` only to adapt to the launcher's cells: an abbreviated weekday below `NextEventWidgetWideWidth`, a
-  compact layout below `NextEventWidgetRegularHeight` fitting 3 lines below the title at 110 dp; the timing may wrap on 2
-  lines, the compact layout then leaving the location out under a day label, and a narrow widget only shows the dates of
-  a timed event lasting several days) showing
-  today (settings time zone) with a "+" creating an event on it, over the next event within 30 days (`NextEventFinder`: an
-  ongoing event stays until its end, the one started first winning; all-day ones included, always labelled "All day",
-  cancelled ones skipped; "Tomorrow" or its short date with day name and month, Foundation's
-  `formatShortDateWithDayName`, above it when not today), or "No event" (also when logged out).
-  Taps open the day view on today, the event creation on today or the event detail. `NextEventRepository` (app-scoped)
-  observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone`. `NextEventWidgetUpdater` (started from
-  `MainApplication`) owns the drawn `state` (dropped once no widget is left; the widget waits for one before
-  `provideContent`) and refreshes through a single worker (`CoalescedRequests`): triggers only request a refresh,
-  coalesced while one runs. They are the repository's changes, collected only while widgets exist (and again from each
-  new day a run reads, so its 30 days range follows), `NextEventWidgetReceiver` (`onUpdate` / `onEnabled` /
-  `onDisabled`), and the non-exported `NextEventWidgetRefreshReceiver` and `BootReceiver` (boot, time / format / time
-  zone change; side by side with the reminders sync), which await it within `BroadcastRefreshTimeout`. Each run arms a
-  15 min inexact retry first (its own alarm, so the previous transition keeps its deadline), then reads the state at
-  that time (`loadState`, bounded), replaces the transition alarm with the one it calls for, draws it (`updateAll`) and
-  only then cancels the retry, if the transition alarm was registered, so a timeout or failure never loses an alarm. The
-  transition alarm is non-wakeup, exact when `AlarmScheduler.canScheduleExactAlarms()` allows it (inexact if that fails,
-  doubled by an inexact one on
-  API 31–32, where revoking the access silently cancels exact alarms), at
-  `NextEventWidgetState.nextRefresh` (`NextEventFinder.nextRefresh`: the shown event's start, or its end once started, or
-  midnight if sooner; data changes come through the observed flow). Glance redraws it on a language change. Glance can't
-  round corners before API 31: backgrounds are tinted drawables (`widget_*`). Event colors come from the KMP event colors,
-  like `EventItem`'s. Previews use Glance's `@Preview`.
+  `SizeMode.Responsive` only to adapt to the launcher's cells: an abbreviated weekday below `NextEventWidgetWideWidth`,
+  a compact layout below `NextEventWidgetRegularHeight` fitting 3 lines below the title at 110 dp; the timing may wrap
+  on 2 lines, the compact layout then leaving the location out under a day label, and a narrow widget only shows the
+  dates of a timed event lasting several days) showing today (settings time zone) with a "+" creating an event on it,
+  over the next event within 30 days (`NextEventFinder`: an ongoing event stays until its end, the one started first
+  winning; all-day ones included, always labelled "All day", cancelled ones skipped; "Tomorrow" or its short date with
+  day name and month, Foundation's `formatShortDateWithDayName`, above it when not today), or "No event" (also when
+  logged out). Taps open the day view on today, the event creation on today or the event detail. `NextEventRepository`
+  (app-scoped) observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone`. `NextEventWidgetUpdater`
+  (started from `MainApplication`) owns the drawn `state` (dropped as soon as `onDisabled` reports the last widget
+  removed, a run that read it before then not publishing it; the widget waits for one before `provideContent`) and
+  refreshes through a single worker (`CoalescedRequests`): triggers only request a refresh, coalesced while one runs.
+  They are the repository's changes, collected only while widgets exist (and again from each new day a run reads, so its
+  30 days range follows), `NextEventWidgetReceiver` (`onUpdate` / `onEnabled` / `onDisabled`), and the non-exported
+  `NextEventWidgetRefreshReceiver` and `BootReceiver` (boot, time / format / time zone change; side by side with the
+  reminders sync), which await it within `BroadcastRefreshTimeout`. Each run arms a 15 min inexact retry first (its own
+  alarm, so the previous transition keeps its deadline), then reads the state at that time (`loadState`, bounded),
+  replaces the transition alarm with the one it calls for, draws it (`updateAll`) and only then cancels the retry, if
+  the transition alarm was registered, so a timeout or failure never loses an alarm. The transition alarm is non-wakeup,
+  exact when `AlarmScheduler.canScheduleExactAlarms()` allows it (inexact if that fails, doubled by an inexact one on
+  API 31–32, where revoking the access silently cancels exact alarms), at `NextEventWidgetState.nextRefresh`
+  (`NextEventFinder.nextRefresh`: the shown event's start, or its end once started, or midnight if sooner; data changes
+  come through the observed flow). Glance redraws it on a language change. Glance can't round corners before API 31:
+  backgrounds are tinted drawables (`widget_*`). Event colors come from the KMP event colors, like `EventItem`'s.
+  Previews use Glance's `@Preview`.
 - **Shared logic**: Prefer reusing models / logic from `com.infomaniak.multiplatform_calendar.*` instead of duplicating
   Android-only equivalents.
   KMP's `EventDaySlice` spans `startDate` through `endDate`; the app identifies each slice by its occurrence and

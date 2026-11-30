@@ -40,6 +40,6 @@ class NextEventWidgetReceiver : GlanceAppWidgetReceiver() {
 
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
-        context.appGraph.nextEventWidgetUpdater.onWidgetsChanged()
+        context.appGraph.nextEventWidgetUpdater.onLastWidgetRemoved()
     }
 }
