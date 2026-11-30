@@ -97,14 +97,10 @@ class NextEventRepository(
 
     private fun stateOf(events: List<EventSummary>, timeZone: TimeZone): NextEventWidgetState {
         val now = Clock.System.now()
-        val today = now.toLocalDateTime(timeZone).date
-        val nextDay = today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(timeZone)
-        val nextChange = NextEventFinder.nextChange(events, now, timeZone)
-
         return NextEventWidgetState(
-            today = today,
+            today = now.toLocalDateTime(timeZone).date,
             event = NextEventFinder.find(events, now, timeZone)?.toNextEventUi(timeZone),
-            nextRefresh = if (nextChange == null) nextDay else minOf(nextChange, nextDay),
+            nextRefresh = NextEventFinder.nextRefresh(events, now, timeZone),
         )
     }
 
