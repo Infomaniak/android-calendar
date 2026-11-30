@@ -244,6 +244,8 @@ app/
   wrapped in `IconCompat`; this works without an attached Compose UI, including from `AlarmReceiver`.
 - **Shared logic**: Prefer reusing models / logic from `com.infomaniak.multiplatform_calendar.*` instead of duplicating
   Android-only equivalents.
+  KMP's `EventDaySlice` spans `startDate` through `endDate`; the app identifies each slice by its occurrence and
+  `startDate`, while `displayStart` / `displayEnd` provide its display bounds.
 - **KISS / SOLID**: Keep Composables focused; extract reusable pieces into small `@Composable` functions.
 
 ### CalDAV client configuration
