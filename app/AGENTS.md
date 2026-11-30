@@ -144,7 +144,8 @@ app/
   `LocalWeekNumbering` to every calendar screen; `MonthViewModel` reads the setting directly to lay out its weeks.
 - **Time zone**: `SettingsDataValues.timeZone` is the single source of the time zone dates are shown in, resolved by
   `SettingTimeZone.toTimeZone()` (the device's unless a custom one is picked). Outside Compose, `TimeZoneManager.timeZone`
-  follows it (event loading, sync, form defaults, reminders); in Compose, `MainActivity` provides it as Foundation's
+  follows it (event loading, sync, form defaults, reminders), and while it follows the device, emits again on
+  `ACTION_TIMEZONE_CHANGED` (a receiver registered while collected); in Compose, `MainActivity` provides it as Foundation's
   `LocalTimeZone`, which `rememberToday()`, `rememberCurrentDateTime()` and the date formatters default to.
   Every new feature must use this time zone: never `TimeZone.currentSystemDefault()` or a zone-less `Clock.today()` outside
   previews, and pass the zone explicitly to KMP APIs whose `timeZone` parameter defaults to the device's.
