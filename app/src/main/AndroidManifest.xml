@@ -111,5 +111,22 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".widget.nextEvent.NextEventWidgetReceiver"
+            android:exported="true"
+            android:label="@string/nextEventWidgetName">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/next_event_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.nextEvent.NextEventWidgetRefreshReceiver"
+            android:exported="false" />
     </application>
 </manifest>
