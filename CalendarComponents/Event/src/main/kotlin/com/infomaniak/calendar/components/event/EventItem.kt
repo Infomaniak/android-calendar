@@ -45,6 +45,7 @@ import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatT
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.icons.EsdsIcons
+import com.infomaniak.designsystem.icons.symbols.DoorOpen
 import com.infomaniak.designsystem.icons.symbols.MapPin
 import com.infomaniak.designsystem.icons.symbols.ProductKmeet
 import com.infomaniak.designsystem.icons.symbols.Symbol
@@ -192,7 +193,7 @@ private fun TrailingIcons(trailingIcons: Set<EventIcons>) {
 }
 
 fun EventSummaryUi.Normal.toEventIcons(): Set<EventIcons> = buildSet {
-    if (location != null) add(EventIcons.Location)
+    if (hasRoom) add(EventIcons.Room) else if (location != null) add(EventIcons.Location)
     if (hasAttendees) add(EventIcons.Attendees)
     // TODO: Detect kMeet links
 }
@@ -202,6 +203,7 @@ enum class EventIcons(
     @StringRes private val contentDescription: Int,
 ) {
     Location(EsdsIcons.MapPin, R.string.contentDescriptionHasLocation),
+    Room(EsdsIcons.DoorOpen, R.string.contentDescriptionHasLocation),
     Kmeet(EsdsIcons.ProductKmeet, R.string.contentDescriptionHasKMeetLink),
     Attendees(EsdsIcons.UsersStacked, R.string.contentDescriptionHasAttendees);
 
@@ -233,6 +235,7 @@ private fun Preview() {
         status: EventItemStatus,
         title: String = "Event title",
         location: String? = null,
+        trailingIcons: Set<EventIcons> = emptySet(),
         isAllDay: Boolean = false,
         modifier: Modifier = Modifier,
     ) {
@@ -243,7 +246,7 @@ private fun Preview() {
             title = title,
             location = location,
             status = status,
-            trailingIcons = EventIcons.entries.toSet(),
+            trailingIcons = trailingIcons,
             onClick = {},
             modifier = modifier,
             allDayTrailingContent = EventItemDefaults.AllDayLabel,
@@ -260,6 +263,12 @@ private fun Preview() {
                     status = EventItemStatus.Default(eventColors),
                     title = "How to not get fired. An important guide on how to navigate the workspace",
                     location = "Salle Tokyo",
+                    trailingIcons = setOf(EventIcons.Room, EventIcons.Attendees),
+                )
+                EventItemForStatus(
+                    status = EventItemStatus.Default(eventColors),
+                    location = "Rue Eugène-Marziano 25",
+                    trailingIcons = setOf(EventIcons.Location),
                 )
                 EventItemForStatus(EventItemStatus.Maybe(eventColors))
                 EventItemForStatus(EventItemStatus.Declined(eventColors))
