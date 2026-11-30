@@ -31,6 +31,7 @@ private const val DAY_AND_FULL_MONTH_SKELETON = "dMMMM"
 private const val DAY_AND_FULL_MONTH_WITH_YEAR_SKELETON = "ydMMMM"
 private const val SHORT_DATE_SKELETON = "dMMM"
 private const val SHORT_DATE_WITH_YEAR_SKELETON = "ydMMM"
+private const val SHORT_DATE_WITH_DAY_NAME_SKELETON = "EEEdMMM"
 
 private const val SHORT_DAY_NAME_PATTERN = "EEE"
 private const val DAY_WITH_SHORT_MONTH_PATTERN = "EEEE - d MMM"
@@ -91,6 +92,9 @@ fun LocalDate.formatDayAndFullMonthWithYear(): String {
 /** `Wednesday, May 20, 2026`, for labels that have to stand on their own such as content descriptions. */
 @Composable
 fun LocalDate.formatFullDateWithYear(): String = format(FULL_DATE_WITH_YEAR_SKELETON, currentLocale())
+
+/** `Wed, Dec 23`, outside of Compose too, e.g. in a widget. */
+fun LocalDate.formatShortDateWithDayName(locale: Locale): String = format(SHORT_DATE_WITH_DAY_NAME_SKELETON, locale)
 
 /** `21 Dec 2026`, keeping this layout without any comma in every language. */
 @Composable
