@@ -46,7 +46,10 @@ import androidx.glance.unit.ColorProvider as FixedColorProvider
 
 private val AccentBarWidth = 4.dp
 
-/** The widget's event, drawn like the calendar views' event cards, under the [day] it happens when not today. */
+/**
+ * The widget's event, drawn like the calendar views' event cards, under the [day] it happens when not today.
+ * [isCompact] leaves the location out, to fit the widget's smallest size.
+ */
 @Composable
 fun NextEventCard(
     event: NextEventUi,
@@ -54,12 +57,13 @@ fun NextEventCard(
     timing: String,
     onClick: Action,
     modifier: GlanceModifier = GlanceModifier,
+    isCompact: Boolean = false,
 ) {
     Column(modifier = modifier) {
         day?.let {
             Text(
                 text = it,
-                modifier = GlanceModifier.padding(bottom = 4.dp),
+                modifier = GlanceModifier.padding(bottom = if (isCompact) 2.dp else 4.dp),
                 style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium),
                 maxLines = 1,
             )
@@ -76,13 +80,13 @@ fun NextEventCard(
                 .padding(start = AccentBarWidth)
                 .clickable(onClick),
         ) {
-            EventCardContent(event, timing)
+            EventCardContent(event, timing, isCompact)
         }
     }
 }
 
 @Composable
-private fun EventCardContent(event: NextEventUi, timing: String) {
+private fun EventCardContent(event: NextEventUi, timing: String, isCompact: Boolean) {
     val contentColor = ColorProvider(
         day = Color(event.colors.onContainerLightColor),
         night = Color(event.colors.onContainerDarkColor),
@@ -96,7 +100,7 @@ private fun EventCardContent(event: NextEventUi, timing: String) {
                 imageProvider = ImageProvider(R.drawable.widget_event_card_content),
                 colorFilter = ColorFilter.tint(FixedColorProvider(Color(event.colors.containerColor))),
             )
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = if (isCompact) 4.dp else 6.dp),
     ) {
         Text(
             text = event.title,
@@ -104,7 +108,7 @@ private fun EventCardContent(event: NextEventUi, timing: String) {
             maxLines = 1,
         )
         Text(text = timing, style = detailStyle, maxLines = 1)
-        event.location?.let { Text(text = it, style = detailStyle, maxLines = 1) }
+        if (!isCompact) event.location?.let { Text(text = it, style = detailStyle, maxLines = 1) }
     }
 }
 
