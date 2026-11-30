@@ -104,9 +104,7 @@ fun NextEventWidgetContent(
             EmptyState(modifier = GlanceModifier.defaultWeight().fillMaxWidth().clickable(onDayClick))
         } else {
             val day = state.eventDate?.formatWidgetEventDay(context, locale, state.today)
-            // Too long for a line: the dates of an event lasting several days, or "08:00 AM - 09:00 AM" in a narrow widget.
-            val isTimingWrapping = !event.isAllDay &&
-                (event.isOnSeveralDays || isNarrow && !DateFormat.is24HourFormat(context))
+            val isTimingWrapping = event.isWidgetTimingWrapping(isNarrow, DateFormat.is24HourFormat(context))
             NextEventCard(
                 event = event,
                 day = day,
