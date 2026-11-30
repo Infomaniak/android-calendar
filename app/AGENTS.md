@@ -257,8 +257,8 @@ app/
   the settings time zone when navigating, so a widget not redrawn since midnight can't open yesterday. The activity is
   exported: unreadable extras are ignored.
 - **Next event widget** (`widget/nextEvent/`, Jetpack Glance): a fixed 2×2 widget (`resizeMode="none"`;
-  `SizeMode.Responsive` only to lay out a compact version at the 110 dp minimum size: abbreviated weekday, the location
-  only when no day label sits above the card) showing
+  `SizeMode.Responsive` only to adapt to the launcher's cells: an abbreviated weekday below `NextEventWidgetWideWidth`, a
+  compact layout below `NextEventWidgetRegularHeight`, the location only when no day label sits above the card) showing
   today (settings time zone) with a "+" creating an event on it, over the next event within 30 days (`NextEventFinder`: an
   ongoing event stays until its end, the one started first winning; all-day ones included, always labelled "All day",
   cancelled ones skipped; "Tomorrow" or its short date with day name and month, Foundation's

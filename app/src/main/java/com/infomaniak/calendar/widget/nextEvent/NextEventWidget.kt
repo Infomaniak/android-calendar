@@ -35,15 +35,21 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
 
-/** The declared minimum size of 2 × 2 cells, too short to show an event's location. */
-internal val NextEventWidgetCompactSize = DpSize(110.dp, 110.dp)
-internal val NextEventWidgetRegularSize = DpSize(110.dp, 140.dp)
+/** From the declared minimum size of 2 × 2 cells (110 dp) up to this height, the widget gets a compact layout. */
+internal val NextEventWidgetRegularHeight = 140.dp
+
+/** From the declared minimum size of 2 × 2 cells (110 dp) up to this width, the widget's header has a short weekday. */
+internal val NextEventWidgetWideWidth = 180.dp
 
 /** A fixed 2×2 home screen widget showing today's date and the next event to come. */
 class NextEventWidget : GlanceAppWidget() {
 
     // Not resizable, but its cells differ between launchers: the smallest ones get a compact layout.
-    override val sizeMode = SizeMode.Responsive(setOf(NextEventWidgetCompactSize, NextEventWidgetRegularSize))
+    override val sizeMode = SizeMode.Responsive(
+        setOf(110.dp, NextEventWidgetWideWidth).flatMap { width ->
+            setOf(110.dp, NextEventWidgetRegularHeight).map { height -> DpSize(width, height) }
+        }.toSet(),
+    )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val updater = context.appGraph.nextEventWidgetUpdater
