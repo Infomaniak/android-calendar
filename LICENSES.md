@@ -18,6 +18,9 @@ This file lists the runtime dependencies added to this project along with their 
 | androidx.compose.ui:ui-tooling-preview | 1.11.3 | Apache License 2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui |
 | androidx.core:core-ktx | 1.18.0 | Apache License 2.0 | https://developer.android.com/jetpack/androidx/releases/core |
 | androidx.datastore:datastore-preferences | 1.2.0 | Apache License 2.0 | https://developer.android.com/jetpack/androidx/releases/datastore |
+| androidx.glance:glance-appwidget | 1.2.0 | Apache License 2.0 | https://developer.android.com/jetpack/androidx/releases/glance |
+| androidx.glance:glance-material3 | 1.2.0 | Apache License 2.0 | https://developer.android.com/jetpack/androidx/releases/glance |
+| androidx.glance:glance-preview | 1.2.0 | Apache License 2.0 | https://developer.android.com/jetpack/androidx/releases/glance |
 | androidx.lifecycle:lifecycle-process | 2.10.0 | Apache License 2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle |
 | androidx.lifecycle:lifecycle-runtime-ktx | 2.10.0 | Apache License 2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle |
 | androidx.lifecycle:lifecycle-service | 2.10.0 | Apache License 2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle |
