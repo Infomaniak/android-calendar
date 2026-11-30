@@ -21,12 +21,10 @@ import android.content.Context
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.glance.GlanceId
-import androidx.glance.action.actionStartActivity
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
-import com.infomaniak.calendar.MainActivity
 import com.infomaniak.calendar.extensions.appGraph
 import com.infomaniak.calendar.ui.navigation.PendingDestination
 import com.infomaniak.calendar.widget.CalendarWidgetTheme
@@ -46,16 +44,14 @@ class NextEventWidget : GlanceAppWidget() {
 
         provideContent {
             val state by repository.state.collectAsState(initialState)
-            // Without a state yet, the app opens on its own last view.
-            val today = state?.today
+            // The app reads today itself when tapped, so a widget not redrawn yet since midnight can't open yesterday.
             fun open(destination: PendingDestination) = actionStartActivity(destination.toIntent(context))
 
             CalendarWidgetTheme {
                 NextEventWidgetContent(
                     state = state,
-                    onDayClick = today?.let { open(PendingDestination.Day(it)) } ?: actionStartActivity<MainActivity>(),
-                    onCreateEventClick = today?.let { open(PendingDestination.EventCreation(it)) }
-                        ?: actionStartActivity<MainActivity>(),
+                    onDayClick = open(PendingDestination.Today),
+                    onCreateEventClick = open(PendingDestination.EventCreation),
                     onEventClick = { event -> open(PendingDestination.EventDetail(event.occurrenceId)) },
                 )
             }
