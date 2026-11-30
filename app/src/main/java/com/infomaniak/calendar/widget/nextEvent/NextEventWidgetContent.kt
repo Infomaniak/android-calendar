@@ -103,7 +103,7 @@ fun NextEventWidgetContent(
             NextEventCard(
                 event = event,
                 day = state.eventDate?.formatWidgetEventDay(context, locale, state.today),
-                timing = event.formatWidgetTiming(context, locale, state.today),
+                timing = event.formatWidgetTiming(context, locale),
                 onClick = onEventClick(event),
                 isCompact = isCompact,
                 modifier = GlanceModifier.fillMaxWidth(),

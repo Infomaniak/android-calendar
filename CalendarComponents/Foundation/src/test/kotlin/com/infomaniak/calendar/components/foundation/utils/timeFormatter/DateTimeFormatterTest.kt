@@ -54,6 +54,14 @@ class DateTimeFormatterTest {
     }
 
     @Test
+    fun `formatShortDateWithDayName includes the day name and the month`() {
+        val date = LocalDate(2026, 12, 23)
+
+        assertEquals("Wed, Dec 23", date.formatShortDateWithDayName(Locale.US))
+        assertEquals("Mer. 23 déc.", date.formatShortDateWithDayName(Locale.FRANCE))
+    }
+
+    @Test
     fun `formatDateTime renders the local date and time for a date this year`() {
         val instant = Instant.parse("2026-05-20T06:00:00Z")
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
