@@ -41,7 +41,20 @@ class NextEventUiTest {
 
         assertEquals(LocalDate(2026, 11, 2), event.lastDay)
         assertFalse(event.lastsADayOrMore)
+        assertEquals(NextEventTimingFormat.Times, event.widgetTimingFormat(isNarrow = true))
         assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
+        assertEquals(NextEventTimingFormat.DatesAndTimes, event.widgetTimingFormat(isNarrow = false))
+        assertTrue(event.isWidgetTimingWrapping(isNarrow = false, is24Hour = true))
+    }
+
+    @Test
+    fun `an event from midnight to midnight gets its single date when narrow, its dates and times when wide`() {
+        val event = event(start = LocalDateTime(2026, 11, 19, 0, 0), end = LocalDateTime(2026, 11, 20, 0, 0))
+
+        assertEquals(NextEventTimingFormat.Dates, event.widgetTimingFormat(isNarrow = true))
+        assertEquals(event.start.date, event.lastDay)
+        assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
+        assertEquals(NextEventTimingFormat.DatesAndTimes, event.widgetTimingFormat(isNarrow = false))
         assertTrue(event.isWidgetTimingWrapping(isNarrow = false, is24Hour = true))
     }
 
@@ -51,6 +64,7 @@ class NextEventUiTest {
         val event = event(start = LocalDateTime(2026, 3, 28, 10, 0), end = LocalDateTime(2026, 3, 29, 10, 0), zone)
 
         assertFalse(event.lastsADayOrMore)
+        assertEquals(NextEventTimingFormat.Times, event.widgetTimingFormat(isNarrow = true))
         assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
     }
 
@@ -59,6 +73,7 @@ class NextEventUiTest {
         val event = event(start = LocalDateTime(2026, 11, 1, 10, 0), end = LocalDateTime(2026, 11, 2, 10, 0))
 
         assertTrue(event.lastsADayOrMore)
+        assertEquals(NextEventTimingFormat.Dates, event.widgetTimingFormat(isNarrow = true))
         assertTrue(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
     }
 

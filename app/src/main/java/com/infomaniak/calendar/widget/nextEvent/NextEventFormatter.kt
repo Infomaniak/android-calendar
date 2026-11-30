@@ -50,21 +50,27 @@ internal fun LocalDate.formatWidgetEventDay(context: Context, locale: Locale, to
 }
 
 /**
- * `08:00 - 09:00`, or `All day`, its day being shown above it. An event taking up several days (its end being exclusive)
- * gets its dates and times. Both wouldn't fit when [isNarrow]: there, it only gets its dates if it lasts 24 hours or more,
- * otherwise only its times, like `23:30 - 00:30`.
+ * `All day`, or `08:00 - 09:00`, its day being shown above it. In a wide widget, an event ending on another day than its
+ * start gets its dates and times. Both wouldn't fit in a narrow one: there, an event lasting 24 hours or more only gets
+ * its dates, up to [NextEventUi.lastDay], and a shorter one only its times, like `23:30 - 00:30`.
  */
+internal fun NextEventUi.widgetTimingFormat(isNarrow: Boolean): NextEventTimingFormat = when {
+    isAllDay -> NextEventTimingFormat.AllDay
+    isNarrow -> if (lastsADayOrMore) NextEventTimingFormat.Dates else NextEventTimingFormat.Times
+    start.date != end.date -> NextEventTimingFormat.DatesAndTimes
+    else -> NextEventTimingFormat.Times
+}
+
+/** The event's timing, formatted as [widgetTimingFormat] picks. */
 internal fun NextEventUi.formatWidgetTiming(context: Context, locale: Locale, isNarrow: Boolean): String {
     val is24Hour = DateFormat.is24HourFormat(context)
-    return when {
-        isAllDay -> context.getString(RComponents.string.notificationAllDay)
-        isNarrow && isOnSeveralDays && lastsADayOrMore -> {
-            formatShortDateRange(start.date, lastDay, locale, currentYear = start.year)
-        }
-        isNarrow || !isOnSeveralDays -> {
+    return when (widgetTimingFormat(isNarrow)) {
+        NextEventTimingFormat.AllDay -> context.getString(RComponents.string.notificationAllDay)
+        NextEventTimingFormat.Times -> {
             formatShortDateTimeRange(start, end.withDate(start.date), locale, is24Hour, today = start.date)
         }
-        else -> formatShortDateTimeRange(start, end, locale, is24Hour, today = start.date)
+        NextEventTimingFormat.Dates -> formatShortDateRange(start.date, lastDay, locale, currentYear = start.year)
+        NextEventTimingFormat.DatesAndTimes -> formatShortDateTimeRange(start, end, locale, is24Hour, today = start.date)
     }
 }
 
@@ -72,14 +78,16 @@ internal fun NextEventUi.formatWidgetTiming(context: Context, locale: Locale, is
  * Whether [formatWidgetTiming] takes 2 lines in the compact card, whose text is 78 dp wide when narrow, 148 dp otherwise.
  * Estimated for 12 sp text, as Glance can't measure it.
  */
-internal fun NextEventUi.isWidgetTimingWrapping(isNarrow: Boolean, is24Hour: Boolean): Boolean = when {
-    isAllDay -> false
-    // `Nov 19 - Nov 20` takes about 83 dp, longer in most languages.
-    isNarrow && isOnSeveralDays && lastsADayOrMore -> true
-    // `08:00 - 09:00` takes about 69 dp, and `08:00 AM - 09:00 AM` about 112 dp.
-    isNarrow -> !is24Hour
-    // `Nov 19, 10:30 - Nov 20, 11:30` takes about 160 dp.
-    else -> isOnSeveralDays
+internal fun NextEventUi.isWidgetTimingWrapping(isNarrow: Boolean, is24Hour: Boolean): Boolean {
+    return when (widgetTimingFormat(isNarrow)) {
+        NextEventTimingFormat.AllDay -> false
+        // `08:00 - 09:00` takes about 69 dp, and `08:00 AM - 09:00 AM` about 112 dp.
+        NextEventTimingFormat.Times -> isNarrow && !is24Hour
+        // `Nov 19` fits, but `Nov 19 - Nov 20` takes about 83 dp, longer in most languages.
+        NextEventTimingFormat.Dates -> isOnSeveralDays
+        // `Nov 19, 10:30 - Nov 20, 11:30` takes about 160 dp.
+        NextEventTimingFormat.DatesAndTimes -> true
+    }
 }
 
 // So an event ending after midnight is formatted like one ending on its own day: `23:30 - 00:30`.
