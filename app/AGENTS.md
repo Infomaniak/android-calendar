@@ -259,7 +259,8 @@ app/
 - **Next event widget** (`widget/nextEvent/`, Jetpack Glance): a fixed 2×2 widget (`resizeMode="none"`;
   `SizeMode.Responsive` only to adapt to the launcher's cells: an abbreviated weekday below `NextEventWidgetWideWidth`, a
   compact layout below `NextEventWidgetRegularHeight` fitting 3 lines below the title at 110 dp; the timing may wrap on 2
-  lines, the compact layout then leaving the location out under a day label) showing
+  lines, the compact layout then leaving the location out under a day label, and a narrow widget only shows the dates of
+  a timed event lasting several days) showing
   today (settings time zone) with a "+" creating an event on it, over the next event within 30 days (`NextEventFinder`: an
   ongoing event stays until its end, the one started first winning; all-day ones included, always labelled "All day",
   cancelled ones skipped; "Tomorrow" or its short date with day name and month, Foundation's
@@ -279,7 +280,8 @@ app/
   API 31–32, where revoking the access silently cancels exact alarms), at
   `NextEventWidgetState.nextRefresh` (`NextEventFinder.nextRefresh`: the shown event's start, or its end once started, or
   midnight if sooner; data changes come through the observed flow). Glance redraws it on a language change. Glance can't
-  round corners before API 31: backgrounds are tinted drawables (`widget_*`). Event colors come from the KMP event colors, like `EventItem`'s. Previews use Glance's `@Preview`.
+  round corners before API 31: backgrounds are tinted drawables (`widget_*`). Event colors come from the KMP event colors,
+  like `EventItem`'s. Previews use Glance's `@Preview`.
 - **Shared logic**: Prefer reusing models / logic from `com.infomaniak.multiplatform_calendar.*` instead of duplicating
   Android-only equivalents.
   KMP's `EventDaySlice` spans `startDate` through `endDate`; the app identifies each slice by its occurrence and

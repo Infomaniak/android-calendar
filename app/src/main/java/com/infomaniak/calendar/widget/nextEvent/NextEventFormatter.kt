@@ -21,6 +21,7 @@ import android.content.Context
 import android.text.format.DateFormat
 import com.infomaniak.calendar.R
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortDateWithDayName
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortDateRange
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortDateTimeRange
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -47,10 +48,14 @@ internal fun LocalDate.formatWidgetEventDay(context: Context, locale: Locale, to
     else -> formatShortDateWithDayName(locale)
 }
 
-/** `08:00 - 09:00`, the dates of a timed event lasting several days, or `All day`, its day being shown above it. */
-internal fun NextEventUi.formatWidgetTiming(context: Context, locale: Locale): String {
-    if (isAllDay) return context.getString(RComponents.string.notificationAllDay)
-    return formatShortDateTimeRange(start, end, locale, DateFormat.is24HourFormat(context), today = start.date)
+/**
+ * `08:00 - 09:00`, or `All day`, its day being shown above it. A timed event lasting several days gets its dates and
+ * times, or only its dates when [isNarrow], as both wouldn't fit there.
+ */
+internal fun NextEventUi.formatWidgetTiming(context: Context, locale: Locale, isNarrow: Boolean): String = when {
+    isAllDay -> context.getString(RComponents.string.notificationAllDay)
+    isNarrow && start.date != end.date -> formatShortDateRange(start.date, end.date, locale, currentYear = start.year)
+    else -> formatShortDateTimeRange(start, end, locale, DateFormat.is24HourFormat(context), today = start.date)
 }
 
 private fun LocalDate.format(pattern: String, locale: Locale): String {
