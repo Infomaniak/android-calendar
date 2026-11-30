@@ -37,7 +37,7 @@ private const val SHORT_DAY_PATTERN = "EEE d"
 /** `Monday 21`, the widget's header. */
 internal fun LocalDate.formatWidgetDay(locale: Locale): String = format(DAY_PATTERN, locale)
 
-/** `Wed 21`, the header of the widget at its smallest size. */
+/** `Wed 21`, the header of a narrow widget. */
 internal fun LocalDate.formatWidgetShortDay(locale: Locale): String = format(SHORT_DAY_PATTERN, locale)
 
 /** Nothing on [today], `Tomorrow` on the next day, `Wed, Dec 23` later on: the day the widget's event happens. */

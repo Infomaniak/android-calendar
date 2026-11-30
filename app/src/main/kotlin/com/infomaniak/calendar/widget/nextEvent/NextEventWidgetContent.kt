@@ -74,7 +74,8 @@ fun NextEventWidgetContent(
 ) {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0]
-    val isCompact = LocalSize.current.height < NextEventWidgetRegularSize.height
+    val isCompact = LocalSize.current.height < NextEventWidgetRegularHeight
+    val isNarrow = LocalSize.current.width < NextEventWidgetWideWidth
 
     Column(
         modifier = modifier
@@ -88,7 +89,7 @@ fun NextEventWidgetContent(
     ) {
         if (state != null) {
             Header(
-                day = if (isCompact) state.today.formatWidgetShortDay(locale) else state.today.formatWidgetDay(locale),
+                day = if (isNarrow) state.today.formatWidgetShortDay(locale) else state.today.formatWidgetDay(locale),
                 isCompact = isCompact,
                 onDayClick = onDayClick,
                 onCreateEventClick = onCreateEventClick,
@@ -174,12 +175,12 @@ private fun PreviewContent(state: NextEventWidgetState?) {
 }
 
 @OptIn(ExperimentalGlancePreviewApi::class)
-@Preview(widthDp = 160, heightDp = 160)
+@Preview(widthDp = 180, heightDp = 180)
 @Composable
 private fun TodayPreview() = PreviewContent(NextEventPreviewData.state(NextEventPreviewData.event()))
 
 @OptIn(ExperimentalGlancePreviewApi::class)
-@Preview(widthDp = 160, heightDp = 160)
+@Preview(widthDp = 180, heightDp = 180)
 @Composable
 private fun TomorrowPreview() {
     val tomorrow = NextEventPreviewData.today.plus(1, DateTimeUnit.DAY)
@@ -187,7 +188,7 @@ private fun TomorrowPreview() {
 }
 
 @OptIn(ExperimentalGlancePreviewApi::class)
-@Preview(widthDp = 160, heightDp = 160)
+@Preview(widthDp = 180, heightDp = 180)
 @Composable
 private fun LaterAllDayPreview() {
     val later = NextEventPreviewData.today.plus(2, DateTimeUnit.DAY)
@@ -195,7 +196,7 @@ private fun LaterAllDayPreview() {
 }
 
 @OptIn(ExperimentalGlancePreviewApi::class)
-@Preview(widthDp = 160, heightDp = 160)
+@Preview(widthDp = 180, heightDp = 180)
 @Composable
 private fun LongTextsPreview() {
     val event = NextEventPreviewData.event(
@@ -214,12 +215,20 @@ private fun CompactLaterPreview() {
 }
 
 @OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 110, heightDp = 140)
+@Composable
+private fun NarrowTomorrowPreview() {
+    val tomorrow = NextEventPreviewData.today.plus(1, DateTimeUnit.DAY)
+    PreviewContent(NextEventPreviewData.state(NextEventPreviewData.event(date = tomorrow)))
+}
+
+@OptIn(ExperimentalGlancePreviewApi::class)
 @Preview(widthDp = 110, heightDp = 110)
 @Composable
 private fun CompactTodayPreview() = PreviewContent(NextEventPreviewData.state(NextEventPreviewData.event()))
 
 @OptIn(ExperimentalGlancePreviewApi::class)
-@Preview(widthDp = 160, heightDp = 160)
+@Preview(widthDp = 180, heightDp = 180)
 @Composable
 private fun EmptyPreview() = PreviewContent(NextEventPreviewData.state(event = null))
 //endregion
