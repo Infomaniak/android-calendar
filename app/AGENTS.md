@@ -267,8 +267,9 @@ app/
   ending on another day at its start's time (23 hours across a DST change), up to its exclusive end
   (`NextEventUi.lastDay`: an event ending at midnight ends on the day before, a single date if it's its start's),
   otherwise its times only, even across midnight) showing today (settings time zone) with a "+" creating an event on it,
-  over the next event within 30 days (`NextEventFinder`: an ongoing event stays until its end, the one started first
-  winning; all-day ones included, always labelled "All day", cancelled ones skipped; "Tomorrow" or its short date with
+  over the next event within 30 days (`NextEventFinder`, on the first day with an ongoing or upcoming event: an ongoing
+  event stays until its end, the one started first winning; that day's timed events come first, its all-day ones, always
+  labelled "All day", only shown once no timed one is left; cancelled ones skipped; "Tomorrow" or its short date with
   day name and month, Foundation's `formatShortDateWithDayName`, above it when not today), or "No event" (also when
   logged out). Taps open the day view on today, the event creation on today or the event detail. `NextEventRepository`
   (app-scoped) observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone`. `NextEventWidgetUpdater`

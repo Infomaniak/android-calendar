@@ -63,14 +63,39 @@ class NextEventFinderTest {
     }
 
     @Test
-    fun `an ongoing all-day event is kept until its end`() {
+    fun `a day's timed events come before its all-day one, shown once they are over`() {
         val allDay = allDayEvent("allDay", start = LocalDate(2026, 9, 21), end = LocalDate(2026, 9, 22))
         val meeting = timedEvent("meeting", start = at(21, 14, 0), end = at(21, 15, 0))
         val tomorrow = timedEvent("tomorrow", start = at(22, 9, 0), end = at(22, 10, 0))
-        val events = listOf(meeting, tomorrow, allDay)
+        val events = listOf(allDay, meeting, tomorrow)
 
-        assertEquals(allDay, NextEventFinder.find(events, now = instant(21, 14, 30), timeZone))
+        assertEquals(meeting, NextEventFinder.find(events, now = instant(21, 10, 0), timeZone))
+        assertEquals(instant(21, 14, 0), NextEventFinder.nextRefresh(events, now = instant(21, 10, 0), timeZone))
+        assertEquals(meeting, NextEventFinder.find(events, now = instant(21, 14, 30), timeZone))
+        assertEquals(instant(21, 15, 0), NextEventFinder.nextRefresh(events, now = instant(21, 14, 30), timeZone))
+        assertEquals(allDay, NextEventFinder.find(events, now = instant(21, 15, 0), timeZone))
+        assertEquals(instant(22, 0, 0), NextEventFinder.nextRefresh(events, now = instant(21, 15, 0), timeZone))
         assertEquals(tomorrow, NextEventFinder.find(events, now = instant(22, 0, 0), timeZone))
+    }
+
+    @Test
+    fun `the next day's timed event comes before its all-day one`() {
+        val allDay = allDayEvent("allDay", start = LocalDate(2026, 9, 22), end = LocalDate(2026, 9, 23))
+        val meeting = timedEvent("meeting", start = at(22, 9, 0), end = at(22, 10, 0))
+        val events = listOf(allDay, meeting)
+
+        assertEquals(meeting, NextEventFinder.find(events, now = instant(21, 20, 0), timeZone))
+        assertEquals(instant(22, 0, 0), NextEventFinder.nextRefresh(events, now = instant(21, 20, 0), timeZone))
+        assertEquals(meeting, NextEventFinder.find(events, now = instant(22, 0, 0), timeZone))
+        assertEquals(allDay, NextEventFinder.find(events, now = instant(22, 10, 0), timeZone))
+    }
+
+    @Test
+    fun `an all-day event of today comes before a timed event of tomorrow`() {
+        val allDay = allDayEvent("allDay", start = LocalDate(2026, 9, 21), end = LocalDate(2026, 9, 22))
+        val tomorrow = timedEvent("tomorrow", start = at(22, 9, 0), end = at(22, 10, 0))
+
+        assertEquals(allDay, NextEventFinder.find(listOf(tomorrow, allDay), now = instant(21, 12, 0), timeZone))
     }
 
     @Test
