@@ -48,7 +48,7 @@ private val AccentBarWidth = 4.dp
 
 /**
  * The widget's event, drawn like the calendar views' event cards, under the [day] it happens when not today.
- * [isCompact] leaves the location out, to fit the widget's smallest size.
+ * [isCompact] fits the widget's smallest size, which only has room for the location without the day above.
  */
 @Composable
 fun NextEventCard(
@@ -80,13 +80,13 @@ fun NextEventCard(
                 .padding(start = AccentBarWidth)
                 .clickable(onClick),
         ) {
-            EventCardContent(event, timing, isCompact)
+            EventCardContent(event, timing, isCompact, showLocation = !isCompact || day == null)
         }
     }
 }
 
 @Composable
-private fun EventCardContent(event: NextEventUi, timing: String, isCompact: Boolean) {
+private fun EventCardContent(event: NextEventUi, timing: String, isCompact: Boolean, showLocation: Boolean) {
     val contentColor = ColorProvider(
         day = Color(event.colors.onContainerLightColor),
         night = Color(event.colors.onContainerDarkColor),
@@ -108,7 +108,7 @@ private fun EventCardContent(event: NextEventUi, timing: String, isCompact: Bool
             maxLines = 1,
         )
         Text(text = timing, style = detailStyle, maxLines = 1)
-        if (!isCompact) event.location?.let { Text(text = it, style = detailStyle, maxLines = 1) }
+        if (showLocation) event.location?.let { Text(text = it, style = detailStyle, maxLines = 1) }
     }
 }
 
