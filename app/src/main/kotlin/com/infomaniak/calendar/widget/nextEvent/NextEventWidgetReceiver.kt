@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.widget.nextEvent
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -26,6 +27,11 @@ import com.infomaniak.calendar.extensions.appGraph
 class NextEventWidgetReceiver : GlanceAppWidgetReceiver() {
 
     override val glanceAppWidget: GlanceAppWidget = NextEventWidget()
+
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        context.appGraph.nextEventWidgetUpdater.onWidgetsChanged()
+    }
 
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
