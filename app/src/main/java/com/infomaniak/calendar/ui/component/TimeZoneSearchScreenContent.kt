@@ -39,7 +39,7 @@ import kotlinx.datetime.TimeZone
 fun TimeZoneSearchScreenContent(
     onTimeZoneSelected: (TimeZone) -> Unit,
     goBack: (() -> Unit)?,
-    modifier: Modifier = Modifier.Companion,
+    modifier: Modifier = Modifier,
 ) {
     Scaffold(
         topBar = {
