@@ -55,14 +55,22 @@ class NextEventFinderTest {
     }
 
     @Test
-    fun `a meeting covers an ongoing all-day event while it lasts`() {
+    fun `the ongoing event that started first is kept over an overlapping one`() {
+        val meeting = timedEvent("meeting", start = at(21, 9, 0), end = at(21, 11, 0))
+        val call = timedEvent("call", start = at(21, 10, 0), end = at(21, 10, 30))
+
+        assertEquals(meeting, NextEventFinder.find(listOf(call, meeting), now = instant(21, 10, 5), timeZone))
+    }
+
+    @Test
+    fun `an ongoing all-day event is kept until its end`() {
         val allDay = allDayEvent("allDay", start = LocalDate(2026, 9, 21), end = LocalDate(2026, 9, 22))
         val meeting = timedEvent("meeting", start = at(21, 14, 0), end = at(21, 15, 0))
-        val events = listOf(allDay, meeting)
+        val tomorrow = timedEvent("tomorrow", start = at(22, 9, 0), end = at(22, 10, 0))
+        val events = listOf(meeting, tomorrow, allDay)
 
-        assertEquals(allDay, NextEventFinder.find(events, now = instant(21, 13, 0), timeZone))
-        assertEquals(meeting, NextEventFinder.find(events, now = instant(21, 14, 30), timeZone))
-        assertEquals(allDay, NextEventFinder.find(events, now = instant(21, 15, 0), timeZone))
+        assertEquals(allDay, NextEventFinder.find(events, now = instant(21, 14, 30), timeZone))
+        assertEquals(tomorrow, NextEventFinder.find(events, now = instant(22, 0, 0), timeZone))
     }
 
     @Test

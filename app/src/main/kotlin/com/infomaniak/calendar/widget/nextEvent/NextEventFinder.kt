@@ -23,17 +23,17 @@ import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
 /**
- * Picks the event the next event widget shows: the ongoing event that started last, so a meeting covers an all-day
- * event while it lasts, otherwise the next one to start. Cancelled events are skipped.
+ * Picks the event the next event widget shows: the ongoing event that started first, kept until its end (the one ending
+ * first among those starting together), otherwise the next one to start. All-day events count like the others, cancelled
+ * ones are skipped.
  */
 object NextEventFinder {
 
     fun find(events: Iterable<EventSummary>, now: Instant, timeZone: TimeZone): EventSummary? {
         val candidates = candidates(events, now, timeZone)
         val (ongoing, upcoming) = candidates.partition { it.start <= now }
-        val picked = ongoing.maxWithOrNull(compareBy<Candidate> { it.start }.thenByDescending { it.end })
-            ?: upcoming.minWithOrNull(compareBy<Candidate> { it.start }.thenBy { it.end })
-        return picked?.event
+        val byStart = compareBy<Candidate> { it.start }.thenBy { it.end }
+        return (ongoing.minWithOrNull(byStart) ?: upcoming.minWithOrNull(byStart))?.event
     }
 
     /** The next time [find] may pick another event: an event starting or ending. */
