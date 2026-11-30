@@ -34,7 +34,7 @@ import kotlinx.datetime.toLocalDateTime
  * absolute instant in [timeZone], and the whole event's, read on [timeZone]'s clock.
  */
 fun EventDaySlice.toEventUi(timeZone: TimeZone): OccurrenceEventSummaryUi = OccurrenceEventSummaryUi(
-    id = "${event.occurrenceId.value}@$date",
+    id = "${event.occurrenceId.value}@$startDate",
     occurrenceId = event.occurrenceId,
     title = event.title,
     location = event.location,
