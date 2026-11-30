@@ -14,7 +14,7 @@ Kotlin Multiplatform library.
 - **Language**: Kotlin — JVM toolchain resolved via the Foojay resolver convention plugin (declared in `settings.gradle.kts`)
 - **Platform**: Android — `minSdk`, `targetSdk`, and `compileSdk` are set in `app/build.gradle.kts`
 - **Build System**: Gradle with Kotlin DSL, version catalog (`gradle/libs.versions.toml`)
-- **UI Framework**: Jetpack Compose (Material 3), Navigation 3
+- **UI Framework**: Jetpack Compose (Material 3), Navigation 3; home screen widgets with Jetpack Glance
 - **Architecture**: Single-Activity + Compose, with shared logic delegated to the KMP module
 - **Shared Logic**: Consumed from `multiplatform-calendar` (`CalendarCore` artifact, or the submodule as a composite build)
 - **Testing**: JUnit 4 (unit), Espresso + Compose UI Test (instrumented)
@@ -24,9 +24,12 @@ Kotlin Multiplatform library.
 ```
 app/src/main/java/com/infomaniak/calendar/
 ├── MainApplication.kt              # Application class, initialises Metro AppGraph, Sentry and Matomo
-├── MainActivity.kt                 # Single Activity, hosts Compose content
+├── MainActivity.kt                 # Single Activity, hosts Compose content; navigates to an intent's PendingDestination once connected
 ├── MatomoCalendar.kt               # Matomo tracker (implements Core's Matomo interface)
 ├── notification/                   # Event notifications & AlarmManager scheduling (AlarmScheduler, AlarmReceiver, BootReceiver, NotificationHelper, CalendarNotificationChannels)
+├── widget/                         # Home screen widgets (Jetpack Glance): CalendarWidgetTheme (the app's colors, following the system's theme)
+│   └── nextEvent/                  # "Next event" 2×2 widget: NextEventFinder (pure selection), NextEventRepository (its state),
+│                                   # NextEventWidget + its receivers and NextEventWidgetUpdater (refresh), Glance UI and formatters
 ├── di/
 │   ├── AppGraph.kt                 # Metro @DependencyGraph (AppScope) — inherits CalendarCoreGraph, ViewModelGraph (metrox) + worker support
 │   └── metroAndroidExtensions/     # Portable Metro↔Android glue (no :app coupling)
@@ -57,6 +60,8 @@ app/src/main/java/com/infomaniak/calendar/
     │                              # UserCalendarsUi / CalendarSectionUi / CalendarUi / CalendarColorsUi, the calendars as the drawer and other views draw them
     ├── navigation/
     │   ├── MainNavHost.kt          # Top-level NavDisplay; manual `when` entry provider (dynamic per-key metadata)
+    │   ├── PendingDestination.kt   # Where an intent opening MainActivity asks to go (Day on a date, EventCreation, EventDetail):
+    │   │                           # read from / written to the intent, saved across recreation as JSON
     │   ├── NavDestination.kt       # Navigation keys (Calendar views, EventDetail, AttendeeSearch(parent: EventForm), EventForm.{EventCreation, EventEdit, EditableAttendeeSearch(parent, config), EventTimeZone(parent, isStart), EventCustomReminder(parent), EventLocationSearch(parent)}, Accounts, Settings.Main / Settings.Theme, Onboarding.Login(onlyLogin) / Onboarding.Permissions)
     │   ├── SharedViewModelStores.kt # `toContentKey` and the `shareViewModelStoreWith(parent)` metadata
     │   ├── SharedViewModelStoreNavEntryDecorator.kt # NavEntryDecorator + `LocalSharedViewModelStoreOwner`: lets a child entry
@@ -112,7 +117,7 @@ app/src/main/res/
 ├── values-night/                   # Dark theme overrides
 ├── values-v31/                     # Android 12+ splash screen theme
 ├── values-<lang>/                  # Per-language string translations (da, de, el, es, fi, fr, it, nb, nl, pl, pt, sv)
-└── xml/                            # backup_rules.xml, data_extraction_rules.xml
+└── xml/                            # backup_rules.xml, data_extraction_rules.xml, next_event_widget_info.xml (widget provider)
 
 app/src/test/                       # JUnit unit tests (e.g., ExampleUnitTest.kt)
 app/src/androidTest/                # Instrumented / Compose UI tests (e.g., ExampleInstrumentedTest.kt)
@@ -242,6 +247,23 @@ app/
   again as exact ones once it's granted back).
   Notification small icons use ESDS vectors rendered by `ImageVector.toBitmap` into white-on-transparent bitmaps,
   wrapped in `IconCompat`; this works without an attached Compose UI, including from `AlarmReceiver`.
+- **Opening the app on a destination**: notifications and widgets open `MainActivity` with a `PendingDestination`
+  intent (`PendingDestination.toIntent`, its own `calendar://` data per destination so PendingIntents don't merge).
+  `MainActivity` keeps it (saved across recreation, ignored when launched from recents since the task replays it) until
+  the user is connected, then navigates: `Day` sets the shared visible date and replaces the root with the day view,
+  `EventCreation` and `EventDetail` are pushed. The activity is exported: unreadable extras are ignored.
+- **Next event widget** (`widget/nextEvent/`, Jetpack Glance): a fixed 2×2 widget (`SizeMode.Single`,
+  `resizeMode="none"`) showing today (settings time zone) with a "+" creating an event on it, over the next event within
+  30 days (`NextEventFinder`: an ongoing event stays until its end, the one started last first; all-day ones included,
+  cancelled ones skipped; "Tomorrow" or a short date above it when not today), or "No event" (also when logged out).
+  Taps open the day view on today, the event creation on today or the event detail. `NextEventRepository` (app-scoped)
+  observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone`; the widget loads its first state before
+  `provideContent` and collects it inside. `NextEventWidgetUpdater` (started from `MainApplication`) collects it only while
+  widgets exist (`NextEventWidgetReceiver.onEnabled` / `onDisabled`), calls `updateAll` on each change and sets an inexact,
+  non-wakeup alarm at `NextEventWidgetState.nextRefresh` (the current event's end, the next one's start or midnight)
+  for the non-exported `NextEventWidgetRefreshReceiver`; `BootReceiver` refreshes it too (boot, time / format / time zone
+  change), and Glance redraws it on a language change. Glance can't round corners before API 31: backgrounds are tinted
+  drawables (`widget_*`). Event colors come from the KMP event colors, like `EventItem`'s. Previews use Glance's `@Preview`.
 - **Shared logic**: Prefer reusing models / logic from `com.infomaniak.multiplatform_calendar.*` instead of duplicating
   Android-only equivalents.
   KMP's `EventDaySlice` spans `startDate` through `endDate`; the app identifies each slice by its occurrence and
