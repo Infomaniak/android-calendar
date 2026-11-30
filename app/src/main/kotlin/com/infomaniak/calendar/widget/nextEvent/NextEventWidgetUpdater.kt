@@ -115,10 +115,11 @@ class NextEventWidgetUpdater(
             null
         } ?: return
 
-        scheduleRefresh(at = state.nextRefresh)
+        val isScheduled = scheduleRefresh(at = state.nextRefresh)
         _state.value = state
         observedDay.value = state.today
-        if (updateWidgets()) cancelRetry()
+        // Kept when no alarm replaces it, as it's then the only one left.
+        if (updateWidgets() && isScheduled) cancelRetry()
     }
 
     private suspend fun updateWidgets(): Boolean {
@@ -146,25 +147,29 @@ class NextEventWidgetUpdater(
         runCatching { alarmManager?.cancel(refreshPendingIntent(RETRY_REQUEST_CODE)) }
     }
 
-    private fun scheduleRefresh(at: Instant) {
-        val alarmManager = alarmManager ?: return
-        // Not a wakeup alarm: a widget only needs to be up to date once the screen is on.
-        runCatching {
-            val atMs = at.toEpochMilliseconds()
-            if (alarmScheduler.canScheduleExactAlarms()) {
-                alarmManager.setExact(AlarmManager.RTC, atMs, refreshPendingIntent(MAIN_REQUEST_CODE))
-                if (isExactAlarmAccessRevocable) {
-                    alarmManager.set(AlarmManager.RTC, atMs, refreshPendingIntent(FALLBACK_REQUEST_CODE))
-                } else {
-                    alarmManager.cancel(refreshPendingIntent(FALLBACK_REQUEST_CODE))
-                }
-            } else {
-                alarmManager.set(AlarmManager.RTC, atMs, refreshPendingIntent(MAIN_REQUEST_CODE))
-                alarmManager.cancel(refreshPendingIntent(FALLBACK_REQUEST_CODE))
-            }
-        }.onFailure { exception ->
-            Log.w(TAG, "Failed to schedule the widget refresh", exception)
+    /** Sets the alarm at [at], exact when allowed, and returns whether one was registered. */
+    private fun scheduleRefresh(at: Instant): Boolean {
+        val alarmManager = alarmManager ?: return false
+        val atMs = at.toEpochMilliseconds()
+        fun register(kind: String, block: () -> Unit): Boolean {
+            return runCatching(block).onFailure { Log.w(TAG, "Failed to schedule the $kind widget refresh", it) }.isSuccess
         }
+
+        // Not a wakeup alarm: a widget only needs to be up to date once the screen is on.
+        val isExact = alarmScheduler.canScheduleExactAlarms() && register("exact") {
+            alarmManager.setExact(AlarmManager.RTC, atMs, refreshPendingIntent(MAIN_REQUEST_CODE))
+        }
+        val isRegistered = isExact || register("inexact") {
+            alarmManager.set(AlarmManager.RTC, atMs, refreshPendingIntent(MAIN_REQUEST_CODE))
+        }
+
+        if (isExact && isExactAlarmAccessRevocable) {
+            register("fallback") { alarmManager.set(AlarmManager.RTC, atMs, refreshPendingIntent(FALLBACK_REQUEST_CODE)) }
+        } else {
+            runCatching { alarmManager.cancel(refreshPendingIntent(FALLBACK_REQUEST_CODE)) }
+        }
+
+        return isRegistered
     }
 
     private fun cancelRefresh() {
