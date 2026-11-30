@@ -72,6 +72,8 @@ class NextEventWidgetUpdater(
     private val refreshRequests = CoalescedRequests()
     private val _state = MutableStateFlow<NextEventWidgetState?>(null)
     private val observedDay = MutableStateFlow<LocalDate?>(null)
+    private val stateLock = Any()
+    private var stateGeneration = 0L // Guarded by stateLock.
 
     /** What the widgets show, set by the latest refresh, `null` while none is shown. */
     val state: StateFlow<NextEventWidgetState?> = _state.asStateFlow()
@@ -93,6 +95,15 @@ class NextEventWidgetUpdater(
         requestRefresh()
     }
 
+    /** To call once the last widget is removed, so a run already reading the state can't publish it to a new one. */
+    fun onLastWidgetRemoved() {
+        synchronized(stateLock) {
+            stateGeneration++
+            _state.value = null
+        }
+        onWidgetsChanged()
+    }
+
     fun requestRefresh() = refreshRequests.request()
 
     /** Requests a refresh and waits for it, for broadcast receivers, which mustn't rely on [startObserving]'s collector. */
@@ -106,6 +117,7 @@ class NextEventWidgetUpdater(
         }
 
         scheduleRetry()
+        val generation = synchronized(stateLock) { stateGeneration }
         val state = try {
             withTimeoutOrNull(StateTimeout) { repository.loadState() }
         } catch (exception: CancellationException) {
@@ -116,7 +128,9 @@ class NextEventWidgetUpdater(
         } ?: return
 
         val isScheduled = scheduleRefresh(at = state.nextRefresh)
-        _state.value = state
+        // Read before the last widget was removed, maybe before a logout: the run requested since then will publish its own.
+        val isPublished = synchronized(stateLock) { (stateGeneration == generation).also { if (it) _state.value = state } }
+        if (!isPublished) return
         observedDay.value = state.today
         // Kept when no alarm replaces it, as it's then the only one left.
         if (updateWidgets() && isScheduled) cancelRetry()
