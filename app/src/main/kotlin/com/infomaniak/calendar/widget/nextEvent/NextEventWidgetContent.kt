@@ -54,6 +54,7 @@ import com.infomaniak.calendar.MainActivity
 import com.infomaniak.calendar.R
 import com.infomaniak.calendar.widget.CalendarWidgetTheme
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.plus
 import com.infomaniak.calendar.components.resources.R as RComponents
 
@@ -109,7 +110,7 @@ fun NextEventWidgetContent(
             NextEventCard(
                 event = event,
                 day = day,
-                timing = event.formatWidgetTiming(context, locale),
+                timing = event.formatWidgetTiming(context, locale, isNarrow),
                 onClick = onEventClick(event),
                 isCompact = isCompact,
                 timingMaxLines = 2,
@@ -228,6 +229,15 @@ private fun CompactLaterPreview() {
 private fun NarrowTomorrowPreview() {
     val tomorrow = NextEventPreviewData.today.plus(1, DateTimeUnit.DAY)
     PreviewContent(NextEventPreviewData.state(NextEventPreviewData.event(date = tomorrow)))
+}
+
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 110, heightDp = 110)
+@Composable
+private fun CompactSeveralDaysPreview() {
+    val later = NextEventPreviewData.today.plus(2, DateTimeUnit.DAY)
+    val event = NextEventPreviewData.event(date = later)
+    PreviewContent(NextEventPreviewData.state(event.copy(end = LocalDateTime(later.plus(1, DateTimeUnit.DAY), event.end.time))))
 }
 
 @OptIn(ExperimentalGlancePreviewApi::class)
