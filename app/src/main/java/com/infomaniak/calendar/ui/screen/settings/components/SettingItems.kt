@@ -146,6 +146,7 @@ object SettingItemsDefault {
     fun colors(selectedContainerColor: Color = Color.Unspecified): ListItemColors = CustomColors.SettingItemColors.copy(
         selectedContainerColor = selectedContainerColor,
         selectedContentColor = MaterialTheme.colorScheme.onSurface,
+        selectedLeadingContentColor = MaterialTheme.colorScheme.onSurface,
     )
 }
 
