@@ -23,7 +23,6 @@
     <string name="buttonThisAndFollowingEvents">This and following events</string>
     <string name="buttonThisEvent">This event</string>
     <string name="contentDescriptionBack">Back</string>
-    <string name="contentDescriptionInbox">Open inbox</string>
     <string name="contentDescriptionMenuDrawer">Open menu</string>
     <string name="contentDescriptionToolbarCurrentViewButton">Current view: %s. Tap to change view.</string>
     <string name="dayTitle">Day</string>

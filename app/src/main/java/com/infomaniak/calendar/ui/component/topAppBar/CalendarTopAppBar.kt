@@ -55,10 +55,6 @@ fun CalendarTopAppBar(
                 )
             },
             navigationIcon = { TopAppBarButtons.DrawerIconButton() },
-            actions = {
-                TopAppBarButtons.InboxButton(onClick = {})
-                TopAppBarButtons.SearchButton(onClick = {})
-            },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         )
         calendar.invoke()

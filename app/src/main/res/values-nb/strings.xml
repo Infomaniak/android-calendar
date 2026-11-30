@@ -23,7 +23,6 @@
     <string name="buttonThisAndFollowingEvents">Denne og alle påfølgende hendelser</string>
     <string name="buttonThisEvent">Denne hendelsen</string>
     <string name="contentDescriptionBack">Tilbake</string>
-    <string name="contentDescriptionInbox">Åpne innboksen</string>
     <string name="contentDescriptionMenuDrawer">Åpne meny</string>
     <string name="contentDescriptionToolbarCurrentViewButton">Gjeldende visning: %s. Trykk for å endre visning.</string>
     <string name="dayTitle">Dag</string>

@@ -23,7 +23,6 @@
     <string name="buttonThisAndFollowingEvents">Diesen und alle folgenden Anlässe</string>
     <string name="buttonThisEvent">Diesen Anlass</string>
     <string name="contentDescriptionBack">Zurück</string>
-    <string name="contentDescriptionInbox">Posteingang öffnen</string>
     <string name="contentDescriptionMenuDrawer">Menü öffnen</string>
     <string name="contentDescriptionToolbarCurrentViewButton">Aktuelle Ansicht: %s. Tippen, um die Ansicht zu wechseln.</string>
     <string name="dayTitle">Tag</string>

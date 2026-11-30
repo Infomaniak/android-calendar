@@ -42,9 +42,7 @@ import com.infomaniak.calendar.ui.component.topAppBar.TopAppBarButtons.BackButto
 import com.infomaniak.calendar.ui.component.topAppBar.TopAppBarButtons.DrawerIconButton
 import com.infomaniak.calendar.ui.component.topAppBar.TopAppBarButtons.EditButton
 import com.infomaniak.calendar.ui.component.topAppBar.TopAppBarButtons.EventDeleteButton
-import com.infomaniak.calendar.ui.component.topAppBar.TopAppBarButtons.InboxButton
 import com.infomaniak.calendar.ui.component.topAppBar.TopAppBarButtons.SaveButton
-import com.infomaniak.calendar.ui.component.topAppBar.TopAppBarButtons.SearchButton
 import com.infomaniak.calendar.ui.navigation.state.LocalDrawerState
 import com.infomaniak.calendar.ui.screen.eventDetail.edit.EditRecurrentEventDialog
 import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventScope
@@ -52,40 +50,17 @@ import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.ArrowLeft
 import com.infomaniak.designsystem.icons.symbols.Check
-import com.infomaniak.designsystem.icons.symbols.Inbox
 import com.infomaniak.designsystem.icons.symbols.List
-import com.infomaniak.designsystem.icons.symbols.MagnifyingGlass
 import com.infomaniak.designsystem.icons.symbols.Pen
 import com.infomaniak.designsystem.icons.symbols.Symbol
 import com.infomaniak.designsystem.icons.symbols.Trash
 import kotlinx.coroutines.launch
-import com.infomaniak.calendar.components.resources.R as RComponents
 import com.infomaniak.core.common.R as RCommon
 
 
 object TopAppBarButtons {
     @OptIn(ExperimentalMaterial3Api::class)
     private val TooltipIconButtonAnchorPosition = TooltipAnchorPosition.Below
-
-    @Composable
-    fun InboxButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-        TooltipIconButton(
-            symbol = EsdsIcons.Inbox,
-            contentDescription = stringResource(R.string.contentDescriptionInbox),
-            onClick = onClick,
-            modifier = modifier,
-        )
-    }
-
-    @Composable
-    fun SearchButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-        TooltipIconButton(
-            symbol = EsdsIcons.MagnifyingGlass,
-            contentDescription = stringResource(RComponents.string.contentDescriptionSearch),
-            onClick = onClick,
-            modifier = modifier,
-        )
-    }
 
     @Composable
     fun DrawerIconButton(modifier: Modifier = Modifier) {
@@ -193,22 +168,6 @@ object TopAppBarButtons {
                 Icon(symbol.Medium, contentDescription)
             }
         }
-    }
-}
-
-@Preview
-@Composable
-private fun SearchButtonPreview() {
-    CalendarThemeForPreview {
-        SearchButton(onClick = {})
-    }
-}
-
-@Preview
-@Composable
-private fun InboxButtonPreview() {
-    CalendarThemeForPreview {
-        InboxButton(onClick = {})
     }
 }
 

@@ -23,7 +23,6 @@
     <string name="buttonThisAndFollowingEvents">Αυτή και οι επόμενες εκδηλώσεις</string>
     <string name="buttonThisEvent">Αυτή την εκδήλωση</string>
     <string name="contentDescriptionBack">Πίσω</string>
-    <string name="contentDescriptionInbox">Άνοιγμα εισερχομένων</string>
     <string name="contentDescriptionMenuDrawer">Άνοιγμα μενού</string>
     <string name="contentDescriptionToolbarCurrentViewButton">Τρέχουσα προβολή: %s. Πατήστε για να αλλάξετε την προβολή.</string>
     <string name="dayTitle">Ημέρα</string>

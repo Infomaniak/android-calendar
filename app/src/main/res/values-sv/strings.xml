@@ -23,7 +23,6 @@
     <string name="buttonThisAndFollowingEvents">Detta och alla följande evenemang</string>
     <string name="buttonThisEvent">Detta evenemang</string>
     <string name="contentDescriptionBack">Tillbaka</string>
-    <string name="contentDescriptionInbox">Öppna inkorgen</string>
     <string name="contentDescriptionMenuDrawer">Öppna meny</string>
     <string name="contentDescriptionToolbarCurrentViewButton">Aktuell vy: %s. Tryck för att ändra vy.</string>
     <string name="dayTitle">Dag</string>

@@ -23,7 +23,6 @@
     <string name="buttonThisAndFollowingEvents">Este evento e os seguintes</string>
     <string name="buttonThisEvent">Este evento</string>
     <string name="contentDescriptionBack">Voltar</string>
-    <string name="contentDescriptionInbox">Abrir a caixa de entrada</string>
     <string name="contentDescriptionMenuDrawer">Abrir menu</string>
     <string name="contentDescriptionToolbarCurrentViewButton">Vista atual: %s. Toque para mudar de vista.</string>
     <string name="dayTitle">Dia</string>
