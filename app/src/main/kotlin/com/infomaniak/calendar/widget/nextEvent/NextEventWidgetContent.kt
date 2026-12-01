@@ -20,7 +20,6 @@ package com.infomaniak.calendar.widget.nextEvent
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
@@ -53,15 +52,12 @@ import androidx.glance.text.TextStyle
 import com.infomaniak.calendar.MainActivity
 import com.infomaniak.calendar.R
 import com.infomaniak.calendar.widget.CalendarWidgetTheme
+import com.infomaniak.designsystem.core.theme.EsdsTheme
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.plus
 import kotlin.time.Duration.Companion.hours
 import com.infomaniak.calendar.components.resources.R as RComponents
-
-private val CreateEventButtonSize = 32.dp
-private val CompactCreateEventButtonSize = 24.dp
-private val CreateEventIconSize = 20.dp
 
 /**
  * The next event widget: today's date with a button creating an event, over the next event to come, or an empty state.
@@ -88,7 +84,7 @@ fun NextEventWidgetContent(
                 imageProvider = ImageProvider(R.drawable.widget_background),
                 colorFilter = ColorFilter.tint(GlanceTheme.colors.surface),
             )
-            .padding(if (isCompact) 6.dp else 12.dp),
+            .padding(if (isCompact) EsdsTheme.spacing.sm else EsdsTheme.spacing.lg),
     ) {
         if (state != null) {
             Header(
@@ -97,7 +93,7 @@ fun NextEventWidgetContent(
                 onDayClick = onDayClick,
                 onCreateEventClick = onCreateEventClick,
             )
-            Spacer(GlanceModifier.height(if (isCompact) 2.dp else 8.dp))
+            Spacer(GlanceModifier.height(if (isCompact) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.md))
         }
 
         val event = state?.event
@@ -131,7 +127,12 @@ private fun Header(day: String, isCompact: Boolean, onDayClick: Action, onCreate
             maxLines = 1,
         )
         CreateEventButton(
-            size = if (isCompact) CompactCreateEventButtonSize else CreateEventButtonSize,
+            // The icon inside with an even margin around it: 20dp + 2 * 6dp, or 20dp + 2 * 2dp when compact.
+            size = if (isCompact) {
+                EsdsTheme.icon.sizeSm + EsdsTheme.spacing.twoXs * 2
+            } else {
+                EsdsTheme.icon.sizeSm + EsdsTheme.spacing.sm * 2
+            },
             onClick = onCreateEventClick,
         )
     }
@@ -152,7 +153,7 @@ private fun CreateEventButton(size: Dp, onClick: Action) {
         Image(
             provider = ImageProvider(R.drawable.ic_widget_plus),
             contentDescription = LocalContext.current.getString(RComponents.string.contentDescriptionCreateEvent),
-            modifier = GlanceModifier.size(CreateEventIconSize),
+            modifier = GlanceModifier.size(EsdsTheme.icon.sizeSm),
             colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimary),
         )
     }
