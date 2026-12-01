@@ -17,17 +17,23 @@
  */
 package com.infomaniak.calendar.widget.nextEvent
 
+import android.content.Context
 import android.os.Build
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.action.Action
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
@@ -48,13 +54,19 @@ import com.infomaniak.calendar.R
 import com.infomaniak.calendar.widget.CalendarWidgetTheme
 import com.infomaniak.designsystem.calendar.CalendarDarkTheme
 import com.infomaniak.designsystem.calendar.CalendarLightTheme
+import com.infomaniak.designsystem.core.theme.EsdsTheme
 import androidx.glance.unit.ColorProvider as FixedColorProvider
-
-private val AccentBarWidth = 4.dp
-private val CardCornerRadius = 12.dp
 
 // From Android 12, a rounded widget view clips its children, so the card is drawn like the calendar views' event cards.
 private val isCardClipped = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+// Glance's cornerRadius takes a Dp, while the design system exposes its radii as Shapes — all RoundedCornerShapes of a
+// Dp, read back here through a density round-trip.
+private fun Shape.cornerRadius(context: Context): Dp {
+    val density = Density(context.resources.displayMetrics.density)
+    val cornerSize = (this as RoundedCornerShape).topStart
+    return with(density) { cornerSize.toPx(Size.Unspecified, this).toDp() }
+}
 
 /**
  * The widget's event, drawn like the calendar views' event cards, under the [day] it happens when not today.
@@ -71,11 +83,14 @@ fun NextEventCard(
     timingMaxLines: Int = 2,
     showLocation: Boolean = true,
 ) {
+    val accentBarWidth = EsdsTheme.spacing.xs
+    val cardCornerRadius = EsdsTheme.radius.xl.cornerRadius(LocalContext.current)
+
     Column(modifier = modifier) {
         day?.let {
             Text(
                 text = it,
-                modifier = GlanceModifier.padding(bottom = if (isCompact) 0.dp else 4.dp),
+                modifier = GlanceModifier.padding(bottom = if (isCompact) EsdsTheme.spacing.none else EsdsTheme.spacing.xs),
                 style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium),
                 maxLines = 1,
             )
@@ -87,8 +102,8 @@ fun NextEventCard(
                 .fillMaxWidth()
                 .cardBackground(FixedColorProvider(Color(event.colors.accentColor)), R.drawable.widget_event_card_accent)
                 // Ignored before Android 12, where the drawables are rounded instead.
-                .cornerRadius(CardCornerRadius)
-                .padding(start = AccentBarWidth)
+                .cornerRadius(cardCornerRadius)
+                .padding(start = accentBarWidth)
                 .clickable(onClick),
         ) {
             EventCardContent(event, timing, isCompact, timingMaxLines, showLocation)
@@ -120,7 +135,7 @@ private fun EventCardContent(
         modifier = GlanceModifier
             .fillMaxWidth()
             .cardBackground(opaqueContainerColor, R.drawable.widget_event_card_content)
-            .padding(horizontal = 8.dp, vertical = if (isCompact) 2.dp else 6.dp),
+            .padding(horizontal = EsdsTheme.spacing.md, vertical = if (isCompact) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.sm),
     ) {
         Text(
             text = event.title,
