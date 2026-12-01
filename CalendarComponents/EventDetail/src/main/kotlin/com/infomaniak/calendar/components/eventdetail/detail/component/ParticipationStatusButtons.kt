@@ -21,10 +21,9 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectableGroup
@@ -41,14 +40,17 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import com.infomaniak.calendar.components.foundation.models.ParticipationStatus
 import com.infomaniak.calendar.components.foundation.theme.Dimens
@@ -70,6 +72,7 @@ fun ParticipationStatusButtonsToolbar(
     scrollBehavior: FloatingToolbarScrollBehavior? = null,
 ) {
     var selectedStatus by remember(participationStatus) { mutableStateOf(participationStatus()) }
+    val crampedIcons = remember { mutableStateSetOf<ParticipationStatusButton>() }
 
     HorizontalFloatingToolbar(
         expanded = true,
@@ -83,7 +86,7 @@ fun ParticipationStatusButtonsToolbar(
             .wrapContentWidth()
             .selectableGroup(),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.md)) {
+        Row {
             ParticipationStatusButton.entries.forEach { participationStatusButton ->
                 ToggleButton(
                     checked = selectedStatus == participationStatusButton.status,
@@ -92,13 +95,19 @@ fun ParticipationStatusButtonsToolbar(
                         onParticipationStatusChange(participationStatusButton.status)
                     },
                     colors = participationStatusButton.colors(),
-                    modifier = Modifier.semantics { role = Role.RadioButton },
+                    modifier = Modifier
+                        .semantics { role = Role.RadioButton }
+                        .weight(1f, fill = false),
                 ) {
                     Icon(
                         imageVector = participationStatusButton.icon.Small,
                         contentDescription = null,
+                        // Weighted, so the Row measures the label first and gives the icon what's left
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .hideWhenCramped(key = participationStatusButton, crampedIcons)
+                            .padding(end = ToggleButtonDefaults.IconSpacing),
                     )
-                    Spacer(modifier = Modifier.size(ToggleButtonDefaults.IconSpacing))
                     Text(stringResource(participationStatusButton.label))
                 }
             }
@@ -112,8 +121,19 @@ private enum class ParticipationStatusButton(
     @StringRes val label: Int,
 ) {
     Yes(ParticipationStatus.Accepted, EsdsIcons.CircleCheck, RCore.string.buttonYes),
-    No(ParticipationStatus.Declined, EsdsIcons.CircleCross, RCore.string.buttonNo),
     Maybe(ParticipationStatus.Tentative, EsdsIcons.CircleQuestion, RCore.string.buttonMaybe),
+    No(ParticipationStatus.Declined, EsdsIcons.CircleCross, RCore.string.buttonNo),
+}
+
+/** Hides the icon when any icon of [crampedIcons] lacks room, so they all show or all hide together. */
+private fun <T> Modifier.hideWhenCramped(key: T, crampedIcons: MutableSet<T>) = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(maxWidth = Constraints.Infinity))
+    if (placeable.width > constraints.maxWidth) crampedIcons += key else crampedIcons -= key
+    if (crampedIcons.isNotEmpty()) {
+        layout(0, 0) {}
+    } else {
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
 }
 
 @Composable
