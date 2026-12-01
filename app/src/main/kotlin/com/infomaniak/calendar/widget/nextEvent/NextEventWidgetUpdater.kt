@@ -85,6 +85,9 @@ class NextEventWidgetUpdater(
     /** What the widgets' texts are formatted with, read again by each refresh, as a locale change redraws nothing itself. */
     val formatting: StateFlow<NextEventWidgetFormatting> = _formatting.asStateFlow()
 
+    // The one last drawn, so a run whose redraw failed leaves it to the next, even if no fresh state comes. Set by runs only.
+    private var drawnFormatting: NextEventWidgetFormatting? = null
+
     @OptIn(ExperimentalCoroutinesApi::class)
     fun startObserving(scope: CoroutineScope) {
         scope.launch { refreshRequests.process(::refresh) }
@@ -132,8 +135,8 @@ class NextEventWidgetUpdater(
         scheduleRetry()
         // Published apart from the state, so the shown one is drawn again in a new language even if no fresh one comes.
         val formatting = NextEventWidgetFormatting.of(appContext)
-        val isReformatted = _formatting.value != formatting
         _formatting.value = formatting
+        val isReformatted = drawnFormatting != formatting
         val generation = synchronized(stateLock) { stateGeneration }
         val state = try {
             withTimeoutOrNull(StateTimeout) { repository.loadState() }
@@ -142,7 +145,7 @@ class NextEventWidgetUpdater(
         } catch (exception: Exception) {
             Log.w(TAG, "Failed to read the widgets' state", exception)
             null
-        } ?: return run { if (isReformatted) updateWidgets() }
+        } ?: return run { if (isReformatted) updateWidgets(formatting) }
 
         val isScheduled = scheduleRefresh(at = state.nextRefresh)
         // Read before the last widget was removed, maybe before a logout: the run requested since then will publish its own.
@@ -150,11 +153,12 @@ class NextEventWidgetUpdater(
         if (!isPublished) return
         observedDay.value = state.today
         // Kept when no alarm replaces it, as it's then the only one left.
-        if (updateWidgets() && isScheduled) cancelRetry()
+        if (updateWidgets(formatting) && isScheduled) cancelRetry()
     }
 
-    private suspend fun updateWidgets(): Boolean {
+    private suspend fun updateWidgets(formatting: NextEventWidgetFormatting): Boolean {
         return runCatching { NextEventWidget().updateAll(appContext) }
+            .onSuccess { drawnFormatting = formatting }
             .onFailure { Log.w(TAG, "Failed to update the widgets", it) }
             .isSuccess
     }
