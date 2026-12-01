@@ -20,6 +20,7 @@ package com.infomaniak.calendar.widget.nextEvent
 import android.content.Context
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
@@ -64,16 +65,20 @@ class NextEventWidget : GlanceAppWidget() {
 
         provideContent {
             val state by updater.state.collectAsState()
+            val formatting by updater.formatting.collectAsState()
             // The app reads today itself when tapped, so a widget not redrawn yet since midnight can't open yesterday.
             fun open(destination: PendingDestination) = actionStartActivity(destination.toIntent(context))
 
-            CalendarWidgetTheme {
-                NextEventWidgetContent(
-                    state = state,
-                    onDayClick = open(PendingDestination.Today),
-                    onCreateEventClick = open(PendingDestination.EventCreation),
-                    onEventClick = { event -> open(PendingDestination.EventDetail(event.occurrenceId)) },
-                )
+            // Composed again when the texts' language or time format changes, as the content reads them from the context.
+            key(formatting) {
+                CalendarWidgetTheme {
+                    NextEventWidgetContent(
+                        state = state,
+                        onDayClick = open(PendingDestination.Today),
+                        onCreateEventClick = open(PendingDestination.EventCreation),
+                        onEventClick = { event -> open(PendingDestination.EventDetail(event.occurrenceId)) },
+                    )
+                }
             }
         }
     }
