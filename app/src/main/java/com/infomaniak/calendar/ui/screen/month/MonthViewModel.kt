@@ -19,7 +19,6 @@ package com.infomaniak.calendar.ui.screen.month
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.infomaniak.calendar.components.month.model.MonthUi
 import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.calendar.manager.SyncEventsManager
 import com.infomaniak.calendar.manager.TimeZoneManager
@@ -45,7 +44,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.YearMonth
 import kotlinx.datetime.YearMonthRange
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
@@ -80,7 +78,7 @@ class MonthViewModel(
         settingsDataValues.firstDayOfWeek.flow,
         packedMonths,
     ) { firstDayOfWeek, packedMonths ->
-        // Ignores the months packed for another first day of week. Otherwise, their weeks stay shifted until repacked.
+        // If we changed firstDayOfWeek, do not reuse packed events that were associated with the previous firstDayOfWeek
         packedMonths?.takeIf { it.firstDayOfWeek == firstDayOfWeek } ?: MonthsUiState.WaitingForEvents(firstDayOfWeek)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), initialValue = MonthsUiState.Loading)
 
