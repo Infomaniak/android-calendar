@@ -286,7 +286,9 @@ app/
   exact when `AlarmScheduler.canScheduleExactAlarms()` allows it (inexact if that fails, doubled by an inexact one on
   API 31–32, where revoking the access silently cancels exact alarms), at `NextEventWidgetState.nextRefresh`
   (`NextEventFinder.nextRefresh`: the shown event's start, or its end once started, or midnight if sooner; data changes
-  come through the observed flow). Glance redraws it on a language change. Glance can't round corners before API 31:
+  come through the observed flow). A configuration change (an app language picked in the system settings sends no
+  broadcast) requests a run too, which publishes `NextEventWidgetFormatting` (locales, 12/24 h): the content is keyed on
+  it, as an unchanged state wouldn't compose it again in the new language. Glance can't round corners before API 31:
   backgrounds are tinted drawables (`widget_*`). Event colors come from the KMP event colors, like `EventItem`'s.
   Previews use Glance's `@Preview`.
 - **Shared logic**: Prefer reusing models / logic from `com.infomaniak.multiplatform_calendar.*` instead of duplicating

@@ -20,9 +20,11 @@ package com.infomaniak.calendar.widget.nextEvent
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
+import android.content.ComponentCallbacks
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Build.VERSION.SDK_INT
 import android.util.Log
@@ -78,9 +80,20 @@ class NextEventWidgetUpdater(
     /** What the widgets show, set by the latest refresh, `null` while none is shown. */
     val state: StateFlow<NextEventWidgetState?> = _state.asStateFlow()
 
+    private val _formatting = MutableStateFlow(NextEventWidgetFormatting.of(appContext))
+
+    /** What the widgets' texts are formatted with, read again by each refresh, as a locale change redraws nothing itself. */
+    val formatting: StateFlow<NextEventWidgetFormatting> = _formatting.asStateFlow()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     fun startObserving(scope: CoroutineScope) {
         scope.launch { refreshRequests.process(::refresh) }
+        // An app language picked in the system settings changes the app's configuration only, without any broadcast.
+        appContext.registerComponentCallbacks(object : ComponentCallbacks {
+            override fun onConfigurationChanged(newConfig: Configuration) = requestRefresh()
+            @Deprecated("Deprecated in Java")
+            override fun onLowMemory() = Unit
+        })
         scope.launch {
             // Observed again on a new day, as the observed range starts on the day it's observed from.
             combine(widgetChanges.map { hasWidgets() }.distinctUntilChanged(), observedDay) { hasWidgets, _ -> hasWidgets }
@@ -131,6 +144,7 @@ class NextEventWidgetUpdater(
         // Read before the last widget was removed, maybe before a logout: the run requested since then will publish its own.
         val isPublished = synchronized(stateLock) { (stateGeneration == generation).also { if (it) _state.value = state } }
         if (!isPublished) return
+        _formatting.value = NextEventWidgetFormatting.of(appContext)
         observedDay.value = state.today
         // Kept when no alarm replaces it, as it's then the only one left.
         if (updateWidgets() && isScheduled) cancelRetry()
