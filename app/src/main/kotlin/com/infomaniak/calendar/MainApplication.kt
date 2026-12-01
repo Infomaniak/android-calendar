@@ -28,6 +28,7 @@ import com.infomaniak.calendar.utils.ConfigUtils
 import com.infomaniak.core.common.AssociatedUserDataCleanable
 import com.infomaniak.core.crossapplogin.back.internal.deviceinfo.DeviceInfoUpdateManager
 import com.infomaniak.core.network.NetworkConfiguration
+import com.infomaniak.core.privacymanagement.tracker.Tracker
 import com.infomaniak.core.sentry.SentryConfig.configureSentry
 import com.infomaniak.multiplatform_calendar.data.remote.caldav.CaldavClientConfig
 import com.infomaniak.multiplatform_calendar.data.remote.caldav.configureCaldavClient
@@ -38,6 +39,8 @@ import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class MainApplication : Application(), MetroApplication {
@@ -62,6 +65,7 @@ class MainApplication : Application(), MetroApplication {
         configureSentry()
 
         MatomoCalendar.addTrackingCallbackForDebugLog()
+        applyMatomoAuthorization()
         initCrossAppLogin()
 
         appGraph.calendarNotificationChannels.startObserving(applicationScope)
@@ -101,12 +105,14 @@ class MainApplication : Application(), MetroApplication {
      * Reasons to discard Sentry events :
      * - Application is in Debug mode
      * - The exception was a NetworkException or a CancellationException, and we don't want to send them to Sentry
+     * - The user refused Sentry tracking in the "Data management" setting
      */
     private fun configureSentry() {
-        configureSentry(
-            isDebug = BuildConfig.DEBUG,
-            isSentryTrackingEnabled = { true }, // TODO[matomo]: Enable or disable based on user settings
-        )
+        // Starts unauthorized until the stored choice is read. Otherwise, an event captured meanwhile ignores a user's refusal.
+        val isSentryAuthorized = appGraph.settingsDataValues.isTrackingAuthorized(Tracker.Sentry).flow
+            .stateIn(applicationScope, SharingStarted.Eagerly, initialValue = false)
+
+        configureSentry(isDebug = BuildConfig.DEBUG, isSentryTrackingEnabled = { isSentryAuthorized.value })
         attachAccountsToSentry()
     }
 
@@ -116,6 +122,14 @@ class MainApplication : Application(), MetroApplication {
             appGraph.accountUtils.users.collect { users ->
                 Sentry.setUser(users.firstOrNull()?.let { user -> SentryUser().apply { id = user.id.toString() } })
                 Sentry.setTag("AccountIds", users.joinToString(",") { it.id.toString() })
+            }
+        }
+    }
+
+    private fun applyMatomoAuthorization() {
+        applicationScope.launch {
+            appGraph.settingsDataValues.isTrackingAuthorized(Tracker.Matomo).flow.collect { isAuthorized ->
+                MatomoCalendar.tracker.isOptOut = !isAuthorized
             }
         }
     }
