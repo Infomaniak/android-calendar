@@ -111,7 +111,9 @@ private fun MonthScreen(
         },
         modifier = modifier,
     ) { contentPadding ->
+        // The parent provides it right away, so nothing to show
         val monthsUiState = monthsUiState() as? MonthsUiState.Displayable ?: return@OverlaidTopBarScaffold
+        
         MonthPager(
             monthRange = NAVIGABLE_MONTHS,
             selectedDate = { visibleDayState.visibleDate },
