@@ -53,7 +53,9 @@ class MultiDaysViewModel(
     val eventDots = visibleMonthManager.eventDots
         .stateIn(scope = viewModelScope, started = SharingStarted.Lazily, initialValue = emptyMap())
 
-    val hourHeight: Flow<Dp> = calendarDataValues.dayViewHourHeight.flow
+    // Kept across configuration changes, so a recreated screen has it from its first frame.
+    val hourHeight: StateFlow<Dp?> = calendarDataValues.dayViewHourHeight.flow
+        .stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = null)
 
     suspend fun saveHourHeight(hourHeight: Dp) = calendarDataValues.dayViewHourHeight.setValue(hourHeight)
 }
