@@ -30,7 +30,7 @@ import kotlinx.datetime.plus
  * Every month of [months] laid out with the events of [eventsByDate], each day's in display order.
  *
  * TODO[kmpMonth]: The whole `pendingKmp` package goes once KMP returns months with their packed weeks; only the
- *  source of `MonthViewModel.months` changes then.
+ *  source of `MonthViewModel.monthsUiState` changes then.
  */
 internal fun buildMonths(
     months: Iterable<YearMonth>,
