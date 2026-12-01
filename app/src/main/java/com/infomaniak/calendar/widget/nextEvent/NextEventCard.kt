@@ -21,6 +21,7 @@ import android.os.Build
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -45,6 +46,8 @@ import androidx.glance.text.TextStyle
 import com.infomaniak.calendar.MainActivity
 import com.infomaniak.calendar.R
 import com.infomaniak.calendar.widget.CalendarWidgetTheme
+import com.infomaniak.designsystem.calendar.CalendarDarkTheme
+import com.infomaniak.designsystem.calendar.CalendarLightTheme
 import androidx.glance.unit.ColorProvider as FixedColorProvider
 
 private val AccentBarWidth = 4.dp
@@ -82,7 +85,7 @@ fun NextEventCard(
         Box(
             modifier = GlanceModifier
                 .fillMaxWidth()
-                .cardBackground(event.colors.accentColor, R.drawable.widget_event_card_accent)
+                .cardBackground(FixedColorProvider(Color(event.colors.accentColor)), R.drawable.widget_event_card_accent)
                 // Ignored before Android 12, where the drawables are rounded instead.
                 .cornerRadius(CardCornerRadius)
                 .padding(start = AccentBarWidth)
@@ -106,11 +109,17 @@ private fun EventCardContent(
         night = Color(event.colors.onContainerDarkColor),
     )
     val detailStyle = TextStyle(color = contentColor, fontSize = 12.sp)
+    // The container is translucent, laid over the surface like in the calendar views: made opaque, it covers the accent.
+    val containerColor = Color(event.colors.containerColor)
+    val opaqueContainerColor = ColorProvider(
+        day = containerColor.compositeOver(CalendarLightTheme.materialColorScheme.surface),
+        night = containerColor.compositeOver(CalendarDarkTheme.materialColorScheme.surface),
+    )
 
     Column(
         modifier = GlanceModifier
             .fillMaxWidth()
-            .cardBackground(event.colors.containerColor, R.drawable.widget_event_card_content)
+            .cardBackground(opaqueContainerColor, R.drawable.widget_event_card_content)
             .padding(horizontal = 8.dp, vertical = if (isCompact) 2.dp else 6.dp),
     ) {
         Text(
@@ -127,9 +136,9 @@ private fun EventCardContent(
  * A plain [color] once the card clips it to its rounded corners, otherwise the rounded [drawable] tinted with it, the
  * content's corners next to the accent bar being tighter to follow the card's.
  */
-private fun GlanceModifier.cardBackground(color: Int, @DrawableRes drawable: Int): GlanceModifier = when {
-    isCardClipped -> background(FixedColorProvider(Color(color)))
-    else -> background(imageProvider = ImageProvider(drawable), colorFilter = ColorFilter.tint(FixedColorProvider(Color(color))))
+private fun GlanceModifier.cardBackground(color: FixedColorProvider, @DrawableRes drawable: Int): GlanceModifier = when {
+    isCardClipped -> background(color)
+    else -> background(imageProvider = ImageProvider(drawable), colorFilter = ColorFilter.tint(color))
 }
 
 @OptIn(ExperimentalGlancePreviewApi::class)
