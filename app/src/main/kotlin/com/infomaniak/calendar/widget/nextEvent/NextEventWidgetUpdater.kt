@@ -130,6 +130,10 @@ class NextEventWidgetUpdater(
         }
 
         scheduleRetry()
+        // Published apart from the state, so the shown one is drawn again in a new language even if no fresh one comes.
+        val formatting = NextEventWidgetFormatting.of(appContext)
+        val isReformatted = _formatting.value != formatting
+        _formatting.value = formatting
         val generation = synchronized(stateLock) { stateGeneration }
         val state = try {
             withTimeoutOrNull(StateTimeout) { repository.loadState() }
@@ -138,13 +142,12 @@ class NextEventWidgetUpdater(
         } catch (exception: Exception) {
             Log.w(TAG, "Failed to read the widgets' state", exception)
             null
-        } ?: return
+        } ?: return run { if (isReformatted) updateWidgets() }
 
         val isScheduled = scheduleRefresh(at = state.nextRefresh)
         // Read before the last widget was removed, maybe before a logout: the run requested since then will publish its own.
         val isPublished = synchronized(stateLock) { (stateGeneration == generation).also { if (it) _state.value = state } }
         if (!isPublished) return
-        _formatting.value = NextEventWidgetFormatting.of(appContext)
         observedDay.value = state.today
         // Kept when no alarm replaces it, as it's then the only one left.
         if (updateWidgets() && isScheduled) cancelRetry()
