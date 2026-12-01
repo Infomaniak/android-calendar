@@ -67,7 +67,7 @@ fun DayScreen(
     val visibleDayState = LocalVisibleDayState.current ?: return
     // The timeline scrolls to its opening hour as soon as it is measured, and counts that scroll in
     // hour heights: it is built once the stored height is known, or it would open hours off.
-    val storedHourHeight by viewModel.hourHeight.collectAsStateWithLifecycle(initialValue = null)
+    val storedHourHeight by viewModel.hourHeight.collectAsStateWithLifecycle()
     val timelineState = rememberDayTimelineState(
         initialHourHeight = storedHourHeight ?: return,
         onHourHeightSaveRequest = viewModel::saveHourHeight,
