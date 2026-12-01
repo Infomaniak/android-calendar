@@ -17,6 +17,8 @@
  */
 package com.infomaniak.calendar.widget.nextEvent
 
+import android.os.Build
+import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -28,6 +30,7 @@ import androidx.glance.ImageProvider
 import androidx.glance.action.Action
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
 import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Box
@@ -45,6 +48,10 @@ import com.infomaniak.calendar.widget.CalendarWidgetTheme
 import androidx.glance.unit.ColorProvider as FixedColorProvider
 
 private val AccentBarWidth = 4.dp
+private val CardCornerRadius = 12.dp
+
+// From Android 12, a rounded widget view clips its children, so the card is drawn like the calendar views' event cards.
+private val isCardClipped = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 /**
  * The widget's event, drawn like the calendar views' event cards, under the [day] it happens when not today.
@@ -71,14 +78,13 @@ fun NextEventCard(
             )
         }
 
-        // Glance can't clip a child to rounded corners: the accent bar is the card's own background, left uncovered.
+        // The accent bar is the card's own background, left uncovered by its content.
         Box(
             modifier = GlanceModifier
                 .fillMaxWidth()
-                .background(
-                    imageProvider = ImageProvider(R.drawable.widget_event_card_accent),
-                    colorFilter = ColorFilter.tint(FixedColorProvider(Color(event.colors.accentColor))),
-                )
+                .cardBackground(event.colors.accentColor, R.drawable.widget_event_card_accent)
+                // Ignored before Android 12, where the drawables are rounded instead.
+                .cornerRadius(CardCornerRadius)
                 .padding(start = AccentBarWidth)
                 .clickable(onClick),
         ) {
@@ -104,10 +110,7 @@ private fun EventCardContent(
     Column(
         modifier = GlanceModifier
             .fillMaxWidth()
-            .background(
-                imageProvider = ImageProvider(R.drawable.widget_event_card_content),
-                colorFilter = ColorFilter.tint(FixedColorProvider(Color(event.colors.containerColor))),
-            )
+            .cardBackground(event.colors.containerColor, R.drawable.widget_event_card_content)
             .padding(horizontal = 8.dp, vertical = if (isCompact) 2.dp else 6.dp),
     ) {
         Text(
@@ -118,6 +121,15 @@ private fun EventCardContent(
         Text(text = timing, style = detailStyle, maxLines = timingMaxLines)
         if (showLocation) event.location?.let { Text(text = it, style = detailStyle, maxLines = 1) }
     }
+}
+
+/**
+ * A plain [color] once the card clips it to its rounded corners, otherwise the rounded [drawable] tinted with it, the
+ * content's corners next to the accent bar being tighter to follow the card's.
+ */
+private fun GlanceModifier.cardBackground(color: Int, @DrawableRes drawable: Int): GlanceModifier = when {
+    isCardClipped -> background(FixedColorProvider(Color(color)))
+    else -> background(imageProvider = ImageProvider(drawable), colorFilter = ColorFilter.tint(FixedColorProvider(Color(color))))
 }
 
 @OptIn(ExperimentalGlancePreviewApi::class)
