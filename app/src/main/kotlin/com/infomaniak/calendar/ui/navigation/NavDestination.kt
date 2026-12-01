@@ -20,6 +20,7 @@ package com.infomaniak.calendar.ui.navigation
 import androidx.navigation3.runtime.NavKey
 import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
 import com.infomaniak.calendar.ui.screen.eventDetail.model.EditAttendeesConfig
+import com.infomaniak.core.privacymanagement.tracker.Tracker
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import kotlinx.serialization.Serializable
 
@@ -90,6 +91,12 @@ sealed interface NavDestination : NavKey {
 
         @Serializable
         data object TimeZone : Settings
+
+        @Serializable
+        data object DataManagement : Settings
+
+        @Serializable
+        data class DataManagementTracker(val tracker: Tracker) : Settings
     }
 
     @Serializable

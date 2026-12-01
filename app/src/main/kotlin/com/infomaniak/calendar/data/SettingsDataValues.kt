@@ -20,7 +20,9 @@ package com.infomaniak.calendar.data
 import android.content.Context
 import com.infomaniak.calendar.model.settings.SettingThemeOption
 import com.infomaniak.calendar.model.settings.SettingTimeZone
+import com.infomaniak.core.datavalue.DataValue
 import com.infomaniak.core.datavalue.DataValues
+import com.infomaniak.core.privacymanagement.tracker.Tracker
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -39,4 +41,12 @@ class SettingsDataValues @Inject constructor(appContext: Context) : DataValues(a
     )
     val showWeekNumbers = dataValue(key = "showWeekNumbers", defaultValue = false)
     val timeZone = dataValue<SettingTimeZone>(key = "timeZone", defaultValue = SettingTimeZone.Automatic)
+
+    private val isSentryAuthorized = dataValue(key = "isSentryAuthorized", defaultValue = true)
+    private val isMatomoAuthorized = dataValue(key = "isMatomoAuthorized", defaultValue = true)
+
+    fun isTrackingAuthorized(tracker: Tracker): DataValue<Boolean> = when (tracker) {
+        Tracker.Sentry -> isSentryAuthorized
+        Tracker.Matomo -> isMatomoAuthorized
+    }
 }

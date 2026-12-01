@@ -19,6 +19,7 @@ package com.infomaniak.calendar.ui.screen.settings.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -45,6 +46,27 @@ fun SettingScaffold(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    SettingTopAppBarScaffold(title, goBack, modifier) { contentPadding ->
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(contentPadding)
+                .padding(horizontal = EsdsTheme.spacing.xl),
+            content = content,
+        )
+    }
+}
+
+/**
+ * Setting screen scaffold for content that lays itself out and scrolls on its own, like the screens shared through Core.
+ */
+@Composable
+fun SettingTopAppBarScaffold(
+    title: String,
+    goBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    content: @Composable (PaddingValues) -> Unit,
+) {
     Scaffold(
         topBar = {
             // The TopAppBar background naturally animates its color when it changes. This triggers by error when changing between
@@ -57,15 +79,8 @@ fun SettingScaffold(
             }
         },
         modifier = modifier,
-    ) { contentPadding ->
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(contentPadding)
-                .padding(horizontal = EsdsTheme.spacing.xl),
-            content = content,
-        )
-    }
+        content = content,
+    )
 }
 
 @Preview
@@ -74,6 +89,16 @@ private fun Preview() {
     CalendarThemeForPreview {
         SettingScaffold(title = "Settings", goBack = {}) {
             Text("Hello", style = MaterialTheme.typography.displayLargeEmphasized)
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun TopAppBarScaffoldPreview() {
+    CalendarThemeForPreview {
+        SettingTopAppBarScaffold(title = "Settings", goBack = {}) { contentPadding ->
+            Text("Hello", style = MaterialTheme.typography.displayLargeEmphasized, modifier = Modifier.padding(contentPadding))
         }
     }
 }

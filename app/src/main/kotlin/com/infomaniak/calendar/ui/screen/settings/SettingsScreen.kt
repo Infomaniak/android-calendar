@@ -60,6 +60,7 @@ import com.infomaniak.designsystem.icons.symbols.CalendarNumberOne
 import com.infomaniak.designsystem.icons.symbols.Clock
 import com.infomaniak.designsystem.icons.symbols.Globe
 import com.infomaniak.designsystem.icons.symbols.Headset
+import com.infomaniak.designsystem.icons.symbols.ShieldCheck
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
 import kotlin.time.Duration
@@ -74,6 +75,7 @@ fun SettingsScreen(
     goToFirstDayOfWeek: () -> Unit,
     goToDefaultEventDuration: () -> Unit,
     goToTimeZone: () -> Unit,
+    goToDataManagement: () -> Unit,
     modifier: Modifier = Modifier,
     settingThemeViewModel: SettingThemeViewModel = viewModel(),
     firstDayOfWeekViewModel: SettingFirstDayOfWeekViewModel = viewModel(),
@@ -100,6 +102,7 @@ fun SettingsScreen(
         goToDefaultEventDuration = goToDefaultEventDuration,
         onTimeZoneChange = settingTimeZoneViewModel::setTimeZone,
         goToTimeZone = goToTimeZone,
+        goToDataManagement = goToDataManagement,
         modifier = modifier,
     )
 }
@@ -118,6 +121,7 @@ private fun SettingsScreen(
     goToDefaultEventDuration: () -> Unit,
     onTimeZoneChange: (SettingTimeZone) -> Unit,
     goToTimeZone: () -> Unit,
+    goToDataManagement: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -191,8 +195,14 @@ private fun SettingsScreen(
         }
 
         SettingSection(title = stringResource(R.string.generalSettingsHelpAndPrivacyLabel)) {
-            SettingItemOpen(
+            SettingItemClickable(
                 shapes = SettingShape.First,
+                text = stringResource(RCore.string.trackingManagementTitle),
+                onClick = goToDataManagement,
+                symbol = EsdsIcons.ShieldCheck,
+            )
+            SettingItemOpen(
+                shapes = SettingShape.Middle,
                 text = stringResource(R.string.generalSettingsContactSupportLabel),
                 onClick = { context.openUrl(SUPPORT_URL) },
                 symbol = EsdsIcons.Headset,
@@ -232,6 +242,7 @@ private fun SettingScreenPreview() {
             goToDefaultEventDuration = {},
             onTimeZoneChange = {},
             goToTimeZone = {},
+            goToDataManagement = {},
         )
     }
 }
