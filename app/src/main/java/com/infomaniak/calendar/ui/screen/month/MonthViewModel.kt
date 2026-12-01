@@ -75,14 +75,14 @@ class MonthViewModel(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), initialValue = null)
 
-    /** The months around the visible one, as empty grids until laid out with their events. Null until the settings are read. */
-    val monthsUiState: StateFlow<MonthsUiState?> = combine(
+    /** The months around the visible one, as empty grids until laid out with their events. */
+    val monthsUiState: StateFlow<MonthsUiState> = combine(
         settingsDataValues.firstDayOfWeek.flow,
         packedMonths,
     ) { firstDayOfWeek, packedMonths ->
         // Ignores the months packed for another first day of week. Otherwise, their weeks stay shifted until repacked.
-        packedMonths?.takeIf { it.firstDayOfWeek == firstDayOfWeek } ?: MonthsUiState.Loading(firstDayOfWeek)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), initialValue = null)
+        packedMonths?.takeIf { it.firstDayOfWeek == firstDayOfWeek } ?: MonthsUiState.WaitingForEvents(firstDayOfWeek)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), initialValue = MonthsUiState.Loading)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeMonths(

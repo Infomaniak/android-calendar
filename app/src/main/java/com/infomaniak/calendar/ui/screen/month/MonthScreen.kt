@@ -80,7 +80,7 @@ fun MonthScreen(
 private fun MonthScreen(
     goToEventDetail: (occurrenceId: OccurrenceId) -> Unit,
     goToDay: () -> Unit,
-    monthsUiState: () -> MonthsUiState?,
+    monthsUiState: () -> MonthsUiState,
     isLoadingEvents: () -> Boolean,
     visibleDayState: VisibleDayState,
     modifier: Modifier = Modifier,
@@ -111,7 +111,7 @@ private fun MonthScreen(
         },
         modifier = modifier,
     ) { contentPadding ->
-        val monthsUiState = monthsUiState() ?: return@OverlaidTopBarScaffold
+        val monthsUiState = monthsUiState() as? MonthsUiState.Displayable ?: return@OverlaidTopBarScaffold
         MonthPager(
             monthRange = NAVIGABLE_MONTHS,
             selectedDate = { visibleDayState.visibleDate },
@@ -143,8 +143,14 @@ private fun Preview() {
 
 @Preview
 @Composable
-private fun NotLoadedPreview() {
-    PreviewMonthScreen(monthsUiState = { MonthsUiState.Loading(DayOfWeek.MONDAY) }, isLoadingEvents = true)
+private fun WaitingForEventsPreview() {
+    PreviewMonthScreen(monthsUiState = { MonthsUiState.WaitingForEvents(DayOfWeek.MONDAY) }, isLoadingEvents = true)
+}
+
+@Preview
+@Composable
+private fun LoadingPreview() {
+    PreviewMonthScreen(monthsUiState = { MonthsUiState.Loading }, isLoadingEvents = true)
 }
 
 @Composable

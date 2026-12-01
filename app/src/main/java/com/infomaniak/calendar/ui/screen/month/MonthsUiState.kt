@@ -22,17 +22,23 @@ import com.infomaniak.calendar.ui.screen.month.pendingKmp.buildMonth
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.YearMonth
 
-/** The months of the month screen, each shown as its empty grid while its events load. */
+/** The months of the month screen. */
 sealed interface MonthsUiState {
-    val firstDayOfWeek: DayOfWeek
+    /** Waits for the settings that lay out the months. */
+    data object Loading : MonthsUiState
 
-    fun monthOf(month: YearMonth): MonthUi
+    /** Lays out the months, each shown as its empty grid while its events load. */
+    sealed interface Displayable : MonthsUiState {
+        val firstDayOfWeek: DayOfWeek
 
-    data class Loading(override val firstDayOfWeek: DayOfWeek) : MonthsUiState {
+        fun monthOf(month: YearMonth): MonthUi
+    }
+
+    data class WaitingForEvents(override val firstDayOfWeek: DayOfWeek) : Displayable {
         override fun monthOf(month: YearMonth) = emptyMonth(month, firstDayOfWeek)
     }
 
-    data class Success(override val firstDayOfWeek: DayOfWeek, val months: Map<YearMonth, MonthUi>) : MonthsUiState {
+    data class Success(override val firstDayOfWeek: DayOfWeek, val months: Map<YearMonth, MonthUi>) : Displayable {
         override fun monthOf(month: YearMonth) = months[month] ?: emptyMonth(month, firstDayOfWeek)
     }
 }
