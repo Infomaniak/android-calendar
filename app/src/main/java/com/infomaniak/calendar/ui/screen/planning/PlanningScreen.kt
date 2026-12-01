@@ -50,6 +50,7 @@ import com.infomaniak.calendar.ui.component.ScreenLoader
 import com.infomaniak.calendar.ui.component.topAppBar.CalendarTopAppBar
 import com.infomaniak.calendar.ui.model.occurrenceId
 import com.infomaniak.calendar.ui.navigation.state.scrollableToolbar
+import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
 import com.infomaniak.calendar.ui.screen.eventQuickActions.EventQuickActionViewModel
 import com.infomaniak.calendar.ui.screen.eventQuickActions.EventQuickActionsHost
 import com.infomaniak.calendar.ui.state.LocalVisibleDayState
@@ -65,7 +66,7 @@ import kotlinx.datetime.LocalDate
 
 @Composable
 fun PlanningScreen(
-    goToEventCreation: (LocalDate) -> Unit,
+    goToEventCreation: (EventCreationMode) -> Unit,
     goToEventDetail: (occurrenceId: OccurrenceId) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PlanningViewModel = viewModel(),
@@ -79,10 +80,11 @@ fun PlanningScreen(
     @SuppressLint("ComposeViewModelForwarding")
     EventQuickActionsHost(
         viewModel = quickActionsViewModel,
+        goToEventDuplication = { goToEventCreation(EventCreationMode.Duplicate(it, visibleDayState.visibleDate)) },
     )
 
     PlanningScreen(
-        goToEventCreation = goToEventCreation,
+        goToEventCreation = { goToEventCreation(EventCreationMode.Empty(it)) },
         goToEventDetail = goToEventDetail,
         onEventQuickAction = quickActionsViewModel::onEventQuickAction,
         planningUiState = { planningUiState },

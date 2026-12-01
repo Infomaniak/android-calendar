@@ -48,6 +48,7 @@ import com.infomaniak.calendar.ui.effects.ApplyJumpRequests
 import com.infomaniak.calendar.ui.model.TimelineUiState
 import com.infomaniak.calendar.ui.model.occurrenceId
 import com.infomaniak.calendar.ui.modifier.backgroundBlur
+import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
 import com.infomaniak.calendar.ui.screen.eventQuickActions.EventQuickActionViewModel
 import com.infomaniak.calendar.ui.screen.eventQuickActions.EventQuickActionsHost
 import com.infomaniak.calendar.ui.state.LocalVisibleDayState
@@ -61,6 +62,7 @@ import kotlinx.datetime.LocalDate
 
 @Composable
 fun DayScreen(
+    goToEventCreation: (EventCreationMode) -> Unit,
     goToEventDetail: (occurrenceId: OccurrenceId) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DayViewModel = viewModel(),
@@ -84,6 +86,7 @@ fun DayScreen(
     @SuppressLint("ComposeViewModelForwarding")
     EventQuickActionsHost(
         viewModel = quickActionsViewModel,
+        goToEventDuplication = { goToEventCreation(EventCreationMode.Duplicate(it, visibleDayState.visibleDate)) },
     )
 
     DayScreen(

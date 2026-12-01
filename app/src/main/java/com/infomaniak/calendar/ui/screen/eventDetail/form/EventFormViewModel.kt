@@ -17,7 +17,6 @@
  */
 package com.infomaniak.calendar.ui.screen.eventDetail.form
 
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
@@ -31,12 +30,13 @@ import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
 import com.infomaniak.calendar.components.eventdetail.form.EventFormState
 import com.infomaniak.calendar.components.eventdetail.form.Saver
-import com.infomaniak.calendar.components.eventdetail.models.EventDetailTiming
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
-import com.infomaniak.calendar.components.foundation.models.OrganizerSource.Static
 import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.calendar.manager.TimeZoneManager
 import com.infomaniak.calendar.ui.screen.eventDetail.EventCreationCalendarsUseCase
+import com.infomaniak.calendar.ui.screen.eventDetail.EventDetailUiState
+import com.infomaniak.calendar.ui.screen.eventDetail.EventLoader
+import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -47,11 +47,6 @@ import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atTime
-import kotlinx.datetime.minus
 
 /**
  * Holds the [EventFormState] of an event form, shared with the screens it opens through its ViewModelStore.
@@ -64,6 +59,7 @@ import kotlinx.datetime.minus
 class EventFormViewModel(
     @Assisted private val savedStateHandle: SavedStateHandle,
     private val eventCreationCalendarsUseCase: EventCreationCalendarsUseCase,
+    private val eventLoader: EventLoader,
     private val settingsDataValues: SettingsDataValues,
     private val timeZoneManager: TimeZoneManager,
 ) : ViewModel() {
@@ -73,22 +69,42 @@ class EventFormViewModel(
 
     private var isInitialized = false
 
-    fun initCreation(date: LocalDate) {
+    fun initCreation(mode: EventCreationMode) {
         if (isInitialized) return
         isInitialized = true
 
         viewModelScope.launch {
             if (formState != null) return@launch
             val creationCalendars = eventCreationCalendarsUseCase.creationCalendars.filterNotNull().first()
-            val defaultEventDuration = settingsDataValues.defaultEventDuration.flow.first()
 
-            formState = EventFormState.default(
-                calendar = creationCalendars.initialCalendar,
-                date = date,
-                timeZone = timeZoneManager.timeZone.first(),
-                eventDuration = defaultEventDuration,
-                calendars = creationCalendars.calendars,
+            val timeZone = timeZoneManager.timeZone.first()
+
+            suspend fun FromInitializer.emptyForm(mode: EventCreationMode): EventFormState = emptyForm(
+                date = mode.date,
+                timeZone = timeZone,
+                eventDuration = settingsDataValues.defaultEventDuration.flow.first(),
+                creationCalendars = creationCalendars,
             )
+
+            formState = when (mode) {
+                is EventCreationMode.Empty -> FromInitializer.emptyForm(mode)
+                is EventCreationMode.Duplicate -> {
+                    val eventState = eventLoader
+                        .eventDetailUi(eventLoader.eventAndCalendar(mode.occurrenceId))
+                        .first { it !is EventDetailUiState.Displayable.Loading }
+
+                    when (eventState) {
+                        is EventDetailUiState.Displayable.Success -> FromInitializer.duplicateForm(
+                            date = mode.date,
+                            eventState = eventState,
+                            creationCalendars = creationCalendars,
+                            defaultTimeZone = timeZone,
+                        )
+                        EventDetailUiState.Displayable.Loading, // Impossible
+                        EventDetailUiState.Unavailable -> FromInitializer.emptyForm(mode)
+                    }
+                }
+            }
         }
     }
 
@@ -98,31 +114,7 @@ class EventFormViewModel(
         isInitialized = true
 
         viewModelScope.launch {
-            val defaultTimeZone = timeZoneManager.timeZone.first()
-            val start = event.start.atTimeZone
-            val end = event.end.atTimeZone
-            // KMP ends an all-day event on the day after it, the form shows its last day
-            val endDate = if (event.isAllDay) end.date.minus(1, DateTimeUnit.DAY) else end.date
-            formState = EventFormState(
-                titleTextState = TextFieldState(event.title),
-                calendar = event.calendar,
-                eventColor = event.eventColorChoice,
-                isAllDay = event.isAllDay,
-                start = start,
-                startTimeZone = event.start.timeZoneOr(defaultTimeZone),
-                end = endDate.atTime(end.time),
-                endTimeZone = event.end.timeZoneOr(defaultTimeZone),
-                hasEndEverBeenTouched = false,
-                location = event.location,
-                participants = event.attendees.all.toSet(),
-                organizerSource = Static(event.organizer),
-                isKMeetUrlEnabled = event.kMeetUrl != null,
-                descriptionTextState = TextFieldState(event.description.orEmpty()),
-                reminders = event.reminders,
-                isOccupied = event.isOccupied,
-                isPublic = event.classification == EventDetailUi.Classification.Public,
-                calendars = event.calendars,
-            )
+            formState = FromInitializer.editForm(event, defaultTimeZone = timeZoneManager.timeZone.first())
         }
     }
 
@@ -144,5 +136,3 @@ class EventFormViewModel(
         )
     }
 }
-
-private fun EventDetailTiming.timeZoneOr(default: TimeZone): TimeZone = (this as? EventDetailTiming.Precise)?.timeZone ?: default
