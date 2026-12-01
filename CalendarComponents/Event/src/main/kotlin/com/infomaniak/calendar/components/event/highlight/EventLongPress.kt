@@ -22,12 +22,17 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatingNode
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.findNearestAncestor
@@ -52,7 +57,8 @@ private val DetachDistance = 40.dp
  * timeline's scrolling, until the finger lifts or [releaseHighlightOnSecondPointer] lets the event go.
  *
  * When [state] takes drops, moving the finger pulls the card, until it comes loose and is dragged, drawn by
- * [draggedCard] where [draggedCardPlacement] puts it, to be dropped where the finger lifts.
+ * [draggedCard] where [draggedCardPlacement] puts it, to be dropped where the finger lifts. Lifted without
+ * having dragged the card, the card is released, its quick actions menu left open.
  */
 internal fun Modifier.highlightOnLongPress(
     state: EventHighlightState,
@@ -91,7 +97,7 @@ private class LongPressHighlightNode(
     // Only read once held, so a new lambda on every recomposition doesn't restart the gesture.
     private var draggedCardPlacement: DraggedCardPlacement,
     private var draggedCard: (@Composable (Modifier) -> Unit)?,
-) : DelegatingNode(), CompositionLocalConsumerModifierNode {
+) : DelegatingNode(), CompositionLocalConsumerModifierNode, GlobalPositionAwareModifierNode {
 
     private val pointerInput = delegate(SuspendingPointerInputModifierNode { highlightOnLongPress() })
 
@@ -105,11 +111,18 @@ private class LongPressHighlightNode(
         this.draggedCardPlacement = draggedCardPlacement
         this.draggedCard = draggedCard
         if (state == this.state && event == this.event && key == this.key) return
+        // Closes the card's quick actions menu once the card shows another event. Otherwise, the menu acts on an outdated copy of the event.
+        this.state.closeQuickActionsOf(this.key)
         this.state = state
         this.event = event
         this.key = key
         pointerInput.resetPointerInputHandler()
     }
+
+    // Closes the card's quick actions menu once the card leaves. Otherwise, the menu stays open above an event that is gone.
+    override fun onDetach() = state.closeQuickActionsOf(key)
+
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) = state.placeQuickActionsCard(key, coordinates)
 
     private suspend fun PointerInputScope.highlightOnLongPress() = awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
@@ -143,35 +156,47 @@ private class LongPressHighlightNode(
         )
         longPress.consume()
 
+        try {
+            followHeldCard(longPress.id, card, overlay, pressedAt)
+        } finally {
+            // Lets go of the card and closes its menu in case the gesture is cancelled while the card is held.
+            state.hide()
+        }
+    }
+
+    /** Moves the held card with the finger until the gesture ends, then drops or releases it where the finger lifts. */
+    private suspend fun AwaitPointerEventScope.followHeldCard(
+        pointer: PointerId,
+        card: LayoutCoordinates,
+        overlay: LayoutCoordinates,
+        pressedAt: Offset,
+    ) {
         val detachDistance = DetachDistance.toPx()
         var finger = pressedAt
-        try {
-            do {
-                // On the initial pass, ahead of the card's click, which would otherwise open the event on release.
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                // Let go by a second finger (see releaseHighlightOnSecondPointer): the gesture is the pinch's now.
-                if (!state.isHeld) break
-                event.changes.firstOrNull { it.id == longPress.id }?.let { change ->
-                    if (card.isAttached && overlay.isAttached) finger = overlay.localPositionOf(card, change.position)
-                }
-                event.changes.forEach { it.consume() }
+        while (true) {
+            // On the initial pass, ahead of the card's click, which would otherwise open the event on release.
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            // Let go by a second finger (see releaseHighlightOnSecondPointer): the gesture is the pinch's now.
+            if (!state.isHeld) return
+            event.changes.firstOrNull { it.id == pointer }?.let { change ->
+                if (card.isAttached && overlay.isAttached) finger = overlay.localPositionOf(card, change.position)
+            }
+            event.changes.forEach { it.consume() }
 
-                val delta = finger - pressedAt
-                val isLifted = event.changes.none { it.pressed }
-                when {
-                    !state.canDrag -> Unit
-                    state.isDragging && isLifted -> state.drop(finger)
-                    state.isDragging -> state.dragTo(delta)
-                    delta.getDistance() > detachDistance -> {
-                        currentValueOf(LocalHapticFeedback).performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                        state.startDrag(delta)
-                    }
-                    else -> state.pull(delta)
+            val delta = finger - pressedAt
+            if (event.changes.none { it.pressed }) {
+                if (state.isDragging) state.drop(finger) else state.release()
+                return
+            }
+            when {
+                !state.canDrag -> Unit
+                state.isDragging -> state.dragTo(delta)
+                delta.getDistance() > detachDistance -> {
+                    currentValueOf(LocalHapticFeedback).performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                    state.startDrag(delta)
                 }
-            } while (!isLifted)
-        } finally {
-            // Already let go of when dropped, or by a second finger.
-            state.hide()
+                else -> state.pull(delta)
+            }
         }
     }
 }

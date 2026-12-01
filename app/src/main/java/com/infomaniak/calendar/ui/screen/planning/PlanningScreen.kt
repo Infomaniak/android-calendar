@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.ui.screen.planning
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -36,6 +37,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.infomaniak.calendar.components.calendar.component.ExpandableCalendar
 import com.infomaniak.calendar.components.calendar.component.collapseCalendarOnScroll
 import com.infomaniak.calendar.components.calendar.component.rememberCalendarExpansionState
+import com.infomaniak.calendar.components.event.EventQuickAction
 import com.infomaniak.calendar.components.foundation.models.EventColorsUi
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.state.VisibleDayState
@@ -48,6 +50,8 @@ import com.infomaniak.calendar.ui.component.ScreenLoader
 import com.infomaniak.calendar.ui.component.topAppBar.CalendarTopAppBar
 import com.infomaniak.calendar.ui.model.occurrenceId
 import com.infomaniak.calendar.ui.navigation.state.scrollableToolbar
+import com.infomaniak.calendar.ui.screen.eventQuickActions.EventQuickActionViewModel
+import com.infomaniak.calendar.ui.screen.eventQuickActions.EventQuickActionsHost
 import com.infomaniak.calendar.ui.state.LocalVisibleDayState
 import com.infomaniak.calendar.ui.state.LocalWeekNumbering
 import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
@@ -65,15 +69,22 @@ fun PlanningScreen(
     goToEventDetail: (occurrenceId: OccurrenceId) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PlanningViewModel = viewModel(),
+    quickActionsViewModel: EventQuickActionViewModel = viewModel(),
 ) {
     val planningUiState: PlanningUiState by viewModel.planningUiState.collectAsStateWithLifecycle()
     val isLoadingEvents by viewModel.isLoadingEvents.collectAsStateWithLifecycle(initialValue = false)
     val eventsDots by viewModel.eventDots.collectAsStateWithLifecycle(initialValue = emptyMap())
     val visibleDayState = LocalVisibleDayState.current ?: return
 
+    @SuppressLint("ComposeViewModelForwarding")
+    EventQuickActionsHost(
+        viewModel = quickActionsViewModel,
+    )
+
     PlanningScreen(
         goToEventCreation = goToEventCreation,
         goToEventDetail = goToEventDetail,
+        onEventQuickAction = quickActionsViewModel::onEventQuickAction,
         planningUiState = { planningUiState },
         isLoadingEvents = { isLoadingEvents },
         eventsDots = { eventsDots },
@@ -86,6 +97,7 @@ fun PlanningScreen(
 private fun PlanningScreen(
     goToEventCreation: (LocalDate) -> Unit,
     goToEventDetail: (occurrenceId: OccurrenceId) -> Unit,
+    onEventQuickAction: (EventSummaryUi.Normal, EventQuickAction) -> Unit,
     planningUiState: () -> PlanningUiState,
     isLoadingEvents: () -> Boolean,
     eventsDots: () -> Map<LocalDate, List<EventColorsUi>>,
@@ -121,6 +133,7 @@ private fun PlanningScreen(
                     contentPadding = contentPadding + PaddingValues(EsdsTheme.spacing.xl),
                     goToEventCreation = goToEventCreation,
                     goToEventDetail = goToEventDetail,
+                    onEventQuickAction = onEventQuickAction,
                     visibleDayState = visibleDayState,
                     modifier = Modifier
                         .hazeSource(hazeState)
@@ -140,6 +153,7 @@ private fun SuccessPlanning(
     contentPadding: PaddingValues,
     goToEventCreation: (LocalDate) -> Unit,
     goToEventDetail: (occurrenceId: OccurrenceId) -> Unit,
+    onEventQuickAction: (EventSummaryUi.Normal, EventQuickAction) -> Unit,
     visibleDayState: VisibleDayState,
     modifier: Modifier = Modifier,
 ) {
@@ -163,6 +177,7 @@ private fun SuccessPlanning(
             contentPadding = contentPadding,
             goToEventCreation = goToEventCreation,
             onEventClick = { goToEventDetail(it.occurrenceId) },
+            onEventQuickAction = onEventQuickAction,
         )
     }
 }
@@ -177,6 +192,7 @@ private fun Preview(@PreviewParameter(PlanningPreviewParameter::class) eventsByD
                 planningUiState = { PlanningUiState.Success(eventsByDate.toImmutableMap()) },
                 goToEventCreation = {},
                 goToEventDetail = {},
+                onEventQuickAction = { _, _ -> },
                 isLoadingEvents = { false },
                 eventsDots = { emptyMap() },
                 visibleDayState = visibleDayState,

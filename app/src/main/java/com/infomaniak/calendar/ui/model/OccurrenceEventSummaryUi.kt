@@ -42,9 +42,13 @@ data class OccurrenceEventSummaryUi(
     override val eventStart: LocalDateTime,
     override val eventEnd: LocalDateTime,
     override val hasRoom: Boolean,
+    override val canEdit: Boolean,
+    val isRecurring: Boolean,
 ) : EventSummaryUi.Normal {
     override val eventId: String get() = occurrenceId.value
 }
 
 /** All [EventSummaryUi.Normal] used in the app are [OccurrenceEventSummaryUi] and we need to cast it to get the occurrence id back */
 val EventSummaryUi.Normal.occurrenceId: OccurrenceId get() = (this as OccurrenceEventSummaryUi).occurrenceId
+
+val EventSummaryUi.Normal.isRecurring: Boolean get() = (this as OccurrenceEventSummaryUi).isRecurring

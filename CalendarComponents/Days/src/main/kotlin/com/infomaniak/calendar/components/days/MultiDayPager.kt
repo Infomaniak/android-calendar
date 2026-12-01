@@ -73,6 +73,7 @@ import com.infomaniak.calendar.components.days.model.EventMove
 import com.infomaniak.calendar.components.days.preview.previewDayEvents
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
+import com.infomaniak.calendar.components.event.EventQuickAction
 import com.infomaniak.calendar.components.event.highlight.EventHighlightState
 import com.infomaniak.calendar.components.event.highlight.HighlightedEventOverlay
 import com.infomaniak.calendar.components.event.highlight.eventHighlightArea
@@ -122,6 +123,7 @@ fun MultiDayPager(
     weekNumbering: WeekNumbering,
     onVisibleDateChanged: (LocalDate) -> Unit,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
+    onEventQuickAction: (EventSummaryUi.Normal, EventQuickAction) -> Unit,
     modifier: Modifier = Modifier,
     headerModifier: Modifier = Modifier,
     timelineModifier: Modifier = Modifier,
@@ -151,6 +153,7 @@ fun MultiDayPager(
             state = state,
             weekNumbering = weekNumbering,
             onEventClick = onEventClick,
+            onEventQuickAction = onEventQuickAction,
             modifier = modifier,
             headerModifier = headerModifier,
             timelineModifier = timelineModifier,
@@ -170,6 +173,7 @@ private fun MultiDayPagerContent(
     state: TimelineState,
     weekNumbering: WeekNumbering,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
+    onEventQuickAction: (EventSummaryUi.Normal, EventQuickAction) -> Unit,
     modifier: Modifier = Modifier,
     headerModifier: Modifier = Modifier,
     timelineModifier: Modifier = Modifier,
@@ -182,7 +186,7 @@ private fun MultiDayPagerContent(
     // The grid runs to the end edge, keeping all the room it can for the days' content.
     val contentPadding = contentPadding + PaddingValues(start = EsdsTheme.spacing.md)
     val pageSize = remember(pages, visibleDayCount) { DaysPageSize(pages.daysPerPage, visibleDayCount) }
-    val highlightState = rememberDayHighlightState(onEventMoved)
+    val highlightState = rememberDayHighlightState(onEventMoved, onEventQuickAction)
 
     // Where a held all-day chip unfolds: across the whole view, since its band is too short to show it, but
     // beside the hour gutter, like a held timed event.
@@ -408,6 +412,7 @@ private fun MultiDayPagerPreview() {
             onVisibleDateChanged = {},
             headerModifier = Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)),
             onEventClick = {},
+            onEventQuickAction = { _, _ -> },
         )
     }
 }
