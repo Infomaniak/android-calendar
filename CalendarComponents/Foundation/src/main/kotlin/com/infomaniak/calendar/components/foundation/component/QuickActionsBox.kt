@@ -43,12 +43,12 @@ fun <T : QuickAction> QuickActionsBox(
     menuModifier: Modifier = Modifier,
     popupPositionProvider: DropdownMenuPopupPositionProvider =
         MenuDefaults.rememberDropdownMenuPopupPositionProvider(MenuAnchorPosition.Below),
-    content: @Composable (onLongClick: () -> Unit) -> Unit,
+    content: @Composable (onLongClick: (() -> Unit)?) -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
 
     Box(modifier = modifier, propagateMinConstraints = true) {
-        content { expanded = true }
+        content({ expanded = true }.takeIf { actions.isNotEmpty() })
 
         QuickActionsMenuPopup(
             expanded = expanded,
