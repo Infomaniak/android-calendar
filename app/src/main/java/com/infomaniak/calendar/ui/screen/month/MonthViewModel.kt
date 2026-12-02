@@ -79,7 +79,7 @@ class MonthViewModel(
         packedMonths,
     ) { firstDayOfWeek, packedMonths ->
         // If we changed firstDayOfWeek, do not reuse packed events that were associated with the previous firstDayOfWeek
-        packedMonths?.takeIf { it.firstDayOfWeek == firstDayOfWeek } ?: MonthsUiState.WaitingForEvents(firstDayOfWeek)
+        packedMonths?.takeIf { it.firstDayOfWeek == firstDayOfWeek } ?: MonthsUiState.Success(firstDayOfWeek, emptyMap())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), initialValue = MonthsUiState.Loading)
 
     @OptIn(ExperimentalCoroutinesApi::class)

@@ -37,8 +37,8 @@ import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.utils.FollowSelectedPage
 import com.infomaniak.calendar.components.month.component.MonthPage
 import com.infomaniak.calendar.components.month.model.MonthUi
-import com.infomaniak.calendar.components.month.preview.previewFiveWeeksMonth
 import com.infomaniak.calendar.components.month.preview.mockPreviewMonth
+import com.infomaniak.calendar.components.month.preview.previewFiveWeeksMonth
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth

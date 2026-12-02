@@ -112,8 +112,8 @@ private fun MonthScreen(
         modifier = modifier,
     ) { contentPadding ->
         // The parent provides it right away, so nothing to show
-        val monthsUiState = monthsUiState() as? MonthsUiState.Displayable ?: return@OverlaidTopBarScaffold
-        
+        val monthsUiState = monthsUiState() as? MonthsUiState.Success ?: return@OverlaidTopBarScaffold
+
         MonthPager(
             monthRange = NAVIGABLE_MONTHS,
             selectedDate = { visibleDayState.visibleDate },
@@ -141,12 +141,6 @@ private fun Preview() {
         monthsUiState = { MonthsUiState.Success(DayOfWeek.MONDAY, mapOf(it to mockPreviewMonth(it))) },
         isLoadingEvents = false,
     )
-}
-
-@Preview
-@Composable
-private fun WaitingForEventsPreview() {
-    PreviewMonthScreen(monthsUiState = { MonthsUiState.WaitingForEvents(DayOfWeek.MONDAY) }, isLoadingEvents = true)
 }
 
 @Preview

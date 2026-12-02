@@ -27,19 +27,8 @@ sealed interface MonthsUiState {
     /** Waits for the settings that lay out the months. */
     data object Loading : MonthsUiState
 
-    /** Lays out the months, each shown as its empty grid while its events load. */
-    sealed interface Displayable : MonthsUiState {
-        val firstDayOfWeek: DayOfWeek
-
-        fun monthOf(month: YearMonth): MonthUi
-    }
-
-    data class WaitingForEvents(override val firstDayOfWeek: DayOfWeek) : Displayable {
-        override fun monthOf(month: YearMonth) = emptyMonth(month, firstDayOfWeek)
-    }
-
-    data class Success(override val firstDayOfWeek: DayOfWeek, val months: Map<YearMonth, MonthUi>) : Displayable {
-        override fun monthOf(month: YearMonth) = months[month] ?: emptyMonth(month, firstDayOfWeek)
+    data class Success(val firstDayOfWeek: DayOfWeek, val months: Map<YearMonth, MonthUi>) : MonthsUiState {
+        fun monthOf(month: YearMonth) = months[month] ?: emptyMonth(month, firstDayOfWeek)
     }
 }
 
