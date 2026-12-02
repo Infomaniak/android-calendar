@@ -97,16 +97,18 @@ class EventHighlightState internal constructor(
 
     internal val canDrag: Boolean get() = onEventDropped.value != null
 
-    private val quickActionsCardState = mutableStateOf<EventHighlight?>(null)
+    private val quickActionsCardState = mutableStateOf<QuickActionsCard?>(null)
     // Keeps the card once its menu closes, because the menu fades out above the card.
-    internal val quickActionsCard: EventHighlight? by quickActionsCardState
+    private val quickActionsCard: QuickActionsCard? by quickActionsCardState
+    internal val quickActionsEvent: EventSummaryUi.Normal? get() = quickActionsCard?.event
 
     private val quickActionsAnchorState = mutableStateOf(Rect.Zero)
     /** Where the card the menu opened above sits in its place, followed by the menu once the card is back in it. */
     internal val quickActionsAnchor: Rect by quickActionsAnchorState
 
     private val showsQuickActionsState = mutableStateOf(false)
-    internal val showsQuickActions: Boolean get() = showsQuickActionsState.value && onEventQuickAction.value != null
+    internal val showsQuickActions: Boolean get() = showsQuickActionsState.value && hasQuickActions
+    internal val hasQuickActions: Boolean get() = onEventQuickAction.value != null
 
     /** Set while laid out, and only read once a long press needs to know where its card is. */
     internal var overlayCoordinates: LayoutCoordinates? = null
@@ -137,9 +139,7 @@ class EventHighlightState internal constructor(
         highlightState.value = highlight
         isHeldState.value = true
         isDraggingState.value = false
-        quickActionsCardState.value = highlight
-        quickActionsAnchorState.value = highlight.startBounds
-        showsQuickActionsState.value = true
+        openQuickActions(highlight.event, highlight.key, anchor = highlight.startBounds)
 
         fingerFollowing?.cancel()
         fingerTarget = Offset.Zero
@@ -216,6 +216,13 @@ class EventHighlightState internal constructor(
             returningFromState.value = null
             highlightState.value = null
         }
+    }
+
+    /** Opens the quick actions menu of [event] above the card [key] identifies, which sits at [anchor]. */
+    internal fun openQuickActions(event: EventSummaryUi.Normal, key: Any, anchor: Rect) {
+        quickActionsCardState.value = QuickActionsCard(event, key)
+        quickActionsAnchorState.value = anchor
+        showsQuickActionsState.value = true
     }
 
     internal fun closeQuickActions() {
@@ -301,3 +308,5 @@ class EventHighlightState internal constructor(
         fun <T> highlightSpring() = spring<T>(dampingRatio = HIGHLIGHT_DAMPING_RATIO, stiffness = Spring.StiffnessMediumLow)
     }
 }
+
+private data class QuickActionsCard(val event: EventSummaryUi.Normal, val key: Any)

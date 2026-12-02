@@ -34,13 +34,17 @@ import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.SemanticsModifierNode
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.findNearestAncestor
+import androidx.compose.ui.node.invalidateSemantics
 import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.node.requireLayoutDirection
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
@@ -97,7 +101,7 @@ private class LongPressHighlightNode(
     // Only read once held, so a new lambda on every recomposition doesn't restart the gesture.
     private var draggedCardPlacement: DraggedCardPlacement,
     private var draggedCard: (@Composable (Modifier) -> Unit)?,
-) : DelegatingNode(), CompositionLocalConsumerModifierNode, GlobalPositionAwareModifierNode {
+) : DelegatingNode(), CompositionLocalConsumerModifierNode, GlobalPositionAwareModifierNode, SemanticsModifierNode {
 
     private val pointerInput = delegate(SuspendingPointerInputModifierNode { highlightOnLongPress() })
 
@@ -117,12 +121,25 @@ private class LongPressHighlightNode(
         this.event = event
         this.key = key
         pointerInput.resetPointerInputHandler()
+        invalidateSemantics()
     }
 
     // Closes the card's quick actions menu once the card leaves. Otherwise, the menu stays open above an event that is gone.
     override fun onDetach() = state.closeQuickActionsOf(key)
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) = state.placeQuickActionsCard(key, coordinates)
+
+    // Exposes the quick actions menu as a long click action. Otherwise, TalkBack and Switch Access can't open the menu,
+    // because they don't perform the long press gesture.
+    override fun SemanticsPropertyReceiver.applySemantics() {
+        if (state.hasQuickActions) onLongClick { openQuickActions() }
+    }
+
+    private fun openQuickActions(): Boolean {
+        val overlay = state.overlayCoordinates?.takeIf { it.isAttached } ?: return false
+        state.openQuickActions(event, key, anchor = overlay.localBoundingBoxOf(requireLayoutCoordinates(), clipBounds = true))
+        return true
+    }
 
     private suspend fun PointerInputScope.highlightOnLongPress() = awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)

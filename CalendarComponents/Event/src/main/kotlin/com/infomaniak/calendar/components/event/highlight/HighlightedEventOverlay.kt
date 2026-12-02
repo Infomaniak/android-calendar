@@ -120,13 +120,13 @@ fun HighlightedEventOverlay(
                     EventItem(event = highlight.event, onClick = null, modifier = cardModifier)
                 }
             }
-            state.quickActionsCard?.let { card ->
+            state.quickActionsEvent?.let { event ->
                 // Anchors the menu to a box laid out where the card is. Otherwise, the menu opens around the whole overlay.
                 Box(Modifier.layoutId(MENU_ANCHOR_ID)) {
                     EventQuickActionsMenuPopup(
                         expanded = state.showsQuickActions,
                         onDismissRequest = state::closeQuickActions,
-                        canEdit = card.event.canEdit,
+                        canEdit = event.canEdit,
                         onQuickActionClick = state::pickQuickAction,
                     )
                 }
