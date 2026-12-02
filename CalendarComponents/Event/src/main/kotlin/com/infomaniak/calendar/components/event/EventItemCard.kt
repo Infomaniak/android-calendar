@@ -56,13 +56,16 @@ fun EventItemCard(
 ) {
     val cardShape = shape.shape()
 
+    val clickModifier = when {
+        onClick == null && onLongClick == null -> Modifier
+        else -> Modifier
+            .clip(cardShape)
+            .combinedClickable(onClick = onClick ?: {}, onLongClick = onLongClick, role = Role.Button)
+    }
+
     Box(modifier = modifier.height(IntrinsicSize.Min), propagateMinConstraints = true) {
         Card(
-            modifier = onClick?.let {
-                Modifier
-                    .clip(cardShape)
-                    .combinedClickable(onClick = it, onLongClick = onLongClick, role = Role.Button)
-            } ?: Modifier,
+            modifier = clickModifier,
             colors = status.cardColors(),
             border = status.cardBorder(),
             shape = cardShape,
