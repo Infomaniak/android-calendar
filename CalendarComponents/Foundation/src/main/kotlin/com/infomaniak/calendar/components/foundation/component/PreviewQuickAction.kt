@@ -20,6 +20,7 @@ package com.infomaniak.calendar.components.foundation.component
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key.Companion.Delete
 import com.infomaniak.calendar.components.foundation.models.QuickAction
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.designsystem.icons.EsdsIcons
@@ -30,8 +31,9 @@ import com.infomaniak.designsystem.icons.symbols.Trash
 internal enum class PreviewQuickAction(
     override val titleRes: Int,
     override val symbol: Symbol,
-    override val contentColor: @Composable () -> Color = { MaterialTheme.colorScheme.onSurface },
 ) : QuickAction {
     Duplicate(R.string.buttonDuplicate, EsdsIcons.SquaresStackedPlus),
-    Delete(R.string.buttonDelete, EsdsIcons.Trash, { MaterialTheme.colorScheme.error }),
+    Delete(R.string.buttonDelete, EsdsIcons.Trash) {
+        override val contentColor: @Composable () -> Color = { MaterialTheme.colorScheme.error }
+    },
 }

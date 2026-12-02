@@ -117,6 +117,9 @@ It wraps mutable Compose state, so hosts can share the same date with their View
 String resources follow the single-module pattern — all strings consumed by any CalendarComponents module are declared in 
 `:CalendarComponents:Resources` so consumers never have to manage per-module string tags.
 
+`QuickAction.contentColor` defaults to the current Material theme's `onSurface`; override it for exceptional actions
+such as destructive ones.
+
 `EventUi.Normal` is an **interface**, not a data class: it declares only what the components need to draw an event,
 including attendee summary state rather than a full attendee list. The consumer implements it and is free to carry its
 own identity alongside — the components never read anything beyond the declared properties, and hand the instance itself

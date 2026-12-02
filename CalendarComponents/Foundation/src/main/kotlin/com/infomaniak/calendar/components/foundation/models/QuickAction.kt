@@ -18,14 +18,15 @@
 package com.infomaniak.calendar.components.foundation.models
 
 import androidx.annotation.StringRes
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.infomaniak.designsystem.icons.symbols.Symbol
 
-/** An item of a quick actions menu: its title and icon, drawn in [contentColor]. */
+/** An item of a quick actions menu: its title and icon, drawn in [contentColor], defaulting to the theme's on-surface color. */
 interface QuickAction {
     @get:StringRes
     val titleRes: Int
     val symbol: Symbol
-    val contentColor: @Composable () -> Color
+    val contentColor: @Composable () -> Color get() = { MaterialTheme.colorScheme.onSurface }
 }
