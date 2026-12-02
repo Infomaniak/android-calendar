@@ -31,6 +31,7 @@ import com.infomaniak.calendar.components.foundation.theme.ComponentColors
 fun SegmentedListItemClickable(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     leadingContent: @Composable (() -> Unit)? = null,
     trailingContent: @Composable (() -> Unit)? = null,
@@ -43,7 +44,7 @@ fun SegmentedListItemClickable(
     content: @Composable () -> Unit,
 ) {
     if (onClick == null) {
-        SegmentedListItem (
+        SegmentedListItem(
             enabled = enabled,
             leadingContent = leadingContent,
             trailingContent = trailingContent,
@@ -57,8 +58,9 @@ fun SegmentedListItemClickable(
             modifier = modifier,
         )
     } else {
-        SegmentedListItem (
+        SegmentedListItem(
             onClick = onClick,
+            onLongClick = onLongClick,
             enabled = enabled,
             leadingContent = leadingContent,
             trailingContent = trailingContent,

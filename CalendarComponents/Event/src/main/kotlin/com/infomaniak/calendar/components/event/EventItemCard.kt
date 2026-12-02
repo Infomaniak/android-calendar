@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.components.event
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,14 +28,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -42,40 +43,46 @@ import com.infomaniak.calendar.components.event.component.cardStripes
 import com.infomaniak.calendar.components.foundation.preview.LocalEventColorsUiFactory
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 
-/** Without [onClick], the card is only shown: it takes no click. */
 @Composable
 fun EventItemCard(
     status: EventItemStatus,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onClickLabel: String? = null,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     contentPadding: PaddingValues = EventItemCardDefaults.ContentPadding,
     shape: EventItemCardShape = EventItemCardDefaults.Shape,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val cardShape = shape.shape()
-    val cardContent: @Composable ColumnScope.() -> Unit = {
-        Column(
-            modifier = Modifier
-                .cardStripes(status)
-                .padding(contentPadding),
-            content = content,
-        )
+
+    val clickModifier = when {
+        onClick == null -> Modifier
+        else -> Modifier
+            .clip(cardShape)
+            .combinedClickable(
+                onClick = onClick,
+                onClickLabel = onClickLabel,
+                onLongClick = onLongClick,
+                onLongClickLabel = onLongClickLabel,
+                role = Role.Button,
+            )
     }
 
     Box(modifier = modifier.height(IntrinsicSize.Min), propagateMinConstraints = true) {
-        if (onClick == null) {
-            Card(colors = status.cardColors(), border = status.cardBorder(), shape = cardShape, content = cardContent)
-        } else {
-            // Card with onClick enforces minimumInteractiveComponentSize() which makes small events too big compared to the design.
-            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                Card(
-                    onClick = onClick,
-                    colors = status.cardColors(),
-                    border = status.cardBorder(),
-                    shape = cardShape,
-                    content = cardContent,
-                )
-            }
+        Card(
+            modifier = clickModifier,
+            colors = status.cardColors(),
+            border = status.cardBorder(),
+            shape = cardShape,
+        ) {
+            Column(
+                modifier = Modifier
+                    .cardStripes(status)
+                    .padding(contentPadding),
+                content = content,
+            )
         }
 
         AccentBar(

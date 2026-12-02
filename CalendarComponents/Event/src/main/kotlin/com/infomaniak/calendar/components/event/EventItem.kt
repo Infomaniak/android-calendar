@@ -54,12 +54,13 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
-/** Without [onClick], the event is only shown: it takes no click. */
+/** Without [onClick], the event is only shown: it takes no click, long or not. */
 @Composable
 fun EventItem(
     event: EventSummaryUi.Normal,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
     allDayTextOverflow: TextOverflow = TextOverflow.Ellipsis,
     allDayTrailingContent: @Composable () -> Unit = {},
 ) {
@@ -73,6 +74,7 @@ fun EventItem(
         isAllDay = event.isAllDay,
         onClick = onClick,
         modifier = modifier,
+        onLongClick = onLongClick,
         allDayTextOverflow = allDayTextOverflow,
         allDayTrailingContent = allDayTrailingContent,
     )
@@ -89,10 +91,11 @@ internal fun EventItem(
     isAllDay: Boolean,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
     allDayTextOverflow: TextOverflow = TextOverflow.Ellipsis,
     allDayTrailingContent: @Composable () -> Unit = {},
 ) {
-    EventItemCard(status, onClick = onClick, modifier = modifier) {
+    EventItemCard(status, onClick = onClick, modifier = modifier, onLongClick = onLongClick) {
         if (isAllDay) {
             AllDayContent(
                 title = title,
