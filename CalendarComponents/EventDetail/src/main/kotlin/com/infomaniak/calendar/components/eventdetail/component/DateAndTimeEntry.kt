@@ -34,8 +34,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
@@ -45,9 +43,7 @@ import androidx.compose.material3.OutlinedToggleButtonDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButtonSize
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,9 +72,6 @@ import com.infomaniak.scrollpicker.timepicker.rememberTimeScrollPickerState
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Instant
 
 @Composable
 internal fun DateAndTimeEntry(
@@ -236,37 +229,6 @@ private fun TimeZoneButton(
         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
         contentPadding = contentPadding,
     )
-}
-
-@Composable
-private fun DateSelectionDialog(initialDate: LocalDate, onDateSelected: (LocalDate) -> Unit, onDismissRequest: () -> Unit) {
-    // DatePicker works with UTC midnight millis
-    val state = rememberDatePickerState(initialDate.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds())
-
-    DatePickerDialog(
-        onDismissRequest = onDismissRequest,
-        confirmButton = {
-            ConfirmButton {
-                state.selectedDateMillis?.let {
-                    onDateSelected(Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.UTC).date)
-                }
-                onDismissRequest()
-            }
-        },
-        dismissButton = { CancelButton(onDismissRequest) },
-    ) {
-        DatePicker(state)
-    }
-}
-
-@Composable
-private fun ConfirmButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick) { Text(stringResource(android.R.string.ok)) }
-}
-
-@Composable
-private fun CancelButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick) { Text(stringResource(android.R.string.cancel)) }
 }
 
 @Preview
