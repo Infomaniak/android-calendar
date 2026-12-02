@@ -120,7 +120,7 @@ class EventFormState(
     fun toEventDraft(): EventDraft {
         return EventDraft(
             title = titleTextState.text.toString(),
-            color = eventColorState.value.getColor(calendar),
+            color = eventColorState.value.getColorToStore(),
             calendarId = calendar.id,
             isAllDay = isAllDay.value,
             start = start,
