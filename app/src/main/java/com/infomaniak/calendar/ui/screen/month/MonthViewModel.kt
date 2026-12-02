@@ -71,7 +71,7 @@ class MonthViewModel(
     )
         .flatMapLatest { (months, timeZone, firstDayOfWeek) -> observeMonths(months, timeZone, firstDayOfWeek) }
         .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), initialValue = null)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
 
     /** The months around the visible one, as empty grids until laid out with their events. */
     val monthsUiState: StateFlow<MonthsUiState> = combine(
