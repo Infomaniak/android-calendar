@@ -43,13 +43,14 @@ import com.infomaniak.calendar.components.event.component.cardStripes
 import com.infomaniak.calendar.components.foundation.preview.LocalEventColorsUiFactory
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 
-/** Without [onClick], the card is only shown: it takes no click, long or not. */
 @Composable
 fun EventItemCard(
     status: EventItemStatus,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onClickLabel: String? = null,
     onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     contentPadding: PaddingValues = EventItemCardDefaults.ContentPadding,
     shape: EventItemCardShape = EventItemCardDefaults.Shape,
     content: @Composable ColumnScope.() -> Unit,
@@ -60,7 +61,13 @@ fun EventItemCard(
         onClick == null && onLongClick == null -> Modifier
         else -> Modifier
             .clip(cardShape)
-            .combinedClickable(onClick = onClick ?: {}, onLongClick = onLongClick, role = Role.Button)
+            .combinedClickable(
+                onClick = onClick ?: {},
+                onClickLabel = onClickLabel,
+                onLongClick = onLongClick,
+                onLongClickLabel = onLongClickLabel,
+                role = Role.Button,
+            )
     }
 
     Box(modifier = modifier.height(IntrinsicSize.Min), propagateMinConstraints = true) {
