@@ -120,12 +120,16 @@ internal fun SwipeableEventAttendee(
                 anchorToPress = true,
                 popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(MenuAnchorPosition.Above),
             ) { onLongClick ->
+                val onLongClick = onLongClick.takeIf { enableDismissFromEndToStart() }
+                // long clicks need to always have a click to work
+                val onClick = if (onLongClick != null) onClick ?: {} else null
+
                 EventAttendee(
                     attendee,
                     shapes = shapes,
                     query = query,
                     onClick = onClick,
-                    onLongClick = onLongClick.takeIf { enableDismissFromEndToStart() },
+                    onLongClick = onLongClick,
                     enabled = enabled,
                 )
             }
