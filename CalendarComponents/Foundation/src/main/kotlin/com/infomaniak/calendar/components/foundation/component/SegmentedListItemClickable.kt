@@ -43,8 +43,8 @@ fun SegmentedListItemClickable(
     contentPadding: PaddingValues = ListItemDefaults.ContentPadding,
     content: @Composable () -> Unit,
 ) {
-    if (onClick == null && onLongClick == null) {
-        SegmentedListItem (
+    if (onClick == null) {
+        SegmentedListItem(
             enabled = enabled,
             leadingContent = leadingContent,
             trailingContent = trailingContent,
@@ -58,8 +58,8 @@ fun SegmentedListItemClickable(
             modifier = modifier,
         )
     } else {
-        SegmentedListItem (
-            onClick = onClick ?: {},
+        SegmentedListItem(
+            onClick = onClick,
             onLongClick = onLongClick,
             enabled = enabled,
             leadingContent = leadingContent,

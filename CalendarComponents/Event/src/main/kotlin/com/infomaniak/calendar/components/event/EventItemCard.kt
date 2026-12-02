@@ -58,11 +58,11 @@ fun EventItemCard(
     val cardShape = shape.shape()
 
     val clickModifier = when {
-        onClick == null && onLongClick == null -> Modifier
+        onClick == null -> Modifier
         else -> Modifier
             .clip(cardShape)
             .combinedClickable(
-                onClick = onClick ?: {},
+                onClick = onClick,
                 onClickLabel = onClickLabel,
                 onLongClick = onLongClick,
                 onLongClickLabel = onLongClickLabel,
