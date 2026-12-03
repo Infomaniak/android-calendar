@@ -80,6 +80,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "Calendar"
 include(":app")
+include(":wear")
 include(":CalendarComponents:Absence")
 include(":CalendarComponents:Calendar")
 include(":CalendarComponents:Days")
@@ -93,6 +94,9 @@ include(":CalendarComponents:LocationSearch")
 include(":CalendarComponents:Month")
 include(":CalendarComponents:Resources")
 include(":ScrollPicker")
+include(":CalendarComponents:EventDetailWear")
+include(":CalendarComponents:PlanningWear")
+include(":CalendarComponents:WearProtocol")
 
 // Read local.properties first (git-ignored), then fall back to gradle.properties.
 // Set useCalendarCoreCompositeBuild=true in local.properties to use the local submodule source

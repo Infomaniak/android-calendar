@@ -69,6 +69,8 @@
     <string name="descriptionTitle">Description</string>
     <string name="emptyStateNoTimeZone">No time zones found</string>
     <string name="endLabel">End</string>
+    <string name="eventStatusCancelled">Cancelled</string>
+    <string name="eventStatusTentative">Tentative</string>
     <string name="eventTitle">Title</string>
     <string name="eventValidationCharacterLimitExceeded">Character limit exceeded</string>
     <string name="eventValidationTooManyAttendees">You cannot have more than %d attendees</string>
@@ -103,6 +105,7 @@
         <item quantity="other">%d seats</item>
     </plurals>
     <string name="sectionCalendarHeader">Calendar</string>
+    <string name="sectionLocationHeader">Location</string>
     <string name="sectionOrganizerHeader">Organizer</string>
     <string name="startLabel">Start</string>
     <string name="statusAcceptedLabel">Accepted</string>

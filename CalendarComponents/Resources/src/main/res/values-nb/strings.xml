@@ -69,6 +69,8 @@
     <string name="descriptionTitle">Beskrivelse</string>
     <string name="emptyStateNoTimeZone">Ingen tidssoner funnet</string>
     <string name="endLabel">Slutt</string>
+    <string name="eventStatusCancelled">Kansellert</string>
+    <string name="eventStatusTentative">Foreløpig</string>
     <string name="eventTitle">Tittel</string>
     <string name="eventValidationCharacterLimitExceeded">Tegngrense overskredet</string>
     <string name="eventValidationTooManyAttendees">Du kan ikke ha flere enn %d gjester</string>
@@ -103,6 +105,7 @@
         <item quantity="other">%d seter</item>
     </plurals>
     <string name="sectionCalendarHeader">Kalender</string>
+    <string name="sectionLocationHeader">Sted</string>
     <string name="sectionOrganizerHeader">Arrangør</string>
     <string name="startLabel">Start</string>
     <string name="statusAcceptedLabel">Godkjent</string>

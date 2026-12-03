@@ -158,6 +158,10 @@ dependencies {
     implementation(project(":CalendarComponents:TimeZoneSearch"))
     implementation(project(":CalendarComponents:LocationSearch"))
 
+    // Wear OS sync — standard flavor only: the Data Layer requires Google Play Services.
+    "standardImplementation"(project(":CalendarComponents:WearProtocol"))
+    "standardImplementation"(libs.play.services.wearable)
+
     if (useCalendarCoreCompositeBuild) {
         implementation(libs.infomaniak.multiplatform.calendar.core.submodule)
     } else {

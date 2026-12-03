@@ -32,6 +32,7 @@ app/src/main/java/com/infomaniak/calendar/
 │   └── metroAndroidExtensions/     # Portable Metro↔Android glue (no :app coupling)
 │       ├── MetroApplication.kt     # Application interface exposing appGraph + WorkManager Configuration.Provider
 │       ├── AndroidComponentProvider.kt # Aggregates the Android component providers (currently WorkerGraphProvider)
+│       ├── AppStartupHook.kt       # Flavor-contributed start hook invoked from MainApplication.onCreate
 │       ├── viewModel/
 │       │   └── CalendarViewModelFactory.kt # Concrete metrox MetroViewModelFactory binding (multibinding maps)
 │       └── worker/                 # MetroWorker key, MetroWorkerFactory, WorkerGraphProvider, WorkerInstanceFactory
@@ -113,6 +114,14 @@ app/src/main/res/
 ├── values-v31/                     # Android 12+ splash screen theme
 ├── values-<lang>/                  # Per-language string translations (da, de, el, es, fi, fr, it, nb, nl, pl, pt, sv)
 └── xml/                            # backup_rules.xml, data_extraction_rules.xml
+
+app/src/standard/                   # Standard-flavor-only sources (GMS allowed here, never in main/ or fdroid/)
+└── kotlin/com/infomaniak/calendar/wear/
+    ├── WearSyncManager.kt          # Phone↔watch sync: debounced planning push (DataItem) + REQUEST_SYNC/GET_EVENT_DETAIL answering
+    ├── WearPhoneListenerService.kt # WearableListenerService routing Data Layer messages to WearSyncManager
+    ├── WearPlanningMapping.kt      # CalendarManager day slices → WearProtocol wire DTOs
+    ├── WearEventDetailMapping.kt   # KMP Event → WearEventDetail (OccurrenceId JSON encode/decode)
+    └── di/WearSyncGraph.kt         # @ContributesTo(AppScope) accessors; implements AppStartupHook (started from MainApplication)
 
 app/src/test/                       # JUnit unit tests (e.g., ExampleUnitTest.kt)
 app/src/androidTest/                # Instrumented / Compose UI tests (e.g., ExampleInstrumentedTest.kt)
@@ -433,6 +442,10 @@ fun MyComponent(
 
 - **Unit Tests**: `app/src/test/java/com/infomaniak/calendar/`
     - JUnit 4 (`libs.junit`). Add MockK or other tools through the version catalog if needed.
+    - Tests for a flavor-only feature (e.g. the wear sync, whose deps are `standardImplementation`) live in the
+      flavor-specific unit test source set `app/src/testStandard/java/…` (source set `testStandard`; note: AGP 9's
+      built-in Kotlin does not wire `src/testStandard/kotlin` by default — use the `java` dir) — anything in the
+      shared `src/test/` must compile for **every** flavor.
 - **UI / Instrumented Tests**: `app/src/androidTest/java/com/infomaniak/calendar/`
     - Compose UI Test (`androidx-compose-ui-test-junit4`) and Espresso (`androidx-espresso-core`).
     - Use `createAndroidComposeRule` / `createComposeRule` for Composable tests.
@@ -545,6 +558,29 @@ class MyWorker(
 `MetroWorker`, `WorkerInstanceFactory`, `MetroWorkerFactory` and `WorkerGraphProvider` live in
 `di/metroAndroidExtensions/worker/`; `AppGraph` gets the worker support by implementing
 `AndroidComponentProvider`.
+
+**Flavor-only feature startup hook:**
+
+A feature that lives in one flavor's source set (e.g. the standard-flavor wear sync) but needs a start signal from
+`MainApplication` (main source set) is wired through `AppStartupHook` — no compile-time reference from main to the
+flavor, and fdroid builds are unaffected:
+
+```kotlin
+// main source set: di/metroAndroidExtensions/AppStartupHook.kt
+interface AppStartupHook { fun onAppCreated() }
+
+// flavor source set: contributed graph extends the hook with a default method
+@ContributesTo(AppScope::class)
+interface WearSyncGraph : AppStartupHook {
+    val wearSyncManager: WearSyncManager
+    override fun onAppCreated() { wearSyncManager.startObservation() }
+}
+
+// MainApplication.onCreate (main source set)
+(appGraph as? AppStartupHook)?.onAppCreated()
+```
+
+The cast stays null on flavors without a contributed implementation. Never cast to a flavor-specific type directly.
 
 **Kotlin Control Flow:**
 

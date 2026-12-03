@@ -22,11 +22,15 @@ android-calendar/
 │   ├── Foundation/                 # Shared models + base Compose components
 │   ├── Event/                      # EventItem Composable
 │   ├── EventDetail/                # Event detail module (`detail` UI + reusable `form` UI)
+│   ├── EventDetailWear/            # Wear OS event detail Composable (read-only)
 │   ├── Days/                       # Day Composable (hour grid, timed events, all-day band)
 │   ├── Planning/                   # Planning Composable (week/day/event list)
+│   ├── PlanningWear/               # Wear OS planning Composable (TransformingLazyColumn)
+│   ├── WearProtocol/               # Pure phone↔watch wire DTOs + JSON (no UI, no flavors)
 │   ├── Calendar/                   # Calendar Composable (expanded, unexpanded)
 │   └── Resources/                  # Centralised string resources (no code)
 ├── ScrollPicker/                   # Standalone wheel picker component, to be moved to its own repo
+├── wear/                           # Wear OS companion app (planning view fed by the phone)
 ├── Core/                           # Git submodule - Infomaniak shared Android library
 │   ├── build-logic/                # Composite build: provides com.infomaniak.core.composite plugin
 │   └── gradle/core.versions.toml  # Core version catalog consumed by the root build
@@ -45,6 +49,7 @@ android-calendar/
 | Component                    | Location                  | AGENTS.md                          | Purpose                                                                   |
 |------------------------------|---------------------------|------------------------------------|---------------------------------------------------------------------------|
 | **App**                      | `app/`                    | `app/AGENTS.md`                    | Android Calendar app (Jetpack Compose UI, navigation, lifecycle)          |
+| **Wear**                     | `wear/`                   | this file (see Wear OS section)    | Wear OS companion app (planning view + event detail, phone-fed)           |
 | **CalendarComponents**       | `CalendarComponents/`     | this file (see section below)      | Portable Compose UI component library; intended for future cross-app reuse|
 | **Core**                     | `Core/`                   | `Core/AGENTS.md`                   | Git submodule — Infomaniak shared Android library (auth, network, UI, …)  |
 | **Multiplatform Calendar**   | `multiplatform-calendar/` | submodule repo (separate)          | Git submodule — Shared KMP business/data logic (models, networking, etc.) |
@@ -68,7 +73,8 @@ android-calendar/
       as the `kmpCalendar` catalog (e.g. `kotlinx-datetime` used by Foundation and Planning).
     - `Core/gradle/core.versions.toml` — Core library dependencies and plugin aliases, exposed as the `core` catalog
       (e.g. `core.plugins.android.library`, `core.compose.bom`, `core.infomaniak.core.avatar`).
-- **Project inclusion**: `settings.gradle.kts` includes `:app` plus the `:CalendarComponents:*` subprojects. The
+- **Project inclusion**: `settings.gradle.kts` includes `:app`, the `:wear` Wear OS app, `:ScrollPicker` and the
+  `:CalendarComponents:*` subprojects. The
   `multiplatform-calendar` library comes either from its published artifact (default) or, with
   `useCalendarCoreCompositeBuild=true` (in `local.properties` or as a Gradle property), from the submodule sources:
   `includeBuild("multiplatform-calendar")` then substitutes `com.infomaniak.multiplaform-calendar:CalendarCore` with the
@@ -147,8 +153,14 @@ to resolve a flavored dependency's variants, so `Foundation` had to become flavo
 it (directly or transitively via `api`) had to follow so the variant graph resolves end to end. `:CalendarComponents:Resources`
 stays on plain `core.plugins.android.library`: it holds only `res/values*/strings.xml`, has no Kotlin code and no
 dependency on `Foundation` or any flavored library, so there is nothing that needs a `standard`/`fdroid` split.
+`:CalendarComponents:WearProtocol` also stays on the plain plugin: it is a pure Kotlin/data module (wire DTOs + JSON)
+with no UI and no flavored dependency.
 When adding a new CalendarComponents module, apply the flavor-aware plugin if it depends (even transitively) on
 `Foundation` or another flavored library; keep the plain plugin for modules with no such dependency (like `Resources` and `Absence`).
+
+The `:wear` app module declares the same `distribution` dimension **manually** in its `build.gradle.kts` (there is no
+flavor-aware application convention plugin): only its `standard` variant is built and shipped, because the Data Layer
+transport requires Google Play Services — an F-Droid watch app would have no data source.
 
 ### Modules
 
@@ -164,6 +176,9 @@ When adding a new CalendarComponents module, apply the flavor-aware plugin if it
 | `:CalendarComponents:TimeZoneSearch` | `com.infomaniak.calendar.components.timezonesearch` | `TimeZoneSearch` Composable — searchable list of ICU's canonical location time zones, each with its localized name, city and country, and UTC offset (formatters in Foundation's `TimeZoneFormatter`). Filters locally; reports the clicked `TimeZone`. Re-exports Foundation and `kotlinx-datetime` via `api`. |
 | `:CalendarComponents:LocationSearch` | `com.infomaniak.calendar.components.locationsearch` | `LocationSearch` Composable — the location search bar over one segmented list of Foundation's `LocationUi` it is given, merged and filtered by the caller: places (`LocationUi.Place`, their name above their address) and bookable rooms (`LocationUi.Room`, with their `RoomAvailability` above their name). The search text is highlighted in them (Foundation's `HighlightedText`), except in the typed place leading the results while something is typed. Picking a place or a room reports it through `onLocationClick`. Each room shows Foundation's `RoomDetails` (capacity and floor), also used by the event detail's room. Re-exports Foundation via `api`. |
 | `:CalendarComponents:Month` | `com.infomaniak.calendar.components.month` | Month view. Its input is a `MonthUi` per month: the weeks it touches, each carrying its 7 dates and the event segments packed over them (`MonthEventSegmentUi`: start column, span, lane). Packing happens on the data side. `MonthPager(monthRange, selectedDate, monthOf, …)` pages through the months, following the selected date's one like `DayPager` (Foundation's `FollowSelectedPage`) and marking that date as the mini calendar does; a month `monthOf` returns `null` for stays blank until loaded. Each page shows the weekday header over the weeks, which share its height above the bottom content padding (or the width / 7 when wider than tall, then scrolling, that padding below the last week) and show as many event lanes as fit, a "…" in the last one when some are hidden. A long press on an event chip highlights it across the week grid (Event's `highlight` package); dragged with its first day under the finger onto another day cell, `MonthPager`'s `onEventMoved` reports the event's new start date. Re-exports Foundation via `api`. |
+| `:CalendarComponents:WearProtocol` | `com.infomaniak.calendar.components.wear` | Pure phone↔watch wire contract (`WearPlanningData`, `WearEventDetail` DTOs + `WearProtocolJson` + `WearSyncProtocol` path constants). No UI, no flavors, no KMP types: the `OccurrenceId` travels as an opaque JSON string that only the phone encodes/decodes. Consumed by both `:app` (standard flavor) and `:wear`. |
+| `:CalendarComponents:PlanningWear` | `com.infomaniak.calendar.components.wear.planning` | Wear OS planning view — `PlanningWear` `TransformingLazyColumn` (week headers, `DayHeaderWear`, `EventItemWear` cards with the phone `EventItem` status semantics) consuming the exact same `Map<YearWeek, Map<LocalDate, List<EventSummaryUi>>>` contract as the phone `Planning`. Round-screen scaling via `rememberTransformationSpec` / `transformedHeight`. Re-exports Foundation via `api`. |
+| `:CalendarComponents:EventDetailWear` | `com.infomaniak.calendar.components.wear.eventdetail` | Wear OS read-only event detail — `EventDetailWear` scaling column rendering the `WearEventDetail` wire model (status, date/time, calendar, location, description, attendees). Deliberately action-free: the watch is a companion view. `api` dependency on `WearProtocol` (its type appears in the signature). |
 
 ### Dependency graph
 
@@ -178,6 +193,8 @@ When adding a new CalendarComponents module, apply the flavor-aware plugin if it
 | `Calendar` | `Foundation`      | `Resources`                    |
 | `TimeZoneSearch` | `Foundation` | `Resources`                |
 | `LocationSearch` | `Foundation` | `Resources`                |
+| `EventDetailWear` | `WearProtocol` | `Foundation`, `Resources`  |
+| `PlanningWear`   | `Foundation`      | `Resources`                    |
 
 `Absence` and `Resources` have no CalendarComponents dependencies; `Foundation` depends on `Resources` only as `implementation`
 (for resource ids carried by its models, e.g. `ParticipationStatus.countPluralRes`). `Event` re-exports `Foundation` via `api` since its
@@ -185,7 +202,8 @@ public `EventItem` signature exposes `Foundation` types. `Planning`, `Days` and 
 dependency on `Foundation` (its types appear in their own public signatures) and depend on `Event` and `Resources` as
 `implementation` only (internal implementation details, not part of their own public API surface — not re-exported).
 `Planning`, `Days` and `Month` are the top-level entry points for consumers, one per calendar view; each transitively brings
-in the stack it needs.
+in the stack it needs. `PlanningWear` is the Wear OS counterpart of `Planning` (same input contract); `EventDetailWear`
+sits on `WearProtocol` rather than Foundation models, since it renders the wire detail directly.
 
 ### What is final vs placeholder
 
@@ -208,6 +226,9 @@ in the stack it needs.
 - `libs.compose.material3` — Material 3 Compose (from `libs` catalog).
 - `libs.infomaniak.designsystem.theme.calendar` — Infomaniak Design System; spacing comes from `EsdsTheme.spacing`, not
   Core's `Margin`.
+- `libs.wear.compose.*` — Wear Compose foundation/material3/navigation (`wearCompose` version) (PlanningWear, EventDetailWear, wear).
+- `libs.wear.tooling.preview` — `WearDevices` preview devices (debugImplementation in the wear UI modules).
+- `libs.play.services.wearable` — Wear OS Data Layer (`DataClient`/`MessageClient`) (standard app flavor + wear).
 
 ### Ownership
 
@@ -249,6 +270,54 @@ which commits them itself and defaults to setting them directly. `DateAndTimeSta
 A typed input (`TimeScrollPickerState.isEditing`) is a `TimeSession` of its own, correcting each typed value from the
 range before the input, so a prefix's corrections (the `1` of `12`) don't remain.
 
+## Wear OS
+
+The repo ships a standalone Wear OS app (`:wear`) mirroring the phone planning view. It is **phone-fed**: no login, no
+network stack, no KMP Core on the watch — all data arrives over the Wear OS Data Layer API (Google Play Services, hence
+the `standard` flavor on both sides).
+
+### Architecture
+
+```
+:app (standard)                        :wear
+WearSyncManager    ── DataItem ──▶     WearDataRepository  → PlanningWear
+(observe CalendarManager →             WearPlanningDataExt → Map<YearWeek, …>
+ debounce → putDataItem)
+WearPhoneListenerService ◀─ Message ─ WearDataRepository → EventDetailScreenWear
+(REQUEST_SYNC, GET_EVENT_DETAIL)       (requestDetail on tap)
+```
+
+- **DataItem channel** (persistent): compact `WearPlanningData` JSON pushed by the phone on every debounced data change
+  and on `REQUEST_SYNC`; Play Services delivers it to the watch even when the phone app is not running. The watch reads
+  it both from change events and by explicitly fetching the persisted item (`DataClient.addListener` does NOT replay
+  existing items).
+- **Message channel** (on demand): `GET_EVENT_DETAIL` carrying the opaque `OccurrenceId` JSON → the phone answers with a
+  full `WearEventDetail` message (or `EVENT_DETAIL_UNAVAILABLE`).
+- **Wire contract**: `:CalendarComponents:WearProtocol` is the single source of truth for both sides. `OccurrenceId` is a
+  KMP sealed polymorphic type that only the phone encodes/decodes; the watch treats it as an opaque string it echoes back.
+
+### Key files
+
+| Side    | File | Role |
+|---------|------|------|
+| Phone   | `app/src/standard/.../wear/WearSyncManager.kt` | Push (debounced observation) + pull answering + detail lookup |
+| Phone   | `app/src/standard/.../wear/WearPhoneListenerService.kt` | `WearableListenerService` routing messages to `WearSyncManager` |
+| Phone   | `app/src/standard/.../wear/di/WearSyncGraph.kt` | `@ContributesTo(AppScope)` accessors; implements `AppStartupHook` |
+| Phone   | `app/src/main/.../di/metroAndroidExtensions/AppStartupHook.kt` | Main-source-set hook so `MainApplication` never references standard-flavor types |
+| Watch   | `wear/.../sync/WearDataRepository.kt` | DataClient/MessageClient listeners → `StateFlow`s, detail request lifecycle |
+| Watch   | `wear/.../planning/WearPlanningDataExt.kt` | Wire DTOs → the exact `PlanningWear` input contract (empty states included) |
+| Watch   | `wear/.../ui/WearApp.kt` | `SwipeDismissableNavHost` planning → detail, repository lifecycle |
+
+### Conventions
+
+- GMS (`play.services.wearable`) must never leak outside `app/src/standard/` and `:wear` — fdroid builds must stay green.
+- Wear Compose M3 specifics: `SurfaceTransformation(spec)` is a `TransformingLazyColumnItemScope` extension (build it
+  inside items), `Modifier.transformedHeight(scope, spec)` takes the scope as an argument, and
+  `CardDefaults.cardColors` is `@Composable`. `MessageClient.sendMessage` has a single `(nodeId, path, data)` signature
+  in `play-services-wearable` 20.0.1 — no broadcast overload.
+- `DayCircle` (Foundation) reads the *phone* MaterialTheme; the wear modules reimplement their day indicator with wear
+  colors instead (`DayHeaderWear`).
+
 ## Key Integration Points
 
 - **Two KMP modules**: The submodule contains two Gradle projects; the app depends on `:CalendarCore` only, which
@@ -285,6 +354,9 @@ range before the input, so a prefix's corrections (the `1` of `12`) don't remain
   `uniffi.caldav_bridge.*` bindings.
 - **Plugin aliases**: Module `build.gradle.kts` files reference plugins from all three catalogs:
   `libs.plugins.*` (app), `kmpCalendar.plugins.*` (KMP), and `core.plugins.*` (Core build-logic).
+- **Phone ↔ watch sync**: The standard flavor pushes a compact planning `DataItem` (JSON via `:CalendarComponents:WearProtocol`)
+  and answers watch message requests (`REQUEST_SYNC`, `GET_EVENT_DETAIL`) — see the "Wear OS" section below. The watch
+  app (`:wear`) consumes the same data without KMP Core or login.
 
 ## Quick Commands
 
@@ -303,6 +375,12 @@ range before the input, so a prefix's corrections (the `1` of `12`) don't remain
 
 # Build all CalendarComponents modules
 ./gradlew :CalendarComponents:Planning:assembleDebug
+
+# Build the Wear OS app (debug)
+./gradlew :wear:assembleDebug
+
+# Build the Wear OS UI component modules
+./gradlew :CalendarComponents:PlanningWear:assembleDebug :CalendarComponents:EventDetailWear:assembleDebug
 
 # Clean
 ./gradlew clean
@@ -335,6 +413,7 @@ range before the input, so a prefix's corrections (the `1` of `12`) don't remain
     - Core library norms → `Core` submodule repository (`Core/AGENTS.md`)
 6. **When working on**:
     - `app/src/...` → read `app/AGENTS.md`
+    - `wear/src/...` → read the "Wear OS" section in this file
     - `CalendarComponents/...` → read the CalendarComponents section in this file
     - Build files / submodule pointer → read this file
     - KMP shared code → switch to the `multiplatform-calendar` repository

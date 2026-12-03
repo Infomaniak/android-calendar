@@ -22,6 +22,7 @@ import android.os.StrictMode
 import androidx.appcompat.app.AppCompatDelegate
 import com.infomaniak.calendar.crossAppLogin.DeviceInfoUpdateWorker
 import com.infomaniak.calendar.di.AppGraph
+import com.infomaniak.calendar.di.metroAndroidExtensions.AppStartupHook
 import com.infomaniak.calendar.di.metroAndroidExtensions.MetroApplication
 import com.infomaniak.calendar.utils.CaldavDebugConfig
 import com.infomaniak.calendar.utils.ConfigUtils
@@ -69,6 +70,9 @@ class MainApplication : Application(), MetroApplication {
         initStoredAccounts()
         appGraph.cachedCalendarManager // Start loading calendars now so they're ready before any screen needs them
         applySettingThemeToSystem()
+
+        // Standard flavor only: contributed by WearSyncGraph, null on fdroid builds.
+        (appGraph as? AppStartupHook)?.onAppCreated()
     }
 
     // Resources (drawables, View-based activities like login) follow the configuration's night mode, not Compose's theme
