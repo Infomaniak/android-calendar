@@ -33,6 +33,8 @@ import com.infomaniak.calendar.ui.screen.eventDetail.EventDetailUiState
 import com.infomaniak.calendar.ui.screen.eventDetail.model.EventCreationCalendars
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import kotlinx.datetime.daysUntil
@@ -55,14 +57,19 @@ object FromInitializer {
     )
 
     /** @param defaultTimeZone The time zone of the event's start and end when they have none, e.g. all-day. */
-    fun editForm(event: EventDetailUi, defaultTimeZone: TimeZone): EventFormState = event.toFormState(
-        startDate = event.start.atTimeZone.date,
-        defaultTimeZone = defaultTimeZone,
-        calendar = event.calendar,
-        calendars = event.calendars,
-        participants = event.attendees.all.toSet(),
-        organizerSource = OrganizerSource.Static(event.organizer),
-    )
+    fun editForm(event: EventDetailUi, defaultTimeZone: TimeZone): EventFormState {
+        val bounds = adaptTimeBounds(event)
+
+        return event.toFormState(
+            start = bounds.start,
+            end = bounds.endDate.atTime(bounds.endTime),
+            defaultTimeZone = defaultTimeZone,
+            calendar = event.calendar,
+            calendars = event.calendars,
+            participants = event.attendees.all.toSet(),
+            organizerSource = OrganizerSource.Static(event.organizer),
+        )
+    }
 
     /** A copy of the event of [occurrenceId] moved to [date], or an empty form when that event no longer exists. */
     fun duplicateForm(
@@ -87,8 +94,12 @@ object FromInitializer {
             }
         }
 
+        val bounds = adaptTimeBounds(event)
+        val dayShift = bounds.start.date.daysUntil(date)
+
         return event.toFormState(
-            startDate = date,
+            start = date.atTime(bounds.start.time),
+            end = bounds.endDate.plus(dayShift, DateTimeUnit.DAY).atTime(bounds.endTime),
             defaultTimeZone = defaultTimeZone,
             calendar = eventCalendar,
             calendars = creationCalendars.calendars,
@@ -97,42 +108,35 @@ object FromInitializer {
         )
     }
 
-    /** The form of the event, moved to [startDate] with the same start time and duration. */
+    /** The form of the event, moved to [startDate] with the same start/end local times and calendar-day span. */
     private fun EventDetailUi.toFormState(
-        startDate: LocalDate,
+        start: LocalDateTime,
+        end: LocalDateTime,
         defaultTimeZone: TimeZone,
         calendar: EventDetailCalendar,
         calendars: List<EventDetailCalendarGroup>,
         participants: Set<ParticipantUi>,
         organizerSource: OrganizerSource?,
-    ): EventFormState {
-        val startDateTime = start.atTimeZone
-        val endDateTime = end.atTimeZone
-        val dayShift = startDateTime.date.daysUntil(startDate)
-        // KMP ends an all-day event on the day after it, the form shows its last day
-        val endDate = if (isAllDay) endDateTime.date.minus(1, DateTimeUnit.DAY) else endDateTime.date
-
-        return EventFormState(
-            titleTextState = TextFieldState(title),
-            calendar = calendar,
-            eventColor = eventColorChoice,
-            isAllDay = isAllDay,
-            start = startDate.atTime(startDateTime.time),
-            startTimeZone = start.timeZoneOr(defaultTimeZone),
-            end = endDate.plus(dayShift, DateTimeUnit.DAY).atTime(endDateTime.time),
-            endTimeZone = end.timeZoneOr(defaultTimeZone),
-            hasEndEverBeenTouched = false,
-            location = location,
-            participants = participants,
-            organizerSource = organizerSource,
-            isKMeetUrlEnabled = kMeetUrl != null,
-            descriptionTextState = TextFieldState(description.orEmpty()),
-            reminders = reminders,
-            isOccupied = isOccupied,
-            isPublic = classification == EventDetailUi.Classification.Public,
-            calendars = calendars,
-        )
-    }
+    ): EventFormState = EventFormState(
+        titleTextState = TextFieldState(title),
+        calendar = calendar,
+        eventColor = eventColorChoice,
+        isAllDay = isAllDay,
+        start = start,
+        startTimeZone = this.start.timeZoneOr(defaultTimeZone),
+        end = end,
+        endTimeZone = this.end.timeZoneOr(defaultTimeZone),
+        hasEndEverBeenTouched = false,
+        location = location,
+        participants = participants,
+        organizerSource = organizerSource,
+        isKMeetUrlEnabled = kMeetUrl != null,
+        descriptionTextState = TextFieldState(description.orEmpty()),
+        reminders = reminders,
+        isOccupied = isOccupied,
+        isPublic = classification == EventDetailUi.Classification.Public,
+        calendars = calendars,
+    )
 
     /** The attendees of the event, led by its organizer when the attendees leave the organizer out. */
     private fun EventDetailUi.invitees(): List<AttendeeUi> {
@@ -149,5 +153,17 @@ object FromInitializer {
         return listOf(organizerAttendee) + attendees.all
     }
 
-    private fun EventDetailTiming.timeZoneOr(default: TimeZone): TimeZone = (this as? EventDetailTiming.Precise)?.timeZone ?: default
+    private fun EventDetailTiming.timeZoneOr(default: TimeZone): TimeZone =
+        (this as? EventDetailTiming.Precise)?.timeZone ?: default
+
+    private fun adaptTimeBounds(event: EventDetailUi): TimeBounds {
+        val start = event.start.atTimeZone
+        val end = event.end.atTimeZone
+        val endTime = end.time
+        // KMP ends an all-day event on the day after it, the form shows its last day
+        val endDate = if (event.isAllDay) end.date.minus(1, DateTimeUnit.DAY) else end.date
+        return TimeBounds(start, endDate, endTime)
+    }
+
+    private data class TimeBounds(val start: LocalDateTime, val endDate: LocalDate, val endTime: LocalTime)
 }
