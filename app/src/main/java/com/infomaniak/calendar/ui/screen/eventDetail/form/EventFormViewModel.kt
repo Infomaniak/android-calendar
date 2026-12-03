@@ -83,7 +83,7 @@ class EventFormViewModel(
 
             val timeZone = timeZoneManager.timeZone.first()
 
-            suspend fun FromInitializer.emptyForm(mode: EventCreationMode): EventFormState = emptyForm(
+            suspend fun FormInitializer.emptyForm(mode: EventCreationMode): EventFormState = emptyForm(
                 date = mode.date,
                 timeZone = timeZone,
                 eventDuration = settingsDataValues.defaultEventDuration.flow.first(),
@@ -91,14 +91,14 @@ class EventFormViewModel(
             )
 
             formState = when (mode) {
-                is EventCreationMode.Empty -> FromInitializer.emptyForm(mode)
+                is EventCreationMode.Empty -> FormInitializer.emptyForm(mode)
                 is EventCreationMode.Duplicate -> {
                     val eventState = eventLoader
                         .eventDetailUi(eventLoader.eventAndCalendar(mode.occurrenceId))
                         .first { it !is EventDetailUiState.Displayable.Loading }
 
                     when (eventState) {
-                        is EventDetailUiState.Displayable.Success -> FromInitializer.duplicateForm(
+                        is EventDetailUiState.Displayable.Success -> FormInitializer.duplicateForm(
                             date = mode.date,
                             eventState = eventState,
                             creationCalendars = creationCalendars,
@@ -108,7 +108,7 @@ class EventFormViewModel(
                             },
                         )
                         EventDetailUiState.Displayable.Loading, // Impossible
-                        EventDetailUiState.Unavailable -> FromInitializer.emptyForm(mode)
+                        EventDetailUiState.Unavailable -> FormInitializer.emptyForm(mode)
                     }
                 }
             }
@@ -121,7 +121,7 @@ class EventFormViewModel(
         isInitialized = true
 
         viewModelScope.launch {
-            formState = FromInitializer.editForm(event, defaultTimeZone = timeZoneManager.timeZone.first())
+            formState = FormInitializer.editForm(event, defaultTimeZone = timeZoneManager.timeZone.first())
         }
     }
 

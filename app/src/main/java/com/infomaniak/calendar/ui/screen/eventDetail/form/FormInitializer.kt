@@ -47,7 +47,7 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
 
-object FromInitializer {
+object FormInitializer {
     fun emptyForm(
         date: LocalDate,
         timeZone: TimeZone,

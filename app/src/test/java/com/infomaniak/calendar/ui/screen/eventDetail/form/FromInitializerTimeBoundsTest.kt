@@ -32,7 +32,7 @@ class FromInitializerTimeBoundsTest {
 
     @Test
     fun shiftedCrossTimeZoneEvent_preservesDurationWhenItOverlaps() {
-        val bounds = FromInitializer.TimeBounds(
+        val bounds = FormInitializer.TimeBounds(
             start = LocalDateTime(2026, 3, 15, 9, 0),
             endDate = LocalDate(2026, 3, 15),
             endTime = LocalTime(14, 30),
@@ -50,7 +50,7 @@ class FromInitializerTimeBoundsTest {
 
     @Test
     fun shiftedEventAcrossDst_keepsItsWallClockTimesWhenItDoesNotOverlap() {
-        val bounds = FromInitializer.TimeBounds(
+        val bounds = FormInitializer.TimeBounds(
             start = LocalDateTime(2026, 1, 5, 9, 0),
             endDate = LocalDate(2026, 1, 7),
             endTime = LocalTime(9, 0),
