@@ -37,6 +37,8 @@ import com.infomaniak.calendar.ui.screen.eventDetail.EventCreationCalendarsUseCa
 import com.infomaniak.calendar.ui.screen.eventDetail.EventDetailUiState
 import com.infomaniak.calendar.ui.screen.eventDetail.EventLoader
 import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
+import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
+import com.infomaniak.multiplatform_calendar.core.managers.CalendarBookableResourcesManager
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -46,6 +48,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 
 /**
@@ -62,6 +65,7 @@ class EventFormViewModel(
     private val eventLoader: EventLoader,
     private val settingsDataValues: SettingsDataValues,
     private val timeZoneManager: TimeZoneManager,
+    private val calendarBookableResourcesManager: CalendarBookableResourcesManager,
 ) : ViewModel() {
     /** The form once loaded, for the screens it opens. */
     var formState: EventFormState? by savedStateHandle.saveable(FORM_KEY, stateSaver = NullableFormSaver) { mutableStateOf(null) }
@@ -99,6 +103,9 @@ class EventFormViewModel(
                             eventState = eventState,
                             creationCalendars = creationCalendars,
                             defaultTimeZone = timeZone,
+                            getBookableResources = { calendarId ->
+                                calendarBookableResourcesManager.observeResources(CalendarId(calendarId)).firstOrNull()
+                            },
                         )
                         EventDetailUiState.Displayable.Loading, // Impossible
                         EventDetailUiState.Unavailable -> FromInitializer.emptyForm(mode)

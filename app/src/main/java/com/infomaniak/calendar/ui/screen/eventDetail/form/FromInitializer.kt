@@ -25,12 +25,14 @@ import com.infomaniak.calendar.components.eventdetail.models.EventDetailTiming
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.foundation.models.AttendeeUi
 import com.infomaniak.calendar.components.foundation.models.AvatarStrategy
+import com.infomaniak.calendar.components.foundation.models.LocationUi
 import com.infomaniak.calendar.components.foundation.models.OrganizerSource
 import com.infomaniak.calendar.components.foundation.models.ParticipantUi
 import com.infomaniak.calendar.components.foundation.models.ParticipationStatus
 import com.infomaniak.calendar.components.foundation.utils.addParticipant
 import com.infomaniak.calendar.ui.screen.eventDetail.EventDetailUiState
 import com.infomaniak.calendar.ui.screen.eventDetail.model.EventCreationCalendars
+import com.infomaniak.multiplatform_calendar.bookable_resources.domain.model.BookableResource
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -69,16 +71,18 @@ object FromInitializer {
             calendar = event.calendar,
             calendars = event.calendars,
             participants = event.attendees.all.toSet(),
+            location = event.location,
             organizerSource = OrganizerSource.Static(event.organizer),
         )
     }
 
     /** A copy of the event of [occurrenceId] moved to [date], or an empty form when that event no longer exists. */
-    fun duplicateForm(
+    suspend fun duplicateForm(
         date: LocalDate,
         eventState: EventDetailUiState.Displayable.Success,
         creationCalendars: EventCreationCalendars,
         defaultTimeZone: TimeZone,
+        getBookableResources: suspend (calendarId: String) -> List<BookableResource>?,
     ): EventFormState {
         val event = eventState.eventDetail
 
@@ -99,12 +103,15 @@ object FromInitializer {
         val bounds = adaptTimeBounds(event, defaultTimeZone).shiftedTo(date)
         val safeBounds = if (bounds.overlapDueToDst()) bounds.preserveDuration() else bounds
 
+        val location = event.location.dropIfRoomIsNotAccessible(getBookableResources, eventCalendar.id)
+
         return event.toFormState(
             start = safeBounds.start,
             end = safeBounds.endDate.atTime(safeBounds.endTime),
             defaultTimeZone = defaultTimeZone,
             calendar = eventCalendar,
             calendars = creationCalendars.calendars,
+            location = location,
             participants = participants,
             organizerSource = organizerSource,
         )
@@ -117,6 +124,7 @@ object FromInitializer {
         defaultTimeZone: TimeZone,
         calendar: EventDetailCalendar,
         calendars: List<EventDetailCalendarGroup>,
+        location: LocationUi?,
         participants: Set<ParticipantUi>,
         organizerSource: OrganizerSource?,
     ): EventFormState = EventFormState(
@@ -153,6 +161,13 @@ object FromInitializer {
             isOrganizer = true,
         )
         return listOf(organizerAttendee) + attendees.all
+    }
+    // Drop room if the new calendar doesn't have access to it
+    private suspend fun LocationUi?.dropIfRoomIsNotAccessible(
+        getBookableResources: suspend (String) -> List<BookableResource>?,
+        calendarId: String,
+    ): LocationUi? = takeUnless { room ->
+        room is LocationUi.Room && getBookableResources(calendarId)?.any { it.uuid.value == room.id } == true
     }
 
     private fun EventDetailTiming.timeZoneOr(default: TimeZone): TimeZone =
