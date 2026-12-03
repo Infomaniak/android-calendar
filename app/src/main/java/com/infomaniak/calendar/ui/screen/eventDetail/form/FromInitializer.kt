@@ -23,6 +23,7 @@ import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendarGroup
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailTiming
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
+import com.infomaniak.calendar.components.eventdetail.models.ReminderTime
 import com.infomaniak.calendar.components.foundation.models.AttendeeUi
 import com.infomaniak.calendar.components.foundation.models.AvatarStrategy
 import com.infomaniak.calendar.components.foundation.models.LocationUi
@@ -70,9 +71,10 @@ object FromInitializer {
             defaultTimeZone = defaultTimeZone,
             calendar = event.calendar,
             calendars = event.calendars,
-            participants = event.attendees.all.toSet(),
             location = event.location,
+            participants = event.attendees.all.toSet(),
             organizerSource = OrganizerSource.Static(event.organizer),
+            reminders = event.reminders,
         )
     }
 
@@ -114,6 +116,7 @@ object FromInitializer {
             location = location,
             participants = participants,
             organizerSource = organizerSource,
+            reminders = event.reminders.filter { it.time is ReminderTime.Offset }, // Drop absolute reminder times
         )
     }
 
@@ -127,6 +130,7 @@ object FromInitializer {
         location: LocationUi?,
         participants: Set<ParticipantUi>,
         organizerSource: OrganizerSource?,
+        reminders: List<EventDetailUi.Reminder>,
     ): EventFormState = EventFormState(
         titleTextState = TextFieldState(title),
         calendar = calendar,
