@@ -20,8 +20,8 @@ package com.infomaniak.calendar.components.days.component
 import androidx.compose.ui.Modifier
 import com.infomaniak.calendar.components.days.model.MINUTES_PER_DAY
 import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
-import com.infomaniak.calendar.components.event.highlight.EventHighlightState
-import com.infomaniak.calendar.components.event.highlight.eventDropTarget
+import com.infomaniak.calendar.components.event.hold.EventHoldState
+import com.infomaniak.calendar.components.event.hold.eventDropTarget
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.math.roundToInt
@@ -32,7 +32,7 @@ private const val DROP_STEP_MINUTES = 15
  * Marks a day's timeline, running from midnight to midnight, as somewhere [state]'s event can be dropped on
  * [date], at the quarter of an hour nearest to the card's top, where the event now starts.
  */
-internal fun Modifier.timelineDropTarget(state: EventHighlightState, date: LocalDate): Modifier {
+internal fun Modifier.timelineDropTarget(state: EventHoldState, date: LocalDate): Modifier {
     return eventDropTarget(state, date, timeAt = ::quarterHourAt)
 }
 

@@ -30,9 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
-import com.infomaniak.calendar.components.event.highlight.HighlightedEventOverlay
-import com.infomaniak.calendar.components.event.highlight.releaseHighlightOnSecondPointer
-import com.infomaniak.calendar.components.event.highlight.rememberEventHighlightState
+import com.infomaniak.calendar.components.event.hold.HeldEventOverlay
+import com.infomaniak.calendar.components.event.hold.releaseHoldOnSecondPointer
+import com.infomaniak.calendar.components.event.hold.rememberEventHoldState
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.utils.FollowSelectedPage
 import com.infomaniak.calendar.components.month.component.MonthPage
@@ -76,26 +76,26 @@ fun MonthPager(
         onPageChanged = { onVisibleMonthChanged(monthRange.monthAt(it)) },
     )
 
-    val highlightState = rememberEventHighlightState(
+    val holdState = rememberEventHoldState(
         onEventDropped = onEventMoved?.let { moved ->
             { event, drop -> if (drop.date != event.eventStart.date) moved(event, drop.date) }
         },
     )
 
-    // The highlighted event is drawn over the pager, so neither the neighbouring days nor the page edge hide it.
-    Box(modifier = modifier.releaseHighlightOnSecondPointer(highlightState), propagateMinConstraints = true) {
-        HorizontalPager(state = pagerState, userScrollEnabled = !highlightState.isHeld) { page ->
+    // The held event is drawn over the pager, so neither the neighbouring days nor the page edge hide it.
+    Box(modifier = modifier.releaseHoldOnSecondPointer(holdState), propagateMinConstraints = true) {
+        HorizontalPager(state = pagerState, userScrollEnabled = !holdState.isHeld) { page ->
             MonthPage(
                 month = monthOf(monthRange.monthAt(page)),
                 selectedDate = selectedDate,
                 onDayClick = onDayClick,
                 onEventClick = onEventClick,
                 contentPadding = contentPadding,
-                highlightState = highlightState,
+                holdState = holdState,
             )
         }
 
-        HighlightedEventOverlay(highlightState, modifier = Modifier.matchParentSize(), contentPadding = contentPadding)
+        HeldEventOverlay(holdState, modifier = Modifier.matchParentSize(), contentPadding = contentPadding)
     }
 }
 

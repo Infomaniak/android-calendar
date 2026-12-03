@@ -21,30 +21,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import com.infomaniak.calendar.components.event.EventItem
-import com.infomaniak.calendar.components.event.highlight.EventHighlightState
-import com.infomaniak.calendar.components.event.highlight.highlightable
+import com.infomaniak.calendar.components.event.hold.EventHoldState
+import com.infomaniak.calendar.components.event.hold.holdable
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 
 /**
- * An all-day event's chip. With a [highlightState], a long press holds it up to drag it, [highlightKey]
+ * An all-day event's chip. With a [holdState], a long press holds it up to drag it, [holdKey]
  * telling apart the chips of an event shown more than once.
  */
 @Composable
 internal fun AllDayEvent(
     event: EventSummaryUi.Normal,
     onClick: () -> Unit,
-    highlightState: EventHighlightState?,
+    holdState: EventHoldState?,
     modifier: Modifier = Modifier,
     textOverflow: TextOverflow = TextOverflow.Ellipsis,
-    highlightKey: Any = event,
+    holdKey: Any = event,
 ) {
     EventItem(
         event = event,
         onClick = onClick,
         allDayTextOverflow = textOverflow,
         modifier = modifier.then(
-            highlightState?.let {
-                Modifier.highlightable(it, event, key = highlightKey) { draggedModifier ->
+            holdState?.let {
+                Modifier.holdable(it, event, key = holdKey) { draggedModifier ->
                     EventItem(event = event, onClick = {}, allDayTextOverflow = textOverflow, modifier = draggedModifier)
                 }
             } ?: Modifier,

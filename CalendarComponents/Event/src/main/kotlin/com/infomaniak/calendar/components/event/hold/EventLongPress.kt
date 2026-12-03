@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-package com.infomaniak.calendar.components.event.highlight
+package com.infomaniak.calendar.components.event.hold
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -57,35 +57,35 @@ private val DetachDistance = 40.dp
  *
  * Until the long press is recognised, the gesture belongs to whoever claims it: a tap still opens the
  * event, and a scroll, a swipe or a pinch that starts first cancels the long press. Once recognised,
- * the gesture is the highlight's own: every change is consumed, ahead of the card's click and the
- * timeline's scrolling, until the finger lifts or [releaseHighlightOnSecondPointer] lets the event go.
+ * the gesture is the hold's own: every change is consumed, ahead of the card's click and the
+ * timeline's scrolling, until the finger lifts or [releaseHoldOnSecondPointer] lets the event go.
  *
  * When [state] takes drops, moving the finger pulls the card, until it comes loose and is dragged, drawn by
  * [draggedCard] where [draggedCardPlacement] puts it, to be dropped where the finger lifts. Lifted without
  * having dragged the card, the card is released, its quick actions menu left open.
  */
-internal fun Modifier.highlightOnLongPress(
-    state: EventHighlightState,
+internal fun Modifier.holdOnLongPress(
+    state: EventHoldState,
     event: EventSummaryUi.Normal,
     key: Any,
     draggedCardPlacement: DraggedCardPlacement,
     draggedCard: (@Composable (Modifier) -> Unit)?,
 ): Modifier {
-    return this then LongPressHighlightElement(state, event, key, draggedCardPlacement, draggedCard)
+    return this then LongPressHoldElement(state, event, key, draggedCardPlacement, draggedCard)
 }
 
-private data class LongPressHighlightElement(
-    val state: EventHighlightState,
+private data class LongPressHoldElement(
+    val state: EventHoldState,
     val event: EventSummaryUi.Normal,
     val key: Any,
     val draggedCardPlacement: DraggedCardPlacement,
     val draggedCard: (@Composable (Modifier) -> Unit)?,
-) : ModifierNodeElement<LongPressHighlightNode>() {
-    override fun create() = LongPressHighlightNode(state, event, key, draggedCardPlacement, draggedCard)
-    override fun update(node: LongPressHighlightNode) = node.update(state, event, key, draggedCardPlacement, draggedCard)
+) : ModifierNodeElement<LongPressHoldNode>() {
+    override fun create() = LongPressHoldNode(state, event, key, draggedCardPlacement, draggedCard)
+    override fun update(node: LongPressHoldNode) = node.update(state, event, key, draggedCardPlacement, draggedCard)
 
     override fun InspectorInfo.inspectableProperties() {
-        name = "highlightOnLongPress"
+        name = "holdOnLongPress"
         properties["state"] = state
         properties["event"] = event
         properties["key"] = key
@@ -94,8 +94,8 @@ private data class LongPressHighlightElement(
     }
 }
 
-private class LongPressHighlightNode(
-    private var state: EventHighlightState,
+private class LongPressHoldNode(
+    private var state: EventHoldState,
     private var event: EventSummaryUi.Normal,
     private var key: Any,
     // Only read once held, so a new lambda on every recomposition doesn't restart the gesture.
@@ -103,10 +103,10 @@ private class LongPressHighlightNode(
     private var draggedCard: (@Composable (Modifier) -> Unit)?,
 ) : DelegatingNode(), CompositionLocalConsumerModifierNode, GlobalPositionAwareModifierNode, SemanticsModifierNode {
 
-    private val pointerInput = delegate(SuspendingPointerInputModifierNode { highlightOnLongPress() })
+    private val pointerInput = delegate(SuspendingPointerInputModifierNode { holdOnLongPress() })
 
     fun update(
-        state: EventHighlightState,
+        state: EventHoldState,
         event: EventSummaryUi.Normal,
         key: Any,
         draggedCardPlacement: DraggedCardPlacement,
@@ -141,12 +141,12 @@ private class LongPressHighlightNode(
         return true
     }
 
-    private suspend fun PointerInputScope.highlightOnLongPress() = awaitEachGesture {
+    private suspend fun PointerInputScope.holdOnLongPress() = awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         val longPress = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
 
         val overlay = state.overlayCoordinates?.takeIf { it.isAttached } ?: return@awaitEachGesture
-        val area = findNearestAncestor(EventHighlightAreaNode.TraverseKey) as? EventHighlightAreaNode ?: return@awaitEachGesture
+        val area = findNearestAncestor(EventHoldAreaNode.TraverseKey) as? EventHoldAreaNode ?: return@awaitEachGesture
         val areaBounds = area.inset(
             bounds = overlay.localBoundingBoxOf(area.requireLayoutCoordinates(), clipBounds = true),
             density = this,
@@ -161,7 +161,7 @@ private class LongPressHighlightNode(
             .bounds(cardSize, grab = longPress.position, layoutDirection = currentValueOf(LocalLayoutDirection))
             .translate(pressedAt)
         state.show(
-            EventHighlight(
+            EventHold(
                 event = event,
                 key = key,
                 startBounds = overlay.localBoundingBoxOf(card, clipBounds = true),
@@ -193,7 +193,7 @@ private class LongPressHighlightNode(
         while (true) {
             // On the initial pass, ahead of the card's click, which would otherwise open the event on release.
             val event = awaitPointerEvent(PointerEventPass.Initial)
-            // Let go by a second finger (see releaseHighlightOnSecondPointer): the gesture is the pinch's now.
+            // Let go by a second finger (see releaseHoldOnSecondPointer): the gesture is the pinch's now.
             if (!state.isHeld) return
             event.changes.firstOrNull { it.id == pointer }?.let { change ->
                 if (card.isAttached && overlay.isAttached) finger = overlay.localPositionOf(card, change.position)

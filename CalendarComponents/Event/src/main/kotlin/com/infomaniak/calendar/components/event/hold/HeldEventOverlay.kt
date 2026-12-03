@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-package com.infomaniak.calendar.components.event.highlight
+package com.infomaniak.calendar.components.event.hold
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -56,7 +56,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.time.Instant
 
-private val HighlightElevation = 8.dp
+private val HoldElevation = 8.dp
 private val FingerClearance = 24.dp
 private const val MENU_ANCHOR_ID = "menuAnchor"
 
@@ -67,19 +67,19 @@ private const val MENU_ANCHOR_ID = "menuAnchor"
  * way the Planning writes an event. It opens just above the finger so the finger doesn't hide it, or just
  * below when there is no room above, and always fully inside the area, out of the [contentPadding]
  * where bars may be drawn over the overlay. Pulled or dragged, it is shifted after the finger, and once
- * dragged, it is drawn by the highlight's own dragged card, where its [DraggedCardPlacement] puts it, until it is
+ * dragged, it is drawn by the hold's own dragged card, where its [DraggedCardPlacement] puts it, until it is
  * back where it sat. On its way back, it slips under the [contentPadding] as its place in the grid does.
  *
  * The quick actions menu of the held event opens on the side of the finger the card unfolds on, above or below the
  * card, following it wherever it is drawn, then stays on that side of the card's place once the card is back in it.
  */
 @Composable
-fun HighlightedEventOverlay(
-    state: EventHighlightState,
+fun HeldEventOverlay(
+    state: EventHoldState,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
-    val highlight = state.highlight
+    val hold = state.hold
     val cardShape = MaterialTheme.shapes.small
     // The card colours are translucent tints, so an opaque backing keeps the events below from showing through.
     val backingColor = MaterialTheme.colorScheme.surface
@@ -93,9 +93,9 @@ fun HighlightedEventOverlay(
             .onPlaced { state.overlayCoordinates = it }
             .drawWithContent {
                 val returningFrom = state.returningFrom
-                if (highlight != null && returningFrom != null) {
+                if (hold != null && returningFrom != null) {
                     // Only what the card was dropped over is let out of the area, less and less as it goes back.
-                    val visibleArea = visibleArea(highlight.areaBounds, contentPadding, size.height)
+                    val visibleArea = visibleArea(hold.areaBounds, contentPadding, size.height)
                     val clip = lerp(visibleArea.union(returningFrom), visibleArea, state.returnProgress.coerceIn(0f, 1f))
                     clipRect(clip.left, clip.top, clip.right, clip.bottom) { this@drawWithContent.drawContent() }
                 } else {
@@ -103,22 +103,22 @@ fun HighlightedEventOverlay(
                 }
             },
         content = {
-            if (highlight != null) {
+            if (hold != null) {
                 val cardModifier = Modifier.graphicsLayer {
                     val elevation = when {
                         state.isDragging -> 1f
                         state.returningFrom != null -> 1f - state.returnProgress.coerceIn(0f, 1f)
                         else -> state.progress.coerceIn(0f, 1f)
                     }
-                    shadowElevation = HighlightElevation.toPx() * elevation
+                    shadowElevation = HoldElevation.toPx() * elevation
                     shape = cardShape
                 }.background(backingColor, cardShape)
 
-                val draggedCard = highlight.draggedCard
+                val draggedCard = hold.draggedCard
                 if ((state.isDragging || state.returningFrom != null) && draggedCard != null) {
                     draggedCard(cardModifier)
                 } else {
-                    EventItem(event = highlight.event, onClick = null, modifier = cardModifier)
+                    EventItem(event = hold.event, onClick = null, modifier = cardModifier)
                 }
             }
             state.quickActionsEvent?.let { event ->
@@ -135,22 +135,22 @@ fun HighlightedEventOverlay(
             }
         },
     ) { measurables, constraints ->
-        val card = highlight?.let { measurables.firstOrNull { it.layoutId != MENU_ANCHOR_ID } }?.let { measurable ->
-            val area = visibleArea(highlight.areaBounds, contentPadding, constraints.maxHeight.toFloat())
+        val card = hold?.let { measurables.firstOrNull { it.layoutId != MENU_ANCHOR_ID } }?.let { measurable ->
+            val area = visibleArea(hold.areaBounds, contentPadding, constraints.maxHeight.toFloat())
             // A short area (landscape, large font) can't fit the whole card: it is clipped rather than pushed out of the area.
             val height = measurable.minIntrinsicHeight((area.width - 2 * margin).roundToInt().coerceAtLeast(0)).toFloat()
                 .coerceAtMost(area.height - 2 * margin)
                 .coerceAtLeast(0f)
-            val side = unfoldSide(highlight.fingerY, area, height, margin, clearance)
+            val side = unfoldSide(hold.fingerY, area, height, margin, clearance)
             // Puts the menu on the side the card unfolds on. Otherwise, the menu opens over the bars above the area
             // whenever the card unfolds below the finger for lack of room above it.
             state.quickActionsSide = side
-            val unfolded = unfoldedBounds(highlight.fingerY, side, area, height, margin, clearance)
+            val unfolded = unfoldedBounds(hold.fingerY, side, area, height, margin, clearance)
             val returningFrom = state.returningFrom
             val bounds = if (returningFrom != null) {
-                lerp(returningFrom, highlight.startBounds, state.returnProgress)
+                lerp(returningFrom, hold.startBounds, state.returnProgress)
             } else {
-                val home = if (state.isDragging) highlight.draggedBounds else highlight.startBounds
+                val home = if (state.isDragging) hold.draggedBounds else hold.startBounds
                 lerp(home, unfolded, state.progress).translate(state.dragOffset)
             }
 
@@ -208,17 +208,17 @@ private fun unfoldedBounds(fingerY: Float, side: VerticalSide, area: Rect, heigh
 @Preview
 @Composable
 private fun UnfoldingPreview() {
-    HighlightedEventOverlayPreview(progress = 0.5f)
+    HeldEventOverlayPreview(progress = 0.5f)
 }
 
 @Preview
 @Composable
 private fun UnfoldedPreview() {
-    HighlightedEventOverlayPreview(progress = 1f)
+    HeldEventOverlayPreview(progress = 1f)
 }
 
 @Composable
-private fun HighlightedEventOverlayPreview(progress: Float) {
+private fun HeldEventOverlayPreview(progress: Float) {
     val density = LocalDensity.current
     val event = SimpleEventSummaryUi(
         id = "preview",
@@ -234,8 +234,8 @@ private fun HighlightedEventOverlayPreview(progress: Float) {
         hasRoom = true,
     )
     // A compressed card in the middle one of three day columns, next to a 48dp hour gutter.
-    val highlight = with(density) {
-        EventHighlight(
+    val hold = with(density) {
+        EventHold(
             event = event,
             key = event,
             startBounds = Rect(left = 152.dp.toPx(), top = 200.dp.toPx(), right = 248.dp.toPx(), bottom = 260.dp.toPx()),
@@ -244,11 +244,11 @@ private fun HighlightedEventOverlayPreview(progress: Float) {
         )
     }
     val scope = rememberCoroutineScope()
-    val state = remember(scope) { EventHighlightState(scope, highlight, progress) }
+    val state = remember(scope) { EventHoldState(scope, hold, progress) }
 
     MaterialTheme {
         Surface(Modifier.size(width = 360.dp, height = 480.dp)) {
-            HighlightedEventOverlay(state, Modifier.fillMaxSize())
+            HeldEventOverlay(state, Modifier.fillMaxSize())
         }
     }
 }

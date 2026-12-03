@@ -43,9 +43,9 @@ import com.infomaniak.calendar.components.days.model.DayEvents
 import com.infomaniak.calendar.components.days.preview.previewDayEvents
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
-import com.infomaniak.calendar.components.event.highlight.EventHighlightState
+import com.infomaniak.calendar.components.event.hold.EventHoldState
 import com.infomaniak.calendar.components.days.TimelineDefaults
-import com.infomaniak.calendar.components.event.highlight.eventHighlightArea
+import com.infomaniak.calendar.components.event.hold.eventHoldArea
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.models.WeekNumbering
 import com.infomaniak.calendar.components.foundation.utils.HorizontalGridLine
@@ -70,7 +70,7 @@ internal fun DayView(
     headerModifier: Modifier = Modifier,
     timelineModifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
-    highlightState: EventHighlightState? = null,
+    holdState: EventHoldState? = null,
     headerTrailingContent: @Composable () -> Unit = {},
     onHeaderHeightChanged: (Dp) -> Unit = {},
 ) {
@@ -80,16 +80,16 @@ internal fun DayView(
 
     // Where a held all-day chip unfolds: across the whole day, since its band is too short to show it, but
     // beside the hour gutter, like a held timed event.
-    val allDayHighlightPadding = dayPadding.onlyHorizontal() + PaddingValues(
+    val allDayHoldPadding = dayPadding.onlyHorizontal() + PaddingValues(
         start = TimelineDefaults.HourGutterWidth,
         end = TimelineDefaults.TimelineEndPadding,
     )
-    Box(modifier = modifier.eventHighlightArea(allDayHighlightPadding)) {
+    Box(modifier = modifier.eventHoldArea(allDayHoldPadding)) {
         DayTimeline(
             date = date,
             events = events,
             state = state,
-            highlightState = highlightState,
+            holdState = holdState,
             onEventClick = onEventClick,
             contentPadding = dayPadding + PaddingValues(top = headerHeight + EsdsTheme.spacing.md),
             modifier = timelineModifier.fillMaxSize(),
@@ -119,7 +119,7 @@ internal fun DayView(
                     date = date,
                     events = events.allDay,
                     onEventClick = onEventClick,
-                    highlightState = highlightState,
+                    holdState = holdState,
                     modifier = Modifier.padding(horizontal = EsdsTheme.spacing.md),
                 )
             }

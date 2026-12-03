@@ -20,22 +20,22 @@ package com.infomaniak.calendar.components.days.component
 import androidx.compose.runtime.Composable
 import com.infomaniak.calendar.components.days.model.EventMove
 import com.infomaniak.calendar.components.event.EventQuickAction
-import com.infomaniak.calendar.components.event.highlight.EventHighlightState
-import com.infomaniak.calendar.components.event.highlight.rememberEventHighlightState
+import com.infomaniak.calendar.components.event.hold.EventHoldState
+import com.infomaniak.calendar.components.event.hold.rememberEventHoldState
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import kotlinx.datetime.atTime
 
 /**
- * The highlight state of a day timeline, reporting a drop on an hour grid, which tells a time, as an
+ * The hold state of a day timeline, reporting a drop on an hour grid, which tells a time, as an
  * [EventMove.Timed], and one on an all-day band, which doesn't, as an [EventMove.AllDay], unless the event
  * already starts there.
  */
 @Composable
-internal fun rememberDayHighlightState(
+internal fun rememberDayHoldState(
     onEventMoved: ((EventSummaryUi.Normal, EventMove) -> Unit)?,
     onEventQuickAction: (EventSummaryUi.Normal, EventQuickAction) -> Unit,
-): EventHighlightState {
-    return rememberEventHighlightState(
+): EventHoldState {
+    return rememberEventHoldState(
         onEventQuickAction = onEventQuickAction,
         onEventDropped = onEventMoved?.let { moved ->
             { event, drop ->

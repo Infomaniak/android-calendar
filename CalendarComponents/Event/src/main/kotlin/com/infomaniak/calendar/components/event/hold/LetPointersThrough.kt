@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-package com.infomaniak.calendar.components.event.highlight
+package com.infomaniak.calendar.components.event.hold
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEvent
@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.IntSize
 
 /**
  * Lets the fingers landing on this layout reach its siblings below as well, which would otherwise
- * never see them: a second finger on the highlighted event still gets to the timeline's pinch.
+ * never see them: a second finger on the held event still gets to the timeline's pinch.
  *
  * Only takes effect on a direct child of the layout holding those siblings.
  */
