@@ -37,7 +37,6 @@ import com.infomaniak.calendar.components.foundation.state.VisibleDayState
 import com.infomaniak.calendar.components.foundation.state.rememberVisibleDayState
 import com.infomaniak.calendar.components.foundation.utils.NAVIGABLE_MONTHS
 import com.infomaniak.calendar.components.month.MonthPager
-import com.infomaniak.calendar.components.month.model.MonthUi
 import com.infomaniak.calendar.components.month.preview.mockPreviewMonth
 import com.infomaniak.calendar.ui.component.OverlaidTopBarScaffold
 import com.infomaniak.calendar.ui.component.topAppBar.CalendarTopAppBar
@@ -49,6 +48,7 @@ import com.infomaniak.calendar.ui.theme.Dimens
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
 
@@ -59,7 +59,7 @@ fun MonthScreen(
     modifier: Modifier = Modifier,
     viewModel: MonthViewModel = viewModel(),
 ) {
-    val months by viewModel.months.collectAsStateWithLifecycle()
+    val monthsUiState by viewModel.monthsUiState.collectAsStateWithLifecycle()
     val isLoadingEvents by viewModel.isLoadingEvents.collectAsStateWithLifecycle(initialValue = false)
 
     val visibleDayState = LocalVisibleDayState.current ?: return
@@ -69,7 +69,7 @@ fun MonthScreen(
     MonthScreen(
         goToEventDetail = goToEventDetail,
         goToDay = goToDay,
-        months = { months },
+        monthsUiState = { monthsUiState },
         isLoadingEvents = { isLoadingEvents },
         visibleDayState = visibleDayState,
         modifier = modifier,
@@ -80,7 +80,7 @@ fun MonthScreen(
 private fun MonthScreen(
     goToEventDetail: (occurrenceId: OccurrenceId) -> Unit,
     goToDay: () -> Unit,
-    months: () -> Map<YearMonth, MonthUi>,
+    monthsUiState: () -> MonthsUiState,
     isLoadingEvents: () -> Boolean,
     visibleDayState: VisibleDayState,
     modifier: Modifier = Modifier,
@@ -111,10 +111,13 @@ private fun MonthScreen(
         },
         modifier = modifier,
     ) { contentPadding ->
+        // The parent provides it right away, so nothing to show
+        val monthsUiState = monthsUiState() as? MonthsUiState.Success ?: return@OverlaidTopBarScaffold
+
         MonthPager(
             monthRange = NAVIGABLE_MONTHS,
             selectedDate = { visibleDayState.visibleDate },
-            monthOf = { months()[it] },
+            monthOf = monthsUiState::monthOf,
             onVisibleMonthChanged = { visibleDayState.updateVisibleDate(it.firstDay) },
             onDayClick = { date ->
                 visibleDayState.updateVisibleDate(date)
@@ -134,17 +137,20 @@ private fun MonthScreen(
 @Preview
 @Composable
 private fun Preview() {
-    PreviewMonthScreen(months = { mapOf(it to mockPreviewMonth(it)) }, isLoadingEvents = false)
+    PreviewMonthScreen(
+        monthsUiState = { MonthsUiState.Success(DayOfWeek.MONDAY, mapOf(it to mockPreviewMonth(it))) },
+        isLoadingEvents = false,
+    )
 }
 
 @Preview
 @Composable
-private fun NotLoadedPreview() {
-    PreviewMonthScreen(months = { emptyMap() }, isLoadingEvents = true)
+private fun LoadingPreview() {
+    PreviewMonthScreen(monthsUiState = { MonthsUiState.Loading }, isLoadingEvents = true)
 }
 
 @Composable
-private fun PreviewMonthScreen(months: (visibleMonth: YearMonth) -> Map<YearMonth, MonthUi>, isLoadingEvents: Boolean) {
+private fun PreviewMonthScreen(monthsUiState: (visibleMonth: YearMonth) -> MonthsUiState, isLoadingEvents: Boolean) {
     CalendarThemeForPreview {
         val visibleDayState = rememberVisibleDayState()
 
@@ -152,7 +158,7 @@ private fun PreviewMonthScreen(months: (visibleMonth: YearMonth) -> Map<YearMont
             MonthScreen(
                 goToEventDetail = {},
                 goToDay = {},
-                months = { months(visibleDayState.visibleDate.yearMonth) },
+                monthsUiState = { monthsUiState(visibleDayState.visibleDate.yearMonth) },
                 isLoadingEvents = { isLoadingEvents },
                 visibleDayState = visibleDayState,
             )

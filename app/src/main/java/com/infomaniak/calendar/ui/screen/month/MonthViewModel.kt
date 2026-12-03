@@ -19,7 +19,6 @@ package com.infomaniak.calendar.ui.screen.month
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.infomaniak.calendar.components.month.model.MonthUi
 import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.calendar.manager.SyncEventsManager
 import com.infomaniak.calendar.manager.TimeZoneManager
@@ -43,8 +42,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.YearMonth
 import kotlinx.datetime.YearMonthRange
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
@@ -55,29 +54,47 @@ import kotlin.time.Duration.Companion.seconds
 @ViewModelKey
 class MonthViewModel(
     private val calendarManager: CalendarManager,
-    private val settingsDataValues: SettingsDataValues,
+    settingsDataValues: SettingsDataValues,
     visibleMonthManager: VisibleMonthManager,
     syncEventsManager: SyncEventsManager,
     timeZoneManager: TimeZoneManager,
 ) : ViewModel() {
     val isLoadingEvents: Flow<Boolean> = syncEventsManager.isLoadingEvents
 
-    /** The loaded months, laid out with their events, around the visible one. */
+    /** The last months laid out with their events, kept while other ones load, even across a resubscription. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val months: StateFlow<Map<YearMonth, MonthUi>> = combine(visibleMonthManager.loadedMonths, timeZoneManager.timeZone, ::Pair)
-        .flatMapLatest { (months, timeZone) -> observeMonths(months, timeZone) }
+    private val packedMonths: StateFlow<MonthsUiState.Success?> = combine(
+        visibleMonthManager.loadedMonths,
+        timeZoneManager.timeZone,
+        settingsDataValues.firstDayOfWeek.flow,
+        ::Triple,
+    )
+        .flatMapLatest { (months, timeZone, firstDayOfWeek) -> observeMonths(months, timeZone, firstDayOfWeek) }
         .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyMap())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
+
+    /** The months around the visible one, as empty grids until laid out with their events. */
+    val monthsUiState: StateFlow<MonthsUiState> = combine(
+        settingsDataValues.firstDayOfWeek.flow,
+        packedMonths,
+    ) { firstDayOfWeek, packedMonths ->
+        // If we changed firstDayOfWeek, do not reuse packed events that were associated with the previous firstDayOfWeek
+        packedMonths?.takeIf { it.firstDayOfWeek == firstDayOfWeek } ?: MonthsUiState.Success(firstDayOfWeek, emptyMap())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), initialValue = MonthsUiState.Loading)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun observeMonths(months: YearMonthRange, timeZone: TimeZone): Flow<Map<YearMonth, MonthUi>> {
+    private fun observeMonths(
+        months: YearMonthRange,
+        timeZone: TimeZone,
+        firstDayOfWeek: DayOfWeek,
+    ): Flow<MonthsUiState.Success> {
         val daySlices = calendarManager.observeDaySlices(
             start = months.start.firstDay.atStartOfDayIn(timeZone),
             end = months.endInclusive.plus(1, DateTimeUnit.MONTH).firstDay.atStartOfDayIn(timeZone),
             timeZone = timeZone,
         )
-        return combine(daySlices, settingsDataValues.firstDayOfWeek.flow, ::Pair).mapLatest { (slicesByDate, firstDayOfWeek) ->
-            buildMonths(months, firstDayOfWeek, slicesByDate.toEventsByDate(timeZone))
+        return daySlices.mapLatest { slicesByDate ->
+            MonthsUiState.Success(firstDayOfWeek, buildMonths(months, firstDayOfWeek, slicesByDate.toEventsByDate(timeZone)))
         }
     }
 }

@@ -37,8 +37,8 @@ import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.utils.FollowSelectedPage
 import com.infomaniak.calendar.components.month.component.MonthPage
 import com.infomaniak.calendar.components.month.model.MonthUi
-import com.infomaniak.calendar.components.month.preview.previewFiveWeeksMonth
 import com.infomaniak.calendar.components.month.preview.mockPreviewMonth
+import com.infomaniak.calendar.components.month.preview.previewFiveWeeksMonth
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -49,8 +49,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 
 /**
- * Pages through the months of [monthRange], following the month of [selectedDate], which is marked. A month [monthOf]
- * doesn't have yet stays blank until it does.
+ * Pages through the months of [monthRange], laid out by [monthOf], following the month of [selectedDate], which is marked.
  *
  * @param onEventMoved Called when an event held up by a long press is dragged and dropped, with the day it now
  * starts on: the one under the finger, which the dragged chip's first day is held over.
@@ -59,7 +58,7 @@ import kotlinx.datetime.yearMonth
 fun MonthPager(
     monthRange: ClosedRange<YearMonth>,
     selectedDate: () -> LocalDate,
-    monthOf: (YearMonth) -> MonthUi?,
+    monthOf: (YearMonth) -> MonthUi,
     onVisibleMonthChanged: (YearMonth) -> Unit,
     onDayClick: (LocalDate) -> Unit,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
@@ -86,16 +85,14 @@ fun MonthPager(
     // The highlighted event is drawn over the pager, so neither the neighbouring days nor the page edge hide it.
     Box(modifier = modifier.releaseHighlightOnSecondPointer(highlightState), propagateMinConstraints = true) {
         HorizontalPager(state = pagerState, userScrollEnabled = !highlightState.isHeld) { page ->
-            monthOf(monthRange.monthAt(page))?.let { month ->
-                MonthPage(
-                    month = month,
-                    selectedDate = selectedDate,
-                    onDayClick = onDayClick,
-                    onEventClick = onEventClick,
-                    contentPadding = contentPadding,
-                    highlightState = highlightState,
-                )
-            }
+            MonthPage(
+                month = monthOf(monthRange.monthAt(page)),
+                selectedDate = selectedDate,
+                onDayClick = onDayClick,
+                onEventClick = onEventClick,
+                contentPadding = contentPadding,
+                highlightState = highlightState,
+            )
         }
 
         HighlightedEventOverlay(highlightState, modifier = Modifier.matchParentSize(), contentPadding = contentPadding)
@@ -120,21 +117,15 @@ private fun PreviewRtl() {
     }
 }
 
-@Preview(name = "Not loaded")
 @Composable
-private fun PreviewNotLoaded() {
-    PreviewMonthPager(monthOf = { null })
-}
-
-@Composable
-private fun PreviewMonthPager(monthOf: (YearMonth) -> MonthUi? = ::mockPreviewMonth) {
+private fun PreviewMonthPager() {
     MaterialTheme {
         Surface {
             MonthPager(
                 monthRange = previewFiveWeeksMonth.minus(1, DateTimeUnit.MONTH)..
                         previewFiveWeeksMonth.plus(1, DateTimeUnit.MONTH),
                 selectedDate = { previewFiveWeeksMonth.onDay(20) },
-                monthOf = monthOf,
+                monthOf = ::mockPreviewMonth,
                 onVisibleMonthChanged = {},
                 onDayClick = {},
                 onEventClick = {},
