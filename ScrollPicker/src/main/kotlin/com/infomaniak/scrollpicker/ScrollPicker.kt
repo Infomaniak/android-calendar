@@ -41,13 +41,13 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScrollField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,11 +72,11 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -119,7 +119,7 @@ import kotlin.math.roundToInt
  * @param state hoisted selection and scroll state, see [rememberScrollPickerState].
  * @param contentDescription text used by accessibility services to describe what this picker selects, e.g. "Hours".
  * @param loop whether the wheel wraps around infinitely instead of stopping at the first and last item.
- * @param itemLabel the text displayed for an item.
+ * @param itemLabel the text displayed for an item. It may read Compose state.
  * @param itemAccessibilityDescription the text accessibility services announce for an item, e.g. "9 hours" for "09".
  * It should match the text rendered by [itemLabel].
  * @param onInput parses the text typed after clicking the selected item, returning `null` to reject it.
@@ -148,8 +148,12 @@ fun <T> ScrollPicker(
     inactiveTextStyle: TextStyle = ScrollPickerDefaults.inactiveTextStyle,
     colors: ScrollPickerColors = ScrollPickerDefaults.colors(),
 ) {
-    val labels = remember(items, itemLabel) { items.map(itemLabel) }
-    val descriptions = remember(items, itemAccessibilityDescription) { items.map(itemAccessibilityDescription) }
+    val currentItems by rememberUpdatedState(items)
+    val currentItemLabel by rememberUpdatedState(itemLabel)
+    val currentItemDescription by rememberUpdatedState(itemAccessibilityDescription)
+    val labels by remember { derivedStateOf { currentItems.map(currentItemLabel) } }
+    val descriptions by remember { derivedStateOf { currentItems.map(currentItemDescription) } }
+
     val itemCount = labels.size
     val listState = state.lazyListState
     val listItemCount = remember(state, itemCount, loop) { state.setItems(itemCount, loop) }
