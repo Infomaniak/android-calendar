@@ -72,3 +72,23 @@ The work was first committed on a stale base (local `main` from Sep 18, 1187 com
 
 The wire model gained `WearEvent.hasAttendees` / `WearEvent.myStatus` (both defaulted, JSON-backward-compatible) so the
 watch keeps the phone's status semantics (declined strikethrough, pending variant colors) despite carrying no attendee list.
+
+## On-device verification + fixes (2026-12-03)
+
+Installed on real hardware (Pixel 10 Pro over USB, Pixel Watch 5 over Wi-Fi wireless debugging). The first runs exposed
+four bugs, all fixed and verified:
+
+| Symptom | Root cause | Fix |
+|---|---|---|
+| Watch app crashed at startup (`SentryInitProvider`) | Sentry auto-init inherited from Core with no DSN on the watch | `io.sentry.auto-init=false` meta-data in `wear/src/main/AndroidManifest.xml` |
+| Crash: `Cannot create an instance of PlanningWearViewModel` | `viewModel()` inside a `SwipeDismissableNavHost` destination resolves through the `NavBackStackEntry`'s default factory, skipping the Metro factory on the Activity | ViewModel created in `WearApp` (activity scope) and passed down as a parameter |
+| Watch stuck on "En attente de votre téléphone…" | Data Layer only carries items/messages between the **same application id** on both devices; the watch used `com.infomaniak.calendar.wear` | `:wear` `applicationId` set to `com.infomaniak.calendar` (namespace stays `com.infomaniak.calendar.wear`) |
+| `JsonDecodingException` on the received item | phone pushed a `DataMap` (GMS protobuf), watch read `dataItem.data` raw | phone pushes raw JSON bytes via `PutDataRequest.setData`; watch scans `getDataItems()` by path (`getDataItem` needs an exact `wear://<nodeId>` URI) |
+
+Verified end to end: planning pushed (`9 weeks`), received and decoded on the watch, list rendered and auto-scrolled to
+today; tapping an event round-trips `GET_EVENT_DETAIL` and renders the full detail (organizer, location, attendees).
+Gradle daemon stale-VFS note: repeated "successful" builds silently produced stale APKs — `./gradlew --stop` plus
+verifying the dex contents (`unzip -p … | strings`) is the reliable check.
+
+- [x] Full builds + tests green after fixes (standard, fdroid, wear, WearProtocol)
+- [x] Planning sync + event detail verified on physical phone + watch

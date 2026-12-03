@@ -18,14 +18,13 @@
 package com.infomaniak.calendar.wear.sync
 
 import android.content.Context
-import android.net.Uri
+import android.util.Log
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.MessageEvent
-import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
 import com.infomaniak.calendar.components.wear.WearEvent
 import com.infomaniak.calendar.components.wear.WearEventDetail
@@ -107,13 +106,14 @@ class WearDataRepository(private val context: Context) {
             withContext(Dispatchers.IO) {
                 runCatching {
                     val nodes = Tasks.await(Wearable.getNodeClient(context).connectedNodes)
+                    Log.d(TAG, "requestSync: ${nodes.size} connected node(s)")
                     nodes.firstOrNull()?.let { node ->
                         Tasks.await(
                             Wearable.getMessageClient(context)
                                 .sendMessage(node.id, WearSyncProtocol.MESSAGE_REQUEST_SYNC, byteArrayOf()),
                         )
                     }
-                }
+                }.onFailure { Log.e(TAG, "requestSync failed", it) }
             }
         }
     }
@@ -155,28 +155,46 @@ class WearDataRepository(private val context: Context) {
     }
 
     private fun handleDataEvents(dataEvents: DataEventBuffer) {
+        Log.d(TAG, "onDataChanged: ${dataEvents.count} event(s)")
         dataEvents
             .filter { it.type == DataEvent.TYPE_CHANGED && it.dataItem.uri.path == WearSyncProtocol.DATA_ITEM_PATH }
             .forEach { dataEvent ->
-                dataEvent.dataItem.data
-                    ?.let(::decodePlanning)
-                    ?.let { planning -> _planning.value = planning }
+                val raw = dataEvent.dataItem.data
+                Log.d(TAG, "planning event: ${raw?.size ?: 0} bytes, head=${raw?.decodeToString(0, minOf(40, raw?.size ?: 0))}")
+                raw?.let(::decodePlanning)?.let { planning ->
+                    Log.d(TAG, "planning received: ${planning.weeks.size} weeks")
+                    _planning.value = planning
+                }
             }
     }
 
     private suspend fun readExistingPlanning() {
         runCatching {
-            val uri = Uri.Builder()
-                .scheme(PutDataRequest.WEAR_URI_SCHEME)
-                .path(WearSyncProtocol.DATA_ITEM_PATH)
-                .build()
-            Tasks.await(Wearable.getDataClient(context).getDataItem(uri))?.data?.let { data ->
-                decodePlanning(data)?.let { planning -> _planning.value = planning }
+            // `getDataItem` requires an exact `wear://<nodeId><path>` URI and the pushing node is
+            // unknown here; scan the (tiny) DataItem set for our planning path instead.
+            val buffer = Tasks.await(Wearable.getDataClient(context).getDataItems())
+            try {
+                for (index in 0 until buffer.count) {
+                    val item = buffer.get(index)
+                    if (item.uri.path != WearSyncProtocol.DATA_ITEM_PATH) continue
+                    item.data?.let { raw ->
+                        decodePlanning(raw)?.let { planning ->
+                            Log.d(TAG, "persisted planning decoded: ${planning.weeks.size} weeks")
+                            _planning.value = planning
+                        }
+                    }
+                }
+            } finally {
+                buffer.release()
             }
-        }
+        }.onFailure { Log.e(TAG, "reading persisted planning failed", it) }
     }
 
     private fun decodePlanning(raw: ByteArray): WearPlanningData? = runCatching {
         WearProtocolJson.decodePlanning(raw.decodeToString())
-    }.getOrNull()
+    }.onFailure { Log.e(TAG, "planning decode failed", it) }.getOrNull()
+
+    private companion object {
+        const val TAG = "WearDataRepository"
+    }
 }

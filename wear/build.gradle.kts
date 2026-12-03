@@ -31,7 +31,9 @@ android {
     namespace = "com.infomaniak.calendar.wear"
 
     defaultConfig {
-        applicationId = "com.infomaniak.calendar.wear"
+        // Same id as the phone app: the Data Layer API only carries DataItems and messages between
+        // the SAME application on both devices — with a distinct id the watch sees nothing.
+        applicationId = "com.infomaniak.calendar"
         // Wear OS 4 is the minimum target: the watch app relies on the standalone
         // app model and the Wear Compose 1.7 stack which is optimized for API 30.
         minSdk = 30

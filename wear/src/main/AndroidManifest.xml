@@ -31,6 +31,11 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault">
 
+        <!-- Sentry arrives transitively through Core; the watch app has no DSN — keep the SDK dormant -->
+        <meta-data
+            android:name="io.sentry.auto-init"
+            android:value="false" />
+
         <uses-library
             android:name="com.google.android.wearable"
             android:required="false" />

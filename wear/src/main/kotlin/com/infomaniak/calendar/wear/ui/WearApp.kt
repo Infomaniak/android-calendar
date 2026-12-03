@@ -21,15 +21,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.infomaniak.calendar.wear.di.WearSyncGraph
 import com.infomaniak.calendar.wear.extensions.wearAppGraph
+import com.infomaniak.calendar.wear.planning.PlanningWearViewModel
 
 @Composable
 fun WearApp(modifier: Modifier = Modifier) {
     val repository = (LocalContext.current.wearAppGraph as WearSyncGraph).wearDataRepository
+
+    // Created at the activity scope, outside the nav host: a `NavBackStackEntry` builds its own
+    // default factory and would skip the Metro factory wired on `WearMainActivity`.
+    val planningViewModel: PlanningWearViewModel = viewModel()
 
     // The watch app only needs live data while it is on screen: the planning DataItem persists on
     // its own, so listeners are registered for the composition lifetime and released on dispose.
@@ -48,6 +54,7 @@ fun WearApp(modifier: Modifier = Modifier) {
         composable(WearNavDestination.Planning.route) {
             PlanningScreenWear(
                 repository = repository,
+                viewModel = planningViewModel,
                 onEventClick = { tapped ->
                     repository.requestDetail(tapped)
                     navController.navigate(WearNavDestination.EventDetail.route)

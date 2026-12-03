@@ -18,8 +18,9 @@
 package com.infomaniak.calendar.wear
 
 import android.content.Context
+import android.util.Log
 import com.google.android.gms.wearable.MessageEvent
-import com.google.android.gms.wearable.PutDataMapRequest
+import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.tasks.Tasks
 import com.infomaniak.calendar.components.wear.WearProtocolJson
@@ -100,7 +101,10 @@ class WearSyncManager(
             calendarManager.observeDaySlices(start = start, end = end, timeZone = timeZone)
                 .distinctUntilChanged()
                 .debounce(PLANNING_DEBOUNCE_MS)
-                .collect { pushPlanning() }
+                .collect { slices ->
+                    Log.d(TAG, "day slices emitted: ${slices.size}")
+                    pushPlanning()
+                }
         }
     }
 
@@ -118,12 +122,18 @@ class WearSyncManager(
             .toWearPlanningData(generatedAtEpochMs = now.toEpochMilliseconds(), timeZone = timeZone)
 
         withContext(Dispatchers.IO) {
-            val request = PutDataMapRequest.create(WearSyncProtocol.DATA_ITEM_PATH).apply {
-                dataMap.putString(PLANNING_JSON_KEY, WearProtocolJson.encodePlanning(planning))
-                dataMap.putLong(GENERATED_AT_KEY, planning.generatedAtEpochMs)
-            }.asPutDataRequest().setUrgent()
+            // Raw bytes, not a DataMap: the watch reads `dataItem.data` directly, and the JSON
+            // payload already carries `generatedAtEpochMs`.
+            val request = PutDataRequest.create(WearSyncProtocol.DATA_ITEM_PATH)
+                .setData(WearProtocolJson.encodePlanning(planning).encodeToByteArray())
+                .setUrgent()
 
-            Tasks.await(Wearable.getDataClient(context).putDataItem(request))
+            try {
+                Tasks.await(Wearable.getDataClient(context).putDataItem(request))
+                Log.d(TAG, "planning pushed: ${planning.weeks.size} weeks")
+            } catch (e: Exception) {
+                Log.e(TAG, "planning push failed", e)
+            }
         }
     }
 
@@ -161,8 +171,7 @@ class WearSyncManager(
     }
 
     private companion object {
-        const val PLANNING_JSON_KEY = "planningJson"
-        const val GENERATED_AT_KEY = "generatedAtEpochMs"
+        const val TAG = "WearSyncManager"
         const val PLANNING_DEBOUNCE_MS = 500L
         const val PLANNING_DAYS_BEFORE = 7L
         const val PLANNING_DAYS_AFTER = 49L

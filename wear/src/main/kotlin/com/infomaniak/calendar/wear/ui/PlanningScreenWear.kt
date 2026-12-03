@@ -33,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.CircularProgressIndicator
@@ -61,10 +60,10 @@ import kotlin.time.Clock
 @Composable
 fun PlanningScreenWear(
     repository: WearDataRepository,
+    viewModel: PlanningWearViewModel,
     onEventClick: (WearEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val viewModel: PlanningWearViewModel = viewModel()
     val planning by viewModel.planningData.collectAsState()
     val weekEvents by viewModel.weekEvents.collectAsState()
 

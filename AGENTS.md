@@ -290,7 +290,10 @@ WearPhoneListenerService ◀─ Message ─ WearDataRepository → EventDetailSc
 - **DataItem channel** (persistent): compact `WearPlanningData` JSON pushed by the phone on every debounced data change
   and on `REQUEST_SYNC`; Play Services delivers it to the watch even when the phone app is not running. The watch reads
   it both from change events and by explicitly fetching the persisted item (`DataClient.addListener` does NOT replay
-  existing items).
+  existing items). The payload is **raw JSON bytes** (`PutDataRequest.setData`, not a `DataMap`): the watch decodes
+  `dataItem.data` directly, and `getDataItem` requires an exact `wear://<nodeId>` URI — scan `getDataItems()` by path
+  instead. **The `:wear` app must keep the same `applicationId` as the phone** (`com.infomaniak.calendar`): the Data
+  Layer only carries items and messages between the *same application id* on both devices.
 - **Message channel** (on demand): `GET_EVENT_DETAIL` carrying the opaque `OccurrenceId` JSON → the phone answers with a
   full `WearEventDetail` message (or `EVENT_DETAIL_UNAVAILABLE`).
 - **Wire contract**: `:CalendarComponents:WearProtocol` is the single source of truth for both sides. `OccurrenceId` is a
