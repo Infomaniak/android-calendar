@@ -171,7 +171,13 @@ object FormInitializer {
         getBookableResources: suspend (String) -> List<BookableResource>?,
         calendarId: String,
     ): LocationUi? = takeUnless { room ->
-        room is LocationUi.Room && getBookableResources(calendarId)?.any { it.uuid.value == room.id } == true
+        if (room !is LocationUi.Room) return@takeUnless false // Keep plain locations
+
+        // Drop room if we can't ensure it's available
+        val availableBookableResources = getBookableResources(calendarId) ?: return@takeUnless true
+
+        // Drop room if we can't find the room in the list of available rooms
+        availableBookableResources.none { it.uuid.value == room.id }
     }
 
     private fun EventDetailTiming.timeZoneOr(default: TimeZone): TimeZone =
