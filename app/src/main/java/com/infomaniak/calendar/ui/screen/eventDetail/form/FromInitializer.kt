@@ -40,6 +40,8 @@ import kotlinx.datetime.atTime
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
 
 object FromInitializer {
@@ -58,7 +60,7 @@ object FromInitializer {
 
     /** @param defaultTimeZone The time zone of the event's start and end when they have none, e.g. all-day. */
     fun editForm(event: EventDetailUi, defaultTimeZone: TimeZone): EventFormState {
-        val bounds = adaptTimeBounds(event)
+        val bounds = adaptTimeBounds(event, defaultTimeZone)
 
         return event.toFormState(
             start = bounds.start,
@@ -94,12 +96,12 @@ object FromInitializer {
             }
         }
 
-        val bounds = adaptTimeBounds(event)
-        val dayShift = bounds.start.date.daysUntil(date)
+        val bounds = adaptTimeBounds(event, defaultTimeZone).shiftedTo(date)
+        val safeBounds = if (bounds.overlapDueToDst()) bounds.preserveDuration() else bounds
 
         return event.toFormState(
-            start = date.atTime(bounds.start.time),
-            end = bounds.endDate.plus(dayShift, DateTimeUnit.DAY).atTime(bounds.endTime),
+            start = safeBounds.start,
+            end = safeBounds.endDate.atTime(safeBounds.endTime),
             defaultTimeZone = defaultTimeZone,
             calendar = eventCalendar,
             calendars = creationCalendars.calendars,
@@ -156,14 +158,62 @@ object FromInitializer {
     private fun EventDetailTiming.timeZoneOr(default: TimeZone): TimeZone =
         (this as? EventDetailTiming.Precise)?.timeZone ?: default
 
-    private fun adaptTimeBounds(event: EventDetailUi): TimeBounds {
+    private fun adaptTimeBounds(event: EventDetailUi, defaultTimeZone: TimeZone): TimeBounds {
         val start = event.start.atTimeZone
         val end = event.end.atTimeZone
-        val endTime = end.time
         // KMP ends an all-day event on the day after it, the form shows its last day
         val endDate = if (event.isAllDay) end.date.minus(1, DateTimeUnit.DAY) else end.date
-        return TimeBounds(start, endDate, endTime)
+
+        val startTimeZone = event.start.timeZoneOr(defaultTimeZone)
+        val endTimeZone = event.end.timeZoneOr(defaultTimeZone)
+
+        return TimeBounds(
+            start = start,
+            endDate = endDate,
+            endTime = end.time,
+            startTimeZone = startTimeZone,
+            endTimeZone = endTimeZone,
+            duration = end.toInstant(endTimeZone) - start.toInstant(startTimeZone),
+            isAllDay = event.isAllDay,
+        )
+    }
+}
+
+internal data class TimeBounds(
+    val start: LocalDateTime,
+    val endDate: LocalDate,
+    val endTime: LocalTime,
+    private val startTimeZone: TimeZone,
+    private val endTimeZone: TimeZone,
+    private val duration: Duration,
+    private val isAllDay: Boolean,
+) {
+    /**
+     * Preserves the wall clock times of both bounds but shifts bounds day range so the range starts on [date]
+     */
+    fun shiftedTo(date: LocalDate): TimeBounds {
+        val dayShift = start.date.daysUntil(date)
+
+        return copy(
+            start = date.atTime(start.time),
+            endDate = endDate.plus(dayShift, DateTimeUnit.DAY),
+        )
     }
 
-    private data class TimeBounds(val start: LocalDateTime, val endDate: LocalDate, val endTime: LocalTime)
+    fun overlapDueToDst(): Boolean {
+        if (isAllDay || duration <= Duration.ZERO) return false
+        return endInstant <= startInstant
+    }
+
+    /**
+     * Preserves the wall clock times of the start bound and preserve the duration of the initial range without preserving wall
+     * clock times. This is a fallback strategy when preserving wall clock times lead to negative duration event bounds.
+     */
+    fun preserveDuration(): TimeBounds {
+        val end = (startInstant + duration).toLocalDateTime(endTimeZone)
+        return copy(endDate = end.date, endTime = end.time)
+    }
+
+    private val startInstant get() = start.toInstant(startTimeZone)
+    private val endInstant get() = endDate.atTime(endTime).toInstant(endTimeZone)
 }
