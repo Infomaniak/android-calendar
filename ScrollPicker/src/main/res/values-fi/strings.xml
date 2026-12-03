@@ -24,6 +24,10 @@
         <item quantity="one">%d minuutti</item>
         <item quantity="other">%d minuuttia</item>
     </plurals>
+    <plurals name="unitDays">
+        <item quantity="one">päivä</item>
+        <item quantity="other">päivää</item>
+    </plurals>
     <plurals name="unitHours">
         <item quantity="one">tunti</item>
         <item quantity="other">tuntia</item>
@@ -31,5 +35,17 @@
     <plurals name="unitMinutes">
         <item quantity="one">minuutti</item>
         <item quantity="other">minuuttia</item>
+    </plurals>
+    <plurals name="unitMonths">
+        <item quantity="one">kuukausi</item>
+        <item quantity="other">kuukautta</item>
+    </plurals>
+    <plurals name="unitWeeks">
+        <item quantity="one">viikko</item>
+        <item quantity="other">viikkoa</item>
+    </plurals>
+    <plurals name="unitYears">
+        <item quantity="one">vuosi</item>
+        <item quantity="other">vuotta</item>
     </plurals>
 </resources>

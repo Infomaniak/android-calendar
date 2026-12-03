@@ -24,6 +24,10 @@
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>
     </plurals>
+    <plurals name="unitDays">
+        <item quantity="one">jour</item>
+        <item quantity="other">jours</item>
+    </plurals>
     <plurals name="unitHours">
         <item quantity="one">heure</item>
         <item quantity="other">heures</item>
@@ -31,5 +35,17 @@
     <plurals name="unitMinutes">
         <item quantity="one">minute</item>
         <item quantity="other">minutes</item>
+    </plurals>
+    <plurals name="unitMonths">
+        <item quantity="one">mois</item>
+        <item quantity="other">mois</item>
+    </plurals>
+    <plurals name="unitWeeks">
+        <item quantity="one">semaine</item>
+        <item quantity="other">semaines</item>
+    </plurals>
+    <plurals name="unitYears">
+        <item quantity="one">an</item>
+        <item quantity="other">ans</item>
     </plurals>
 </resources>

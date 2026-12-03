@@ -28,6 +28,12 @@
         <item quantity="many">%d minut</item>
         <item quantity="other">%d minuta</item>
     </plurals>
+    <plurals name="unitDays">
+        <item quantity="one">dzień</item>
+        <item quantity="few">dni</item>
+        <item quantity="many">dni</item>
+        <item quantity="other">dnia</item>
+    </plurals>
     <plurals name="unitHours">
         <item quantity="one">godzina</item>
         <item quantity="few">godziny</item>
@@ -39,5 +45,23 @@
         <item quantity="few">minuty</item>
         <item quantity="many">minut</item>
         <item quantity="other">minuty</item>
+    </plurals>
+    <plurals name="unitMonths">
+        <item quantity="one">miesiąc</item>
+        <item quantity="few">miesiące</item>
+        <item quantity="many">miesięcy</item>
+        <item quantity="other">miesiąca</item>
+    </plurals>
+    <plurals name="unitWeeks">
+        <item quantity="one">tydzień</item>
+        <item quantity="few">tygodnie</item>
+        <item quantity="many">tygodni</item>
+        <item quantity="other">tygodnia</item>
+    </plurals>
+    <plurals name="unitYears">
+        <item quantity="one">rok</item>
+        <item quantity="few">lata</item>
+        <item quantity="many">lat</item>
+        <item quantity="other">roku</item>
     </plurals>
 </resources>
