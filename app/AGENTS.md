@@ -290,7 +290,8 @@ app/
   once no timed one is left; ongoing events, and upcoming ones starting together, favor the account's primary calendar
   (`Calendar.isDefaultCalendar`), then an event including the account user (`EventSummary.myStatus != null`, matched
   by CalendarCore against the account's emails), then the one started first, then the end-time and occurrence order,
-  the widget refreshing when such a favored event starts during the shown one; cancelled ones skipped;
+  the widget refreshing when such a favored event starts during the shown one. Only confirmed events are shown: neither
+  cancelled nor tentative, and accepted, still awaiting an answer or not an invitation;
   "Tomorrow" or its short date with day name and month, Foundation's `formatShortDateWithDayName`, above it when not today), or "No event" (also when
   logged out). Taps open the day view on today, the event creation on today or the event detail. The event card fills
   the rest of the widget, its texts at the top and its quick actions (`NextEventUi.actions`: joining its kMeet room,
