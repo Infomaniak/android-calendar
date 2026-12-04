@@ -1,0 +1,32 @@
+<!--
+  ~ Infomaniak Calendar - Android
+  ~ Copyright (C) 2026 Infomaniak Network SA
+  ~
+  ~ This program is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU General Public License as published by
+  ~ the Free Software Foundation, either version 3 of the License, or
+  ~ (at your option) any later version.
+  ~
+  ~ This program is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU General Public License
+  ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M8.991,2.5l10.197,3.204c0.528,0.166 0.887,0.656 0.887,1.209v9.502M16.503,7.87L5.25,4.446a1.02,1.02 0,0 0,-1.326 0.965v9.53c0,0.438 0.287,0.826 0.707,0.962l4.247,1.354a0.52,0.52 0,0 1,0.259 0.184l2.81,3.849a0.51,0.51 0,0 0,0.926 -0.297v-2.581l3.027,0.913q0.148,0.043 0.3,0.043c0.563,0 1.024,-0.452 1.024,-1.01V8.835c0,-0.443 -0.294,-0.835 -0.722,-0.968z"
+        android:strokeWidth="1.75"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M14.107,14.966c0.05,-0.021 0.079,-0.073 0.079,-0.14l0.059,-3.803a0.27,0.27 0,0 0,-0.08 -0.186c-0.05,-0.049 -0.11,-0.07 -0.162,-0.054l-2.06,0.888v-1.376c0,-0.21 -0.175,-0.431 -0.394,-0.493L7.46,8.649c-0.218,-0.062 -0.394,0.057 -0.394,0.269v4.195c0,0.21 0.176,0.431 0.395,0.493l4.09,1.153c0.218,0.061 0.394,-0.057 0.394,-0.269v-1.485l2,1.922c0.052,0.044 0.113,0.06 0.163,0.039" />
+</vector>
