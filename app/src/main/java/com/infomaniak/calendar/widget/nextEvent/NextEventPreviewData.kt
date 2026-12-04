@@ -36,6 +36,8 @@ internal object NextEventPreviewData {
         location: String? = "Room Léman",
         isAllDay: Boolean = false,
         date: LocalDate = today,
+        meetUrl: String? = null,
+        mapsQuery: String? = null,
     ) = NextEventUi(
         duration = if (isAllDay) 24.hours else 1.hours,
         occurrenceId = OccurrenceId.Master(EventId("event://preview")),
@@ -54,7 +56,18 @@ internal object NextEventPreviewData {
             onContainerLightColor = 0xFF003B66.toInt(),
             onContainerDarkColor = 0xFF003B66.toInt(),
         ),
+        meetUrl = meetUrl,
+        mapsQuery = mapsQuery,
     )
+
+    const val MEET_URL = "https://kmeet.infomaniak.com/preview"
+
+    /** An event with all its quick actions: joining its meeting, then finding its place. */
+    fun eventWithActions(
+        title: String = "Product meeting",
+        location: String = "Room Léman",
+        date: LocalDate = today,
+    ) = event(title = title, location = location, date = date, meetUrl = MEET_URL, mapsQuery = location)
 
     fun state(event: NextEventUi?) = NextEventWidgetState(today = today, event = event, nextRefresh = Instant.DISTANT_FUTURE)
 }

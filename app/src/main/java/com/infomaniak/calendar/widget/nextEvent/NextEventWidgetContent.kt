@@ -61,7 +61,8 @@ import com.infomaniak.calendar.components.resources.R as RComponents
 
 /**
  * The next event widget: today's date with a button creating an event, over the next event to come, or an empty state.
- * Without a [state] yet, only the empty state is shown.
+ * Without a [state] yet, only the empty state is shown. [onActionClick] is null for an action no app can open, which
+ * the event's card then leaves out.
  */
 @Composable
 fun NextEventWidgetContent(
@@ -69,6 +70,7 @@ fun NextEventWidgetContent(
     onDayClick: Action,
     onCreateEventClick: Action,
     onEventClick: (NextEventUi) -> Action,
+    onActionClick: (NextEventAction) -> Action?,
     modifier: GlanceModifier = GlanceModifier,
 ) {
     val context = LocalContext.current
@@ -101,17 +103,24 @@ fun NextEventWidgetContent(
             EmptyState(modifier = GlanceModifier.defaultWeight().fillMaxWidth().clickable(onDayClick))
         } else {
             val day = state.eventDate?.formatWidgetEventDay(context, locale, state.today)
-            val isTimingWrapping = event.isWidgetTimingWrapping(isNarrow, DateFormat.is24HourFormat(context))
+            val actions = event.actions.mapNotNull { action -> onActionClick(action)?.let { action to it } }.toMap()
             NextEventCard(
                 event = event,
                 day = day,
                 timing = event.formatWidgetTiming(context, locale, isNarrow),
                 onClick = onEventClick(event),
+                actions = actions,
                 isCompact = isCompact,
                 timingMaxLines = 2,
-                // The compact layout only has room for 3 lines below the title.
-                showLocation = !isCompact || day == null || !isTimingWrapping,
-                modifier = GlanceModifier.fillMaxWidth(),
+                layout = NextEventCardLayout.of(
+                    isCompact = isCompact,
+                    hasDay = day != null,
+                    isTimingWrapping = event.isWidgetTimingWrapping(isNarrow, DateFormat.is24HourFormat(context)),
+                    hasLocation = event.location != null,
+                    hasActions = actions.isNotEmpty(),
+                ),
+                // The card fills the rest of the widget, so its texts and actions get all the room left.
+                modifier = GlanceModifier.defaultWeight().fillMaxWidth(),
             )
         }
     }
@@ -179,6 +188,7 @@ private fun PreviewContent(state: NextEventWidgetState?) {
             onDayClick = actionStartActivity<MainActivity>(),
             onCreateEventClick = actionStartActivity<MainActivity>(),
             onEventClick = { actionStartActivity<MainActivity>() },
+            onActionClick = { actionStartActivity<MainActivity>() },
         )
     }
 }
@@ -245,6 +255,55 @@ private fun CompactSeveralDaysPreview() {
 @Preview(widthDp = 110, heightDp = 110)
 @Composable
 private fun CompactTodayPreview() = PreviewContent(NextEventPreviewData.state(NextEventPreviewData.event()))
+
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 180, heightDp = 180)
+@Composable
+private fun PlaceActionPreview() {
+    val event = NextEventPreviewData.event(title = "Visite au D5", location = "Data center", mapsQuery = "Data center")
+    PreviewContent(NextEventPreviewData.state(event))
+}
+
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 180, heightDp = 180)
+@Composable
+private fun BothActionsPreview() {
+    val tomorrow = NextEventPreviewData.today.plus(1, DateTimeUnit.DAY)
+    PreviewContent(NextEventPreviewData.state(NextEventPreviewData.eventWithActions(date = tomorrow)))
+}
+
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 180, heightDp = 180)
+@Composable
+private fun BothActionsLongTextsPreview() {
+    val event = NextEventPreviewData.eventWithActions(
+        title = "Quarterly planning with the whole product team",
+        location = "Infomaniak, Rue Eugène-Marziano 25, 1227 Les Acacias",
+    )
+    PreviewContent(NextEventPreviewData.state(event))
+}
+
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 110, heightDp = 110)
+@Composable
+private fun CompactBothActionsPreview() = PreviewContent(NextEventPreviewData.state(NextEventPreviewData.eventWithActions()))
+
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 110, heightDp = 110)
+@Composable
+private fun CompactLaterMeetActionPreview() {
+    val later = NextEventPreviewData.today.plus(2, DateTimeUnit.DAY)
+    val event = NextEventPreviewData.event(date = later, location = null, meetUrl = NextEventPreviewData.MEET_URL)
+    PreviewContent(NextEventPreviewData.state(event))
+}
+
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 110, heightDp = 170)
+@Composable
+private fun NarrowTomorrowBothActionsPreview() {
+    val tomorrow = NextEventPreviewData.today.plus(1, DateTimeUnit.DAY)
+    PreviewContent(NextEventPreviewData.state(NextEventPreviewData.eventWithActions(date = tomorrow)))
+}
 
 @OptIn(ExperimentalGlancePreviewApi::class)
 @Preview(widthDp = 180, heightDp = 180)

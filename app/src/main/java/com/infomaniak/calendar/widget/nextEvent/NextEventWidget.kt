@@ -77,6 +77,11 @@ class NextEventWidget : GlanceAppWidget() {
                         onDayClick = open(PendingDestination.Today),
                         onCreateEventClick = open(PendingDestination.EventCreation),
                         onEventClick = { event -> open(PendingDestination.EventDetail(event.occurrenceId)) },
+                        // Opened straight from the widget, and only offered when an app can, as the launcher fails silently.
+                        onActionClick = { action ->
+                            val intent = action.intent()
+                            if (intent.resolveActivity(context.packageManager) == null) null else actionStartActivity(intent)
+                        },
                     )
                 }
             }
