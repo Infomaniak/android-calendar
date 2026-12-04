@@ -30,9 +30,19 @@ import kotlin.math.ceil
 // pixel its height is rounded to is left out: a fraction of a dp, it only eats into the card's padding.
 private const val LineHeight = 1.172f
 private const val FontPadding = 0.155f
-// Wider than Roboto's average characters, so a text rather gets a line too many than too few.
-private const val CharWidth = 0.55f
-private const val BoldCharWidth = 0.6f
+// Character widths in em, rounded up from Roboto's (0.562 em digits, about 0.5 em lowercase letters, 0.65 em capitals,
+// 1 em ideographs), so a text rather gets a line too many than too few. Bold is about 8 % wider.
+private const val SpaceWidth = 0.25f
+private const val NarrowPunctuationWidth = 0.3f
+private const val DigitWidth = 0.57f
+private const val LowercaseWidth = 0.55f
+private const val UppercaseWidth = 0.7f
+private const val OtherWidth = 0.6f
+private const val WideWidth = 1f
+private const val BoldFactor = 1.1f
+private const val NarrowPunctuation = ".,:;'|!-"
+// From CJK radicals on, Basic Multilingual Plane characters are full-width ideographs, kana or hangul.
+private const val FirstWideChar = '\u2E80'
 
 /** This font size in dp, scaled like the widget's texts by the user's font size. */
 @Composable
@@ -47,9 +57,25 @@ internal fun textHeight(fontSize: Dp, lines: Int): Dp = when {
     else -> fontSize * (LineHeight * lines + FontPadding)
 }
 
-/** The lines [text] takes at [fontSize] in a [width] wide text, estimated from its length. */
+/**
+ * The lines [text] takes at [fontSize] in a [width] wide text: each of its lines, between its explicit line breaks, wraps
+ * as its characters' estimated widths need.
+ */
 internal fun estimatedLines(text: String, fontSize: Dp, width: Dp, isBold: Boolean = false): Int {
     if (width <= 0.dp) return 1
-    val textWidth = fontSize * (if (isBold) BoldCharWidth else CharWidth) * text.length
-    return ceil(textWidth / width).toInt().coerceAtLeast(1)
+    val factor = if (isBold) BoldFactor else 1f
+    return text.lines().sumOf { line ->
+        val lineWidth = fontSize * factor * line.fold(0f) { sum, char -> sum + char.estimatedWidth() }
+        ceil(lineWidth / width).toInt().coerceAtLeast(1)
+    }
+}
+
+private fun Char.estimatedWidth(): Float = when {
+    isWhitespace() -> SpaceWidth
+    this in NarrowPunctuation -> NarrowPunctuationWidth
+    isDigit() -> DigitWidth
+    this >= FirstWideChar && !isSurrogate() -> WideWidth
+    isUpperCase() -> UppercaseWidth
+    isLetter() -> LowercaseWidth
+    else -> OtherWidth
 }
