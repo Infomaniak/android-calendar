@@ -45,10 +45,11 @@ fun rememberWidestTextWidth(
         with(density) {
             texts.maxOfOrNull { text ->
                 val width = textMeasurer.measure(text, textStyle, skipCache = true).size.width
-                if (secondaryTextStyle == textStyle) width else maxOf(
-                    width,
-                    textMeasurer.measure(text, secondaryTextStyle, skipCache = true).size.width,
-                )
+                if (secondaryTextStyle == textStyle) {
+                    width
+                } else {
+                    maxOf(width, textMeasurer.measure(text, secondaryTextStyle, skipCache = true).size.width)
+                }
             }?.toDp() ?: 0.dp
         }
     }
