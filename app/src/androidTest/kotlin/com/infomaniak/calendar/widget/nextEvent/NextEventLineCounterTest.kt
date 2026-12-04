@@ -19,6 +19,7 @@ package com.infomaniak.calendar.widget.nextEvent
 
 import android.content.res.Configuration
 import android.os.Build
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -59,16 +60,24 @@ class NextEventLineCounterTest {
     @Test
     fun theBoldTextSettingMakesEveryTextBold() {
         assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-        val configuration = Configuration(context.resources.configuration).apply { fontWeightAdjustment = 300 }
-        val boldTextCounter = measuringLineCounter(context.createConfigurationContext(configuration))
+        fun counterWith(fontWeightAdjustment: Int) = measuringLineCounter(
+            context.createConfigurationContext(
+                Configuration(context.resources.configuration).apply { this.fontWeightAdjustment = fontWeightAdjustment },
+            ),
+        )
+        // Explicitly without the setting, in case the device has it on.
+        val regularCounter = counterWith(fontWeightAdjustment = 0)
+        val boldTextCounter = counterWith(fontWeightAdjustment = 300)
         val text = "May 19 - May 20, 10:30"
         val widths = (60..140).map { it.dp }
 
-        assertTrue(widths.any { counter.lines(text, 12.dp, it, isBold = false) != counter.lines(text, 12.dp, it, isBold = true) })
+        fun regularLines(width: Dp, isBold: Boolean) = regularCounter.lines(text, 12.dp, width, isBold)
+
+        assertTrue(widths.any { regularLines(it, isBold = false) != regularLines(it, isBold = true) })
         widths.forEach { width ->
             assertEquals(
                 "$width",
-                counter.lines(text, 12.dp, width, isBold = true),
+                regularLines(width, isBold = true),
                 boldTextCounter.lines(text, 12.dp, width, isBold = false),
             )
         }
