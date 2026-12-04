@@ -26,12 +26,11 @@ import android.util.Log
 import androidx.core.content.getSystemService
 import com.infomaniak.calendar.data.CalendarDataValues
 import com.infomaniak.calendar.manager.TimeZoneManager
-import com.infomaniak.calendar.utils.toLocationUi
+import com.infomaniak.calendar.utils.mapsQuery
 import com.infomaniak.core.common.cancellable
 import com.infomaniak.core.sentry.SentryLog
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventBounds
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventSummary
-import com.infomaniak.multiplatform_calendar.core.domain.model.event.Location
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.UpcomingAlarm
 import com.infomaniak.multiplatform_calendar.core.managers.CalendarManager
@@ -345,11 +344,5 @@ class AlarmScheduler @Inject constructor(
             hasMeetRoom = event.hasMeetRoom,
             isExact = isExact,
         )
-
-        /** Searched as the event detail does, only for a place: a bookable room isn't found by its name. */
-        private fun EventSummary.mapsQuery(): String? {
-            val place = location?.takeIf { hasPlace && it.isNotBlank() } ?: return null
-            return Location.Place(place).toLocationUi()?.mapsQuery
-        }
     }
 }
