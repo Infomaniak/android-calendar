@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.event.EventItem
 import com.infomaniak.calendar.components.event.EventQuickActionsMenuPopup
+import com.infomaniak.calendar.components.event.VerticalSide
 import com.infomaniak.calendar.components.foundation.models.EventStatus
 import com.infomaniak.calendar.components.foundation.models.ParticipationStatus
 import com.infomaniak.calendar.components.foundation.models.SimpleEventSummaryUi
@@ -69,8 +70,8 @@ private const val MENU_ANCHOR_ID = "menuAnchor"
  * dragged, it is drawn by the highlight's own dragged card, where its [DraggedCardPlacement] puts it, until it is
  * back where it sat. On its way back, it slips under the [contentPadding] as its place in the grid does.
  *
- * The quick actions menu of the held event opens above the card, following it wherever it is drawn, then stays
- * above the card's place once the card is back in it.
+ * The quick actions menu of the held event opens on the side of the finger the card unfolds on, above or below the
+ * card, following it wherever it is drawn, then stays on that side of the card's place once the card is back in it.
  */
 @Composable
 fun HighlightedEventOverlay(
@@ -128,6 +129,7 @@ fun HighlightedEventOverlay(
                         onDismissRequest = state::closeQuickActions,
                         canEdit = event.canEdit,
                         onQuickActionClick = state::pickQuickAction,
+                        side = { state.quickActionsSide },
                     )
                 }
             }
@@ -139,7 +141,11 @@ fun HighlightedEventOverlay(
             val height = measurable.minIntrinsicHeight((area.width - 2 * margin).roundToInt().coerceAtLeast(0)).toFloat()
                 .coerceAtMost(area.height - 2 * margin)
                 .coerceAtLeast(0f)
-            val unfolded = unfoldedBounds(highlight.fingerY, area, height, margin, clearance)
+            val side = unfoldSide(highlight.fingerY, area, height, margin, clearance)
+            // Puts the menu on the side the card unfolds on. Otherwise, the menu opens over the bars above the area
+            // whenever the card unfolds below the finger for lack of room above it.
+            state.quickActionsSide = side
+            val unfolded = unfoldedBounds(highlight.fingerY, side, area, height, margin, clearance)
             val returningFrom = state.returningFrom
             val bounds = if (returningFrom != null) {
                 lerp(returningFrom, highlight.startBounds, state.returnProgress)
@@ -182,10 +188,17 @@ private fun Density.visibleArea(areaBounds: Rect, contentPadding: PaddingValues,
     bottom = min(areaBounds.bottom, height - contentPadding.calculateBottomPadding().toPx()),
 )
 
-/** Across the [area], [clearance] above [fingerY] (below it if it doesn't fit), kept [margin] inside the area on every side. */
-private fun unfoldedBounds(fingerY: Float, area: Rect, height: Float, margin: Float, clearance: Float): Rect {
-    val above = fingerY - clearance - height
-    val top = (if (above >= area.top + margin) above else fingerY + clearance)
+/** Above [fingerY] when a card this [height] fits there, [clearance] off the finger and [margin] inside the [area], below otherwise. */
+private fun unfoldSide(fingerY: Float, area: Rect, height: Float, margin: Float, clearance: Float): VerticalSide {
+    return if (fingerY - clearance - height >= area.top + margin) VerticalSide.Above else VerticalSide.Below
+}
+
+/** Across the [area], [clearance] off [fingerY] on its [side], kept [margin] inside the area on every side. */
+private fun unfoldedBounds(fingerY: Float, side: VerticalSide, area: Rect, height: Float, margin: Float, clearance: Float): Rect {
+    val top = when (side) {
+        VerticalSide.Above -> fingerY - clearance - height
+        VerticalSide.Below -> fingerY + clearance
+    }
         .coerceAtMost(area.bottom - margin - height)
         .coerceAtLeast(area.top + margin)
 

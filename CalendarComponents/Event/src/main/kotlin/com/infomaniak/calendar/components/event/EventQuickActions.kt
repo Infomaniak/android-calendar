@@ -28,9 +28,12 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.event.highlight.HighlightedEventOverlay
 import com.infomaniak.calendar.components.foundation.component.QuickActionsBox
 import com.infomaniak.calendar.components.foundation.component.QuickActionsMenuPopup
@@ -51,14 +54,13 @@ fun EventQuickActionsBox(
         actions = eventQuickActions(canEdit),
         onActionClick = onQuickActionClick,
         modifier = modifier,
-        menuModifier = eventMenuModifier(),
-        popupPositionProvider = rememberEventMenuPositionProvider(),
+        popupPositionProvider = rememberEventMenuPositionProvider(side = { VerticalSide.Above }),
         content = content,
     )
 }
 
 /**
- * Shows the event quick actions menu above its parent layout, the way [EventQuickActionsBox] opens it.
+ * Shows the event quick actions menu on the [side] of its parent layout, the way [EventQuickActionsBox] opens it.
  * Used by the [HighlightedEventOverlay] that moves around the screen.
  */
 @Composable
@@ -67,14 +69,14 @@ internal fun EventQuickActionsMenuPopup(
     onDismissRequest: () -> Unit,
     canEdit: Boolean,
     onQuickActionClick: (EventQuickAction) -> Unit,
+    side: () -> VerticalSide,
 ) {
     QuickActionsMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         actions = eventQuickActions(canEdit),
         onActionClick = onQuickActionClick,
-        modifier = eventMenuModifier(),
-        popupPositionProvider = rememberEventMenuPositionProvider(),
+        popupPositionProvider = rememberEventMenuPositionProvider(side),
     )
 }
 
@@ -83,22 +85,29 @@ private fun eventQuickActions(canEdit: Boolean) = listOfNotNull(
     EventQuickAction.Delete.takeIf { canEdit },
 )
 
+/** Reads [side] each time the menu is placed, so a side decided while laying out the anchor applies in the same frame. */
 @Composable
-private fun eventMenuModifier(): Modifier = Modifier.padding(bottom = EsdsTheme.spacing.md)
-
-@Composable
-private fun rememberEventMenuPositionProvider(): DropdownMenuPopupPositionProvider {
-    return MenuDefaults.rememberDropdownMenuPopupPositionProvider(AboveEndAligned)
+private fun rememberEventMenuPositionProvider(side: () -> VerticalSide): DropdownMenuPopupPositionProvider {
+    val gap = with(LocalDensity.current) { EsdsTheme.spacing.md.roundToPx() }
+    val position = remember(gap, side) { endAlignedMenuPosition(gap, side) }
+    return MenuDefaults.rememberDropdownMenuPopupPositionProvider(position)
 }
 
 // Candidates are window coordinates, the first one fitting in the window wins
-private val AboveEndAligned = MenuAnchorPosition.Custom(
+private fun endAlignedMenuPosition(gap: Int, side: () -> VerticalSide) = MenuAnchorPosition.Custom(
     // Offers only the end-aligned position, which the menu shifts back inside the window when it overflows. Otherwise, the
     // menu flips to the card's start while the unfolding card's end crosses the window's margin.
     xCandidates = {
         intListOf(if (layoutDirection == LayoutDirection.Ltr) anchorBounds.right - menuSize.width else anchorBounds.left)
     },
-    yCandidates = { intListOf(anchorBounds.top - menuSize.height, anchorBounds.bottom) },
+    yCandidates = {
+        val above = anchorBounds.top - gap - menuSize.height
+        val below = anchorBounds.bottom + gap
+        when (side()) {
+            VerticalSide.Above -> intListOf(above, below)
+            VerticalSide.Below -> intListOf(below, above)
+        }
+    },
 )
 
 @Preview
@@ -117,12 +126,29 @@ private fun EventQuickActionsPreview() {
 
 @Preview
 @Composable
-private fun Preview() {
+private fun AbovePreview() {
+    MenuPopupPreview(VerticalSide.Above)
+}
+
+@Preview
+@Composable
+private fun BelowPreview() {
+    MenuPopupPreview(VerticalSide.Below)
+}
+
+@Composable
+private fun MenuPopupPreview(side: VerticalSide) {
     MaterialTheme {
         Surface {
-            Box {
+            Box(Modifier.padding(vertical = 160.dp)) {
                 ListItem { Text("Hello") }
-                EventQuickActionsMenuPopup(expanded = true, onDismissRequest = {}, canEdit = false, onQuickActionClick = {})
+                EventQuickActionsMenuPopup(
+                    expanded = true,
+                    onDismissRequest = {},
+                    canEdit = true,
+                    onQuickActionClick = {},
+                    side = { side },
+                )
             }
         }
     }
