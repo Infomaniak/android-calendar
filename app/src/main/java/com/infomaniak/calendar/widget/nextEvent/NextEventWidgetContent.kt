@@ -18,6 +18,7 @@
 package com.infomaniak.calendar.widget.nextEvent
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
@@ -113,8 +114,11 @@ fun NextEventWidgetContent(
             // The card takes the widget's whole width and the height the header leaves.
             val textWidth = nextEventCardTextWidth(cardWidth = LocalSize.current.width - padding * 2)
             val cardHeight = LocalSize.current.height - padding * 2 - headerHeight(isCompact) - headerSpacing
-            // Estimated from the timing as shown, so a long localized label or a large font gets its 2 lines' height.
-            val timingLines = estimatedLines(timing, detailFontSize, textWidth).coerceAtMost(NextEventTimingMaxLines)
+            val lineCounter = remember(context) { measuringLineCounter(context) }
+            // Measured from the timing as shown, so a long localized label or a large font gets its 2 lines' height. It is
+            // never ellipsized, so it's measured a bit narrower, in case the launcher's font lays it out a bit wider.
+            val timingLines = lineCounter.lines(timing, detailFontSize, textWidth - TimingWidthMargin, isBold = false)
+                .coerceAtMost(NextEventTimingMaxLines)
             NextEventCard(
                 event = event,
                 day = day,
@@ -132,6 +136,7 @@ fun NextEventWidgetContent(
                     detailFontSize = detailFontSize,
                     actionsWidth = nextEventActionsWidth(actions.size, isCompact),
                     actionsHeight = if (actions.isEmpty()) 0.dp else actionButtonSize(isCompact),
+                    lineCounter = lineCounter,
                 ),
                 // The card fills the rest of the widget, so its texts and actions get all the room left.
                 modifier = GlanceModifier.defaultWeight().fillMaxWidth(),
@@ -154,6 +159,7 @@ private fun Header(day: String, isCompact: Boolean, onDayClick: Action, onCreate
 }
 
 private val HeaderFontSize = 16.sp
+private val TimingWidthMargin = 1.dp
 
 // The icon inside with an even margin around it: 20dp + 2 * 6dp, or 20dp + 2 * 2dp when compact.
 @Composable

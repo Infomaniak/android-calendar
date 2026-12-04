@@ -26,7 +26,8 @@ import androidx.compose.ui.unit.max
  * actions first, on a row of their own, or sharing the location's line when no row is left and it leaves enough width
  * to read it, never the timing's. The location makes room for them otherwise, and without room left, they're left out
  * (the event detail has them). The title and the location then get the lines left in turn, as long as they still need
- * some, then the remaining ones in case they were underestimated: they're only ellipsized when they don't fit.
+ * some, then the remaining ones in case the launcher's font lays them out longer: they're only ellipsized when they
+ * don't fit.
  */
 data class NextEventCardLayout(
     val titleMaxLines: Int,
@@ -43,7 +44,8 @@ data class NextEventCardLayout(
 
         /**
          * Lays the card's texts out in [textWidth] by [textHeight], with [actionsWidth] by [actionsHeight] of actions
-         * (none at zero), all measured like [NextEventCard] lays them out, its font sizes scaled to dp.
+         * (none at zero), all measured like [NextEventCard] lays them out, its font sizes scaled to dp, the lines its
+         * title and location need counted by [lineCounter].
          */
         fun of(
             title: String,
@@ -55,6 +57,7 @@ data class NextEventCardLayout(
             detailFontSize: Dp,
             actionsWidth: Dp,
             actionsHeight: Dp,
+            lineCounter: NextEventLineCounter,
         ): NextEventCardLayout {
             fun height(titleLines: Int, locationLines: Int, placement: NextEventActionsPlacement): Dp {
                 val locationHeight = textHeight(detailFontSize, locationLines)
@@ -84,8 +87,8 @@ data class NextEventCardLayout(
             } ?: (0 to NextEventActionsPlacement.None)
 
             val locationWidth = if (placement == NextEventActionsPlacement.BesideLocation) besideLocationWidth else textWidth
-            val titleNeed = estimatedLines(title, titleFontSize, textWidth, isBold = true)
-            val locationNeed = location?.let { estimatedLines(it, detailFontSize, locationWidth) } ?: 0
+            val titleNeed = lineCounter.lines(title, titleFontSize, textWidth, isBold = true)
+            val locationNeed = location?.let { lineCounter.lines(it, detailFontSize, locationWidth, isBold = false) } ?: 0
 
             var titleMaxLines = 1
             var locationMaxLines = locationLines
