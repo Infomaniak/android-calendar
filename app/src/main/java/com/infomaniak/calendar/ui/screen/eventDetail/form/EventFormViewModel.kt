@@ -87,16 +87,16 @@ class EventFormViewModel(
         val creationCalendars = eventCreationCalendarsUseCase.creationCalendars.filterNotNull().first()
         val timeZone = timeZoneManager.timeZone.first()
 
-        suspend fun FormInitializer.emptyForm(mode: EventCreationMode): EventFormState = emptyForm(
+        suspend fun emptyForm(mode: EventCreationMode): EventFormState = FormInitializer.emptyForm(
             date = mode.date,
             timeZone = timeZone,
             eventDuration = settingsDataValues.defaultEventDuration.flow.first(),
             creationCalendars = creationCalendars,
         )
 
-        suspend fun FormInitializer.duplicateForm(
+        suspend fun duplicateForm(
             eventState: EventDetailUiState.Displayable.Success,
-        ): EventFormState = duplicateForm(
+        ): EventFormState = FormInitializer.duplicateForm(
             date = mode.date,
             eventState = eventState,
             creationCalendars = creationCalendars,
@@ -106,18 +106,20 @@ class EventFormViewModel(
             },
         )
 
+        suspend fun EventDetailUiState.createDuplicateForm(): EventFormState = when (this) {
+            is EventDetailUiState.Displayable.Success -> duplicateForm(this)
+            EventDetailUiState.Displayable.Loading, // Impossible
+            EventDetailUiState.Unavailable -> emptyForm(mode)
+        }
+
         return when (mode) {
-            is EventCreationMode.Empty -> FormInitializer.emptyForm(mode)
+            is EventCreationMode.Empty -> emptyForm(mode)
             is EventCreationMode.Duplicate -> {
                 val eventState = eventLoader
                     .eventDetailUi(eventLoader.eventAndCalendar(mode.occurrenceId))
                     .first { it !is EventDetailUiState.Displayable.Loading }
 
-                when (eventState) {
-                    is EventDetailUiState.Displayable.Success -> FormInitializer.duplicateForm(eventState)
-                    EventDetailUiState.Displayable.Loading, // Impossible
-                    EventDetailUiState.Unavailable -> FormInitializer.emptyForm(mode)
-                }
+                eventState.createDuplicateForm()
             }
         }
     }
