@@ -92,3 +92,27 @@ verifying the dex contents (`unzip -p … | strings`) is the reliable check.
 
 - [x] Full builds + tests green after fixes (standard, fdroid, wear, WearProtocol)
 - [x] Planning sync + event detail verified on physical phone + watch
+
+## Scrolling performance + round-screen clipping (2026-12-04)
+
+User-reported: heavy scrolling lag and UI overflowing the round screen edges (worst on the event detail). Root causes
+found with the jetpack-compose-performance audit, confirmed by measurement (`dumpsys gfxinfo` + pixel analysis of
+`uiautomator`/screencap output — content rendered at y=0 and y=480 on the 480×480 round display):
+
+| Symptom | Root cause | Fix |
+|---|---|---|
+| Heavy scrolling lag | `PlanningWearViewModel.weekEvents` ran `toEventsByWeekAndDay()` (parsing 60+ day strings + rebuilding maps per sync) on the watch's **main thread** in `stateIn` | `.flowOn(Dispatchers.Default)` before `stateIn` |
+| Lag + crown/bezel dead | Wear Compose 1.7 wires neither snap fling nor rotary scrolling by default on `TransformingLazyColumn` | explicit `TransformingLazyColumnDefaults.snapFlingBehavior` + `RotaryScrollableDefaults.snapBehavior` on both lists |
+| Content clipped at the circle's top/bottom arcs (worst: detail title) | no `contentPadding`; `ListHeader` items (week header, detail title) had no edge transformation | `ScreenScaffoldDefaults.contentPadding` on both lists; `ListHeader` with `transformation` + `transformedHeight` + `minimumVerticalContentPadding` |
+| Release variants of the wear UI modules never compiled | previews referenced `WearDevices` (`wear-tooling-preview` is `debugImplementation`-only); hidden until the first `assembleRelease` | device id strings inlined as private constants; noted in AGENTS.md |
+
+Measured on the Pixel Watch 5 (`dumpsys gfxinfo`, 12 swipe flings): debug build **90.3% janky frames, p99=250 ms** →
+release build **12.2% janky, p50=17 ms, p90=38 ms, p99=69 ms**. At rest, 0 pixels outside the display circle (planning
+and detail, before: full text rows clipped at y=0/y=480); mid-scroll only ~14 antialiased pixels graze the mathematical
+arc (distance 240.0–241.5 px), same as native Wear apps.
+
+Note: the `:wear` release APK is unsigned by Gradle (no release keystore); sign with the debug keystore via
+`zipalign` + `apksigner` (`$ANDROID_HOME/build-tools/<v>/`) for local device testing — the Data Layer requires matching
+signatures with the phone app.
+
+- [x] Perf + clipping fixes committed and measured on the watch

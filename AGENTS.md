@@ -318,6 +318,14 @@ WearPhoneListenerService ◀─ Message ─ WearDataRepository → EventDetailSc
   inside items), `Modifier.transformedHeight(scope, spec)` takes the scope as an argument, and
   `CardDefaults.cardColors` is `@Composable`. `MessageClient.sendMessage` has a single `(nodeId, path, data)` signature
   in `play-services-wearable` 20.0.1 — no broadcast overload.
+- Wear Compose 1.7 scrolling: `TransformingLazyColumn` does **not** wire the crown/bezel or snap fling by default —
+  pass `flingBehavior = TransformingLazyColumnDefaults.snapFlingBehavior(state)` and
+  `rotaryScrollableBehavior = RotaryScrollableDefaults.snapBehavior(state)` explicitly. Round-screen edge padding comes
+  from `ScreenScaffoldDefaults.contentPadding` (the `TransformingLazyColumnDefaults.edgePadding` API only exists from
+  Wear Compose 1.8), plus `transformedHeight` + `SurfaceTransformation` on the `ListHeader` items.
+- Wear previews must not reference `androidx.wear.tooling.preview.devices.WearDevices`: the library is
+  `debugImplementation`-only, so referencing it breaks the release variants of the wear UI modules. Inline the device id
+  string instead (e.g. `private const val SmallRoundDevice = "id:wearos_small_round"`).
 - `DayCircle` (Foundation) reads the *phone* MaterialTheme; the wear modules reimplement their day indicator with wear
   colors instead (`DayHeaderWear`).
 
