@@ -93,13 +93,19 @@ class NextEventUiTest {
     }
 
     @Test
-    fun `a meeting is only joined through a web link`() {
-        val event = NextEventPreviewData.event(meetUrl = "intent://kmeet#Intent;scheme=https;end", mapsQuery = null)
+    fun `a meeting is only joined through an https link`() {
+        val event = NextEventPreviewData.event(meetUrl = null, mapsQuery = null)
 
-        assertEquals(emptyList<NextEventAction>(), event.actions)
+        listOf(
+            "intent://kmeet#Intent;scheme=https;end",
+            "http://kmeet.infomaniak.com/123",
+            "javascript:alert(1)//https://kmeet.infomaniak.com",
+            "https:kmeet.infomaniak.com/123",
+            "https://kmeet.infomaniak.com/a b",
+        ).forEach { url -> assertEquals(url, emptyList<NextEventAction>(), event.copy(meetUrl = url).actions) }
         assertEquals(
-            listOf(NextEventAction.JoinMeet("HTTP://kmeet.infomaniak.com/123")),
-            event.copy(meetUrl = "HTTP://kmeet.infomaniak.com/123").actions,
+            listOf(NextEventAction.JoinMeet("HTTPS://kmeet.infomaniak.com/123")),
+            event.copy(meetUrl = "HTTPS://kmeet.infomaniak.com/123").actions,
         )
     }
 
