@@ -229,7 +229,8 @@ private fun ActionButtons(
                         end = ActionTouchMargin,
                         bottom = cardVerticalPadding,
                     )
-                    .clickable(onClick),
+                    // Its touch area is wider than the button: the button draws its own round ripple instead.
+                    .clickable(onClick, rippleOverride = R.drawable.widget_no_ripple),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -246,6 +247,12 @@ private fun ActionButtons(
                         contentDescription = context.getString(action.label),
                         modifier = GlanceModifier.size(iconSize),
                         colorFilter = ColorFilter.tint(iconColor),
+                    )
+                    // Not clickable, so it's pressed with the touch area around it.
+                    Image(
+                        provider = ImageProvider(R.drawable.widget_circle_ripple),
+                        contentDescription = null,
+                        modifier = GlanceModifier.fillMaxSize(),
                     )
                 }
             }

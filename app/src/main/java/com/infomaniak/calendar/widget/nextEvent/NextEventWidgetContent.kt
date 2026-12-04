@@ -189,7 +189,7 @@ private fun CreateEventButton(size: Dp, onClick: Action) {
                 imageProvider = ImageProvider(R.drawable.widget_circle),
                 colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
             )
-            .clickable(onClick),
+            .clickable(onClick, rippleOverride = R.drawable.widget_circle_ripple),
         contentAlignment = Alignment.Center,
     ) {
         Image(
