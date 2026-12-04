@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import com.infomaniak.scrollpicker.R
 import com.infomaniak.scrollpicker.ScrollPicker
 import com.infomaniak.scrollpicker.ScrollPickerDefaults
-import com.infomaniak.scrollpicker.ScrollPickerDefaults.indexOfMatchingLabel
 import com.infomaniak.scrollpicker.ScrollPickerGroupState
 import com.infomaniak.scrollpicker.ScrollPickerState
 import com.infomaniak.scrollpicker.rememberWidestTextWidth
@@ -87,7 +86,7 @@ private fun QuantityPicker(state: DurationScrollPickerState, modifier: Modifier 
         contentDescription = stringResource(R.string.contentDescriptionAmount),
         loop = true,
         onInput = String::toIntOrNull,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
         modifier = modifier,
     )
 }
@@ -104,21 +103,12 @@ private fun UnitPicker(state: DurationScrollPickerState, modifier: Modifier = Mo
         secondaryTextStyle = ScrollPickerDefaults.inactiveTextStyle,
     )
 
-    val currentUnitLabels by remember(state.quantity, resources) {
-        derivedStateOf {
-            DurationScrollPickerUnit.entries.map { it.getLabel(resources, state.quantity) }
-        }
-    }
-
     ScrollPicker(
         items = DurationScrollPickerUnit.entries,
         state = state.unitScrollPickerState,
         contentDescription = stringResource(R.string.contentDescriptionUnit),
         loop = false,
         itemLabel = { unit -> unit.getLabel(resources, state.quantity) },
-        onInput = { text ->
-            currentUnitLabels.indexOfMatchingLabel(text)?.let(DurationScrollPickerUnit.entries::getOrNull)
-        },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         modifier = modifier,
         intrinsicWidth = unitWidth,
