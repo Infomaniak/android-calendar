@@ -23,6 +23,7 @@ import com.infomaniak.calendar.utils.mapsQuery
 import com.infomaniak.core.sentry.SentryLog
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventDaySlice
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventSummary
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import com.infomaniak.multiplatform_calendar.core.managers.CalendarManager
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -53,6 +54,9 @@ class NextEventRepository(
     private val calendarManager: CalendarManager,
     timeZoneManager: TimeZoneManager,
 ) {
+    // The shown event's, kept between observations: each refresh observes it anew, and may not read it in time.
+    private val lastMeetUrl = LastKnownValue<OccurrenceId, String?>()
+
     /** Emits again whenever the events, the accounts or the time zone change, but not as the time moves on. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: Flow<NextEventWidgetState> = combine(
@@ -94,18 +98,20 @@ class NextEventRepository(
 
     /**
      * The shown [event]'s kMeet room, observed as a summary only tells if it has one, and its URL may change. Not read
-     * within [MeetUrlTimeout], the event is first shown without it, so a slow read never holds the widget's refresh.
+     * within [MeetUrlTimeout], the event is first shown with the last URL observed for it, so a slow read never holds the
+     * widget's refresh, and one ending after it still reaches the next refresh, which observes it anew.
      */
     private fun observeMeetUrl(event: EventSummary?, timeZone: TimeZone): Flow<String?> {
         if (event?.hasMeetRoom != true) return flowOf(null)
 
-        return calendarManager.observeOccurrence(event.occurrenceId, timeZone)
-            .map { occurrence -> occurrence?.meetRoomUrl }
+        val occurrenceId = event.occurrenceId
+        val meetUrls = calendarManager.observeOccurrence(occurrenceId, timeZone).map { occurrence -> occurrence?.meetRoomUrl }
+        return lastMeetUrl.recording(occurrenceId, meetUrls)
             .catch { exception ->
                 SentryLog.e(TAG, "Failed to observe the next event's kMeet room", exception)
                 emit(null)
             }
-            .startingWithin(MeetUrlTimeout, fallback = null)
+            .startingWithin(MeetUrlTimeout) { lastMeetUrl.of(occurrenceId) }
     }
 
     private fun EventSummary.toNextEventUi(timeZone: TimeZone, meetUrl: String?) = NextEventUi(

@@ -34,8 +34,8 @@ class StartingWithinTest {
 
     @Test
     fun `a first value in time is emitted as is, null included`() = runBlocking {
-        assertEquals(listOf("a", "b"), flowOf("a", "b").startingWithin(5.seconds, fallback = "fallback").toList())
-        assertEquals(listOf(null, "b"), flowOf(null, "b").startingWithin(5.seconds, fallback = "fallback").toList())
+        assertEquals(listOf("a", "b"), flowOf("a", "b").startingWithin(5.seconds, fallback = { "fallback" }).toList())
+        assertEquals(listOf(null, "b"), flowOf(null, "b").startingWithin(5.seconds, fallback = { "fallback" }).toList())
     }
 
     @Test
@@ -49,7 +49,7 @@ class StartingWithinTest {
 
         val emitted = mutableListOf<String>()
         withTimeout(5.seconds) {
-            values.startingWithin(50.milliseconds, fallback = "fallback").collect { value ->
+            values.startingWithin(50.milliseconds, fallback = { "fallback" }).collect { value ->
                 emitted += value
                 release.complete(Unit)
             }
@@ -61,7 +61,7 @@ class StartingWithinTest {
     @Test
     fun `a flow never emitting still gives the fallback in time`() = runBlocking {
         val first = withTimeout(5.seconds) {
-            flow<String> { awaitCancellation() }.startingWithin(50.milliseconds, fallback = "fallback").take(1).toList()
+            flow<String> { awaitCancellation() }.startingWithin(50.milliseconds, fallback = { "fallback" }).take(1).toList()
         }
 
         assertEquals(listOf("fallback"), first)
@@ -69,6 +69,6 @@ class StartingWithinTest {
 
     @Test
     fun `a flow ending without value gives the fallback`() = runBlocking {
-        assertEquals(listOf("fallback"), flowOf<String>().startingWithin(5.seconds, fallback = "fallback").toList())
+        assertEquals(listOf("fallback"), flowOf<String>().startingWithin(5.seconds, fallback = { "fallback" }).toList())
     }
 }
