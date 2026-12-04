@@ -25,16 +25,16 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 
 /**
- * This flow, emitting [fallback] first when its own first value takes longer than [timeout], then all its values as
- * they come. [fallback] also ends a flow completing without any value.
+ * This flow, emitting [fallback]'s value first when its own first value takes longer than [timeout], then all its values
+ * as they come. [fallback] also ends a flow completing without any value.
  */
-internal fun <T> Flow<T>.startingWithin(timeout: Duration, fallback: T): Flow<T> {
+internal fun <T> Flow<T>.startingWithin(timeout: Duration, fallback: () -> T): Flow<T> {
     val upstream = this
     return flow {
         coroutineScope {
             val values = upstream.produceIn(this)
             val first = withTimeoutOrNull(timeout) { values.receiveCatching() }
-            emit(if (first?.isSuccess == true) first.getOrThrow() else fallback)
+            emit(if (first?.isSuccess == true) first.getOrThrow() else fallback())
             for (value in values) emit(value)
         }
     }
