@@ -202,6 +202,12 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.metrox.viewmodel.compose)
 
+    // Glance (home screen widgets)
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
+    implementation(libs.androidx.glance.preview)
+    debugImplementation(libs.androidx.glance.appwidget.preview)
+
     testImplementation(core.junit)
     androidTestImplementation(platform(core.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

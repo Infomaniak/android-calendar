@@ -22,9 +22,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.infomaniak.calendar.extensions.appGraph
+import com.infomaniak.calendar.widget.nextEvent.NextEventWidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class BootReceiver : BroadcastReceiver() {
 
@@ -35,10 +38,21 @@ class BootReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 val appGraph = context.appGraph
-                if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-                    appGraph.calendarDataValues.scheduledAlarmIds.setValue(emptySet())
+                // Side by side, as each one may take most of the time a broadcast is given
+                coroutineScope {
+                    launch {
+                        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+                            appGraph.calendarDataValues.scheduledAlarmIds.setValue(emptySet())
+                        }
+                        appGraph.alarmScheduler.syncUpcomingAlarms()
+                    }
+                    // The time, its format or the time zone may have changed what the widgets show
+                    launch {
+                        withTimeoutOrNull(NextEventWidgetUpdater.BroadcastRefreshTimeout) {
+                            appGraph.nextEventWidgetUpdater.refreshAndAwait()
+                        }
+                    }
                 }
-                appGraph.alarmScheduler.syncUpcomingAlarms()
             } finally {
                 pendingResult.finish()
             }

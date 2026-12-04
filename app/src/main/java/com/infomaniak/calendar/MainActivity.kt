@@ -35,8 +35,10 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -54,9 +56,9 @@ import com.infomaniak.calendar.components.foundation.state.VisibleDayState
 import com.infomaniak.calendar.components.foundation.state.rememberVisibleDayState
 import com.infomaniak.calendar.extensions.appGraph
 import com.infomaniak.calendar.manager.SyncEventsManager
-import com.infomaniak.calendar.notification.NotificationHelper
 import com.infomaniak.calendar.ui.navigation.MainNavHost
 import com.infomaniak.calendar.ui.navigation.NavDestination
+import com.infomaniak.calendar.ui.navigation.PendingDestination
 import com.infomaniak.calendar.ui.navigation.addOnce
 import com.infomaniak.calendar.ui.navigation.replaceRoot
 import com.infomaniak.calendar.ui.navigation.state.LocalDrawerState
@@ -67,9 +69,10 @@ import com.infomaniak.calendar.ui.navigation.state.rememberToolbarScrollableStat
 import com.infomaniak.calendar.ui.state.LocalVisibleDayState
 import com.infomaniak.calendar.ui.state.LocalWeekNumbering
 import com.infomaniak.calendar.ui.theme.CalendarTheme
-import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
+import com.infomaniak.core.common.utils.today
 import kotlinx.coroutines.channels.ReceiveChannel
-import kotlinx.serialization.json.Json
+import kotlinx.datetime.LocalDate
+import kotlin.time.Clock
 import com.infomaniak.core.common.R as RCore
 
 // Copied from internal value inside enableEdgeToEdge()
@@ -80,7 +83,7 @@ class MainActivity : AppCompatActivity() {
 
     private val mainViewModel: MainViewModel by viewModels()
     private val contactViewModel: ContactViewModel by viewModels()
-    private val pendingOccurrenceId = mutableStateOf<OccurrenceId?>(null)
+    private val pendingDestination = mutableStateOf<PendingDestination?>(null)
 
     override val defaultViewModelProviderFactory: ViewModelProvider.Factory
         get() = appGraph.metroViewModelFactory
@@ -89,10 +92,10 @@ class MainActivity : AppCompatActivity() {
         installSplashScreen().setKeepOnScreenCondition { !isReadyToShow() }
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
-            handleEventIntent(intent)
+            handleDestinationIntent(intent)
         } else {
             // On recreation, the already handled intent comes back: only restore a destination not navigated to yet
-            pendingOccurrenceId.value = savedInstanceState.getString(KEY_PENDING_OCCURRENCE_ID)?.toOccurrenceIdOrNull()
+            pendingDestination.value = savedInstanceState.getString(KEY_PENDING_DESTINATION)?.let(PendingDestination::fromJson)
         }
         enableEdgeToEdge()
         if (SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
@@ -111,8 +114,8 @@ class MainActivity : AppCompatActivity() {
                     avatarFinder = mainViewModel.avatarFinder,
                     loadingEventsError = mainViewModel.loadingEventsError,
                     savingEventError = mainViewModel.savingEventError,
-                    pendingOccurrenceId = pendingOccurrenceId.value,
-                    onClearPendingOccurrenceId = { pendingOccurrenceId.value = null },
+                    pendingDestination = pendingDestination.value,
+                    onClearPendingDestination = { pendingDestination.value = null },
                     onCalendarViewSelected = mainViewModel::saveCalendarView,
                 )
             }
@@ -126,13 +129,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        pendingOccurrenceId.value?.let { outState.putString(KEY_PENDING_OCCURRENCE_ID, it.toJson()) }
+        pendingDestination.value?.let { outState.putString(KEY_PENDING_DESTINATION, it.toJson()) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleEventIntent(intent)
+        handleDestinationIntent(intent)
     }
 
     // The theme is applied asynchronously by MainApplication: wait for it, so the first frame isn't drawn in the wrong mode
@@ -153,21 +156,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun handleEventIntent(intent: Intent) {
+    private fun handleDestinationIntent(intent: Intent) {
         // Reopening the app from recents replays the intent its task was created with, so a notification already handled
         if ((intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return
-        val occurrenceIdJson = intent.getStringExtra(NotificationHelper.EXTRA_OCCURRENCE_ID_JSON) ?: return
-        pendingOccurrenceId.value = occurrenceIdJson.toOccurrenceIdOrNull() ?: return
-    }
-
-    private fun OccurrenceId.toJson(): String = Json.encodeToString(OccurrenceId.serializer(), this)
-
-    private fun String.toOccurrenceIdOrNull(): OccurrenceId? {
-        return runCatching { Json.decodeFromString(OccurrenceId.serializer(), this) }.getOrNull()
+        pendingDestination.value = PendingDestination.fromIntent(intent) ?: return
     }
 
     companion object {
-        private const val KEY_PENDING_OCCURRENCE_ID = "pendingOccurrenceId"
+        private const val KEY_PENDING_DESTINATION = "pendingDestination"
     }
 }
 
@@ -178,19 +174,22 @@ private fun MainContent(
     avatarFinder: AvatarFinder,
     loadingEventsError: ReceiveChannel<SyncEventsManager.SyncError>,
     savingEventError: ReceiveChannel<Unit>,
-    pendingOccurrenceId: OccurrenceId?,
-    onClearPendingOccurrenceId: () -> Unit,
+    pendingDestination: PendingDestination?,
+    onClearPendingDestination: () -> Unit,
     onCalendarViewSelected: (NavDestination.CalendarView) -> Unit,
 ) {
     val isUserConnected = uiState.isUserConnected
     val startDestination = if (isUserConnected) uiState.lastCalendarView else NavDestination.Onboarding.Login()
     val backStack = rememberNavDestinationBackStack(startDestination)
 
-    LaunchedEffect(pendingOccurrenceId, isUserConnected) {
-        val occurrenceId = pendingOccurrenceId ?: return@LaunchedEffect
-        if (isUserConnected) {
-            backStack.addOnce(NavDestination.EventDetail(occurrenceId))
-            onClearPendingOccurrenceId()
+    // Connected users may still be importing their accounts or granting permissions: destinations wait for the calendar
+    val isOnboardingDone by remember(backStack) { derivedStateOf { backStack.none { it is NavDestination.Onboarding } } }
+
+    LaunchedEffect(pendingDestination, isUserConnected, isOnboardingDone) {
+        val destination = pendingDestination ?: return@LaunchedEffect
+        if (isUserConnected && isOnboardingDone) {
+            backStack.navigateTo(destination, Clock.today(uiState.timeZone), visibleDayState, onCalendarViewSelected)
+            onClearPendingDestination()
         }
     }
 
@@ -215,6 +214,25 @@ private fun MainContent(
                 )
             }
         }
+    }
+}
+
+private fun NavBackStack<NavDestination>.navigateTo(
+    destination: PendingDestination,
+    today: LocalDate,
+    visibleDayState: VisibleDayState,
+    onCalendarViewSelected: (NavDestination.CalendarView) -> Unit,
+) {
+    when (destination) {
+        PendingDestination.Today -> {
+            // A day view composed anew starts on the visible date, one already shown jumps to it
+            visibleDayState.updateVisibleDate(today)
+            visibleDayState.jumpTo(today)
+            onCalendarViewSelected(NavDestination.CalendarView.Day)
+            replaceRoot(NavDestination.CalendarView.Day)
+        }
+        PendingDestination.EventCreation -> addOnce(NavDestination.EventForm.EventCreation(today))
+        is PendingDestination.EventDetail -> addOnce(NavDestination.EventDetail(destination.occurrenceId))
     }
 }
 

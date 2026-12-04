@@ -40,6 +40,10 @@
     <string name="generalSettingsStartOfWeekLabel">Début de la semaine</string>
     <string name="generalSettingsUseDeviceTimeZoneLabel">Fuseau horaire automatique</string>
     <string name="monthTitle">Mois</string>
+    <string name="nextEventWidgetDescription">Votre prochain évènement en un coup d’œil</string>
+    <string name="nextEventWidgetEmpty">Aucun évènement</string>
+    <string name="nextEventWidgetName">Prochain évènement</string>
+    <string name="nextEventWidgetTomorrow">Demain</string>
     <string name="noWritableCalendar">Aucun calendrier modifiable trouvé</string>
     <string name="notificationActionOpenMap">Ouvrir le plan</string>
     <plurals name="notificationActionSnooze">
