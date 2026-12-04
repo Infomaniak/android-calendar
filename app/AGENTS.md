@@ -258,8 +258,8 @@ app/
   exported: unreadable extras are ignored.
 - **Next event widget** (`widget/nextEvent/`, Jetpack Glance): a fixed 2×2 widget (`resizeMode="none"`;
   `SizeMode.Exact`, drawn at the size the launcher gives its cells: an abbreviated weekday below `NextEventWidgetWideWidth`,
-  a compact layout below `NextEventWidgetRegularHeight`; the timing may wrap on 2 lines (`isWidgetTimingWrapping`,
-  estimated per format as Glance can't measure text), and its timing's format is picked by `widgetTimingFormat`
+  a compact layout below `NextEventWidgetRegularHeight`; the timing may wrap on 2 lines, estimated from its
+  formatted text, localized all-day label included, as Glance can't measure text), and its timing's format is picked by `widgetTimingFormat`
   (`NextEventTimingFormat`): in a wide widget, a timed event ending on another date than its start's (its actual end,
   midnight included) shows its dates and times, otherwise its times only; a narrow widget shows only the dates of an
   event during which 24 hours or more elapse (`NextEventUi.lastsADayOrMore`, from its `duration` between instants) or
@@ -279,11 +279,13 @@ app/
   when an app resolves their intent (the manifest's `<queries>` for `geo` views and browsable `https` ones). Each button
   is laid over the card with a touch area larger than its circle, the texts leaving its room. `NextEventCardLayout`
   fits the texts and buttons in the card's free height, from their widths and heights (`nextEventCardTextWidth`,
-  `nextEventCardTextHeight`, `nextEventActionsWidth`; the text width also estimating whether the timing wraps,
-  `isWidgetTimingWrapping`). Text heights and line counts are estimated from the font size scaled by the user's font
-  scale (`NextEventTextMeasures`, measured on device). The buttons go on their own row, else beside the location while it
+  `nextEventCardTextHeight`, `nextEventActionsWidth`), the timing's lines reserved before the title grows. Text heights
+  and line counts are estimated from the font size scaled by the user's font scale (`NextEventTextMeasures`, measured on
+  device): line counts from each character's rounded-up width (digits, capitals, ideographs…), explicit line breaks
+  included. The buttons go on their own row, else beside the location while it
   keeps a readable width, else on their own row instead of the location, else they are left out. They never go beside
   the timing, which always shows in full. The title and the location then wrap over the lines still free, one at a time
+  while they need some (a text needing fewer leaves its lines to the other), then in case they were underestimated
   (`titleMaxLines`, `locationMaxLines`), ellipsized only past them. `NextEventRepository`
   (app-scoped) observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone` and, for the event shown only,
   its kMeet URL (`observeOccurrence`, as a summary only tells if it has a room), restarted when the shown event changes;

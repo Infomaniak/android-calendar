@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.widget.nextEvent
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -43,19 +44,26 @@ class NextEventUiTest {
         assertEquals(LocalDate(2026, 11, 2), event.lastDay)
         assertFalse(event.lastsADayOrMore)
         assertEquals(NextEventTimingFormat.Times, event.widgetTimingFormat(isNarrow = true))
-        assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true, NarrowCompactText))
         assertEquals(NextEventTimingFormat.DatesAndTimes, event.widgetTimingFormat(isNarrow = false))
-        assertTrue(event.isWidgetTimingWrapping(isNarrow = false, is24Hour = true, WideCompactText))
     }
 
     @Test
-    fun `times wrap in the narrow regular card, narrower than the compact one, and in 12-hour format when narrow`() {
-        val event = event(start = LocalDateTime(2026, 11, 1, 8, 0), end = LocalDateTime(2026, 11, 1, 9, 0))
+    fun `a timing takes the lines its text needs in the card's width`() {
+        assertEquals(1, timingLines("08:00 - 09:00", NarrowCompactText))
+        assertEquals(2, timingLines("08:00 - 09:00", NarrowRegularText))
+        assertEquals(2, timingLines("08:00 AM - 09:00 AM", NarrowCompactText))
+        assertEquals(1, timingLines("08:00 AM - 09:00 AM", WideRegularText))
+        assertEquals(1, timingLines("Nov 19", NarrowCompactText))
+        assertEquals(2, timingLines("Nov 19 - Nov 20", NarrowCompactText))
+        assertEquals(2, timingLines("Nov 19, 10:30 - Nov 20, 11:30", WideCompactText))
+    }
 
-        assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true, NarrowCompactText))
-        assertTrue(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true, NarrowRegularText))
-        assertTrue(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = false, NarrowCompactText))
-        assertFalse(event.isWidgetTimingWrapping(isNarrow = false, is24Hour = false, WideRegularText))
+    @Test
+    fun `an all-day label wraps when its translation or the font scale needs it`() {
+        assertEquals(1, timingLines("All day", NarrowRegularText))
+        assertEquals(2, timingLines("Toute la journée", NarrowCompactText))
+        assertEquals(1, timingLines("Toute la journée", WideCompactText))
+        assertEquals(2, estimatedLines("All day", fontSize = 24.dp, width = NarrowRegularText))
     }
 
     @Test
@@ -64,9 +72,7 @@ class NextEventUiTest {
 
         assertEquals(NextEventTimingFormat.Dates, event.widgetTimingFormat(isNarrow = true))
         assertEquals(event.start.date, event.lastDay)
-        assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true, NarrowCompactText))
         assertEquals(NextEventTimingFormat.DatesAndTimes, event.widgetTimingFormat(isNarrow = false))
-        assertTrue(event.isWidgetTimingWrapping(isNarrow = false, is24Hour = true, WideCompactText))
     }
 
     @Test
@@ -76,7 +82,6 @@ class NextEventUiTest {
 
         assertFalse(event.lastsADayOrMore)
         assertEquals(NextEventTimingFormat.Dates, event.widgetTimingFormat(isNarrow = true))
-        assertTrue(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true, NarrowCompactText))
     }
 
     @Test
@@ -85,7 +90,6 @@ class NextEventUiTest {
 
         assertTrue(event.lastsADayOrMore)
         assertEquals(NextEventTimingFormat.Dates, event.widgetTimingFormat(isNarrow = true))
-        assertTrue(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true, NarrowCompactText))
     }
 
     @Test
@@ -119,6 +123,8 @@ class NextEventUiTest {
             event.copy(meetUrl = "HTTPS://kmeet.infomaniak.com/123").actions,
         )
     }
+
+    private fun timingLines(timing: String, width: Dp) = estimatedLines(timing, fontSize = 12.dp, width)
 
     private fun event(start: LocalDateTime, end: LocalDateTime, timeZone: TimeZone = TimeZone.UTC): NextEventUi {
         val duration = end.toInstant(timeZone) - start.toInstant(timeZone)

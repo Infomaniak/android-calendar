@@ -17,7 +17,6 @@
  */
 package com.infomaniak.calendar.widget.nextEvent
 
-import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -115,9 +114,8 @@ fun NextEventWidgetContent(
             // The card takes the widget's whole width and the height the header leaves.
             val textWidth = nextEventCardTextWidth(cardWidth = LocalSize.current.width - padding * 2)
             val cardHeight = LocalSize.current.height - padding * 2 - headerHeight(isCompact) - headerSpacing
-            // The timing's widths are estimated at the font's unscaled size, so a scaled font has as much less room.
-            val unscaledTextWidth = textWidth * (NextEventDetailFontSize.value / detailFontSize.value)
-            val isTimingWrapping = event.isWidgetTimingWrapping(isNarrow, DateFormat.is24HourFormat(context), unscaledTextWidth)
+            // Estimated from the timing as shown, so a long localized label or a large font gets its 2 lines' height.
+            val timingLines = estimatedLines(timing, detailFontSize, textWidth).coerceAtMost(NextEventTimingMaxLines)
             NextEventCard(
                 event = event,
                 day = day,
@@ -125,11 +123,10 @@ fun NextEventWidgetContent(
                 onClick = onEventClick(event),
                 actions = actions,
                 isCompact = isCompact,
-                timingMaxLines = 2,
                 layout = NextEventCardLayout.of(
                     title = event.title,
                     location = event.location,
-                    timingLines = if (isTimingWrapping) 2 else 1,
+                    timingLines = timingLines,
                     textWidth = textWidth,
                     textHeight = nextEventCardTextHeight(cardHeight, day, isCompact),
                     titleFontSize = titleFontSize,

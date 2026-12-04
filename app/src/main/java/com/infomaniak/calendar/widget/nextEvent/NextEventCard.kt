@@ -90,7 +90,7 @@ fun NextEventCard(
     modifier: GlanceModifier = GlanceModifier,
     actions: Map<NextEventAction, Action> = emptyMap(),
     isCompact: Boolean = false,
-    timingMaxLines: Int = 2,
+    timingMaxLines: Int = NextEventTimingMaxLines,
     layout: NextEventCardLayout = NextEventCardLayout(
         titleMaxLines = 1,
         locationMaxLines = 1,
@@ -258,6 +258,7 @@ private val ActionTouchMargin @Composable get() = EsdsTheme.spacing.md
 
 internal val NextEventTitleFontSize = 14.sp
 internal val NextEventDetailFontSize = 12.sp
+internal const val NextEventTimingMaxLines = 2
 
 @Composable
 private fun dayBottomPadding(isCompact: Boolean) = if (isCompact) EsdsTheme.spacing.none else EsdsTheme.spacing.xs

@@ -19,8 +19,6 @@ package com.infomaniak.calendar.widget.nextEvent
 
 import android.content.Context
 import android.text.format.DateFormat
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.R
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortDateWithDayName
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortDateRange
@@ -78,24 +76,6 @@ internal fun NextEventUi.formatWidgetTiming(context: Context, locale: Locale, is
         NextEventTimingFormat.Dates -> formatShortDateRange(start.date, lastDay, locale, currentYear = start.year)
         NextEventTimingFormat.DatesAndTimes -> formatShortDateTimeRange(start, end, locale, is24Hour, today = start.date)
     }
-}
-
-/**
- * Whether [formatWidgetTiming] takes 2 lines in a card whose text is [textWidth] wide, NextEventCard's
- * `nextEventCardTextWidth`: from 66 dp (narrow and regular) to 148 dp (wide and compact). Estimated for 12 sp text, as
- * Glance can't measure it.
- */
-internal fun NextEventUi.isWidgetTimingWrapping(isNarrow: Boolean, is24Hour: Boolean, textWidth: Dp): Boolean {
-    val width = when (widgetTimingFormat(isNarrow)) {
-        NextEventTimingFormat.AllDay -> return false
-        // `08:00 - 09:00` takes about 69 dp, and `08:00 AM - 09:00 AM` about 112 dp.
-        NextEventTimingFormat.Times -> if (is24Hour) 69.dp else 112.dp
-        // `Nov 19` fits, but `Nov 19 - Nov 20` takes about 83 dp, longer in most languages.
-        NextEventTimingFormat.Dates -> if (isOnSeveralDays) 83.dp else return false
-        // `Nov 19, 10:30 - Nov 20, 11:30` takes about 160 dp.
-        NextEventTimingFormat.DatesAndTimes -> 160.dp
-    }
-    return width > textWidth
 }
 
 // So an event ending after midnight is formatted like one ending on its own day: `23:30 - 00:30`.
