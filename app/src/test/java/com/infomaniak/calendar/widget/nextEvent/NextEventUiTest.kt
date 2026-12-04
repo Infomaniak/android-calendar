@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.widget.nextEvent
 
+import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -42,9 +43,19 @@ class NextEventUiTest {
         assertEquals(LocalDate(2026, 11, 2), event.lastDay)
         assertFalse(event.lastsADayOrMore)
         assertEquals(NextEventTimingFormat.Times, event.widgetTimingFormat(isNarrow = true))
-        assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
+        assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true, NarrowCompactText))
         assertEquals(NextEventTimingFormat.DatesAndTimes, event.widgetTimingFormat(isNarrow = false))
-        assertTrue(event.isWidgetTimingWrapping(isNarrow = false, is24Hour = true))
+        assertTrue(event.isWidgetTimingWrapping(isNarrow = false, is24Hour = true, WideCompactText))
+    }
+
+    @Test
+    fun `times wrap in the narrow regular card, narrower than the compact one, and in 12-hour format when narrow`() {
+        val event = event(start = LocalDateTime(2026, 11, 1, 8, 0), end = LocalDateTime(2026, 11, 1, 9, 0))
+
+        assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true, NarrowCompactText))
+        assertTrue(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true, NarrowRegularText))
+        assertTrue(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = false, NarrowCompactText))
+        assertFalse(event.isWidgetTimingWrapping(isNarrow = false, is24Hour = false, WideRegularText))
     }
 
     @Test
@@ -53,9 +64,9 @@ class NextEventUiTest {
 
         assertEquals(NextEventTimingFormat.Dates, event.widgetTimingFormat(isNarrow = true))
         assertEquals(event.start.date, event.lastDay)
-        assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
+        assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true, NarrowCompactText))
         assertEquals(NextEventTimingFormat.DatesAndTimes, event.widgetTimingFormat(isNarrow = false))
-        assertTrue(event.isWidgetTimingWrapping(isNarrow = false, is24Hour = true))
+        assertTrue(event.isWidgetTimingWrapping(isNarrow = false, is24Hour = true, WideCompactText))
     }
 
     @Test
@@ -65,7 +76,7 @@ class NextEventUiTest {
 
         assertFalse(event.lastsADayOrMore)
         assertEquals(NextEventTimingFormat.Dates, event.widgetTimingFormat(isNarrow = true))
-        assertTrue(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
+        assertTrue(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true, NarrowCompactText))
     }
 
     @Test
@@ -74,7 +85,7 @@ class NextEventUiTest {
 
         assertTrue(event.lastsADayOrMore)
         assertEquals(NextEventTimingFormat.Dates, event.widgetTimingFormat(isNarrow = true))
-        assertTrue(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
+        assertTrue(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true, NarrowCompactText))
     }
 
     @Test
@@ -112,5 +123,13 @@ class NextEventUiTest {
     private fun event(start: LocalDateTime, end: LocalDateTime, timeZone: TimeZone = TimeZone.UTC): NextEventUi {
         val duration = end.toInstant(timeZone) - start.toInstant(timeZone)
         return NextEventPreviewData.event().copy(start = start, end = end, duration = duration)
+    }
+
+    private companion object {
+        // The card's text width in the widget's sizes, from NextEventCard's measures.
+        val NarrowRegularText = 66.dp
+        val NarrowCompactText = 78.dp
+        val WideRegularText = 136.dp
+        val WideCompactText = 148.dp
     }
 }
