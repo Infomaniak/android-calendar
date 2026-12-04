@@ -39,7 +39,8 @@ sealed interface NextEventAction {
         override val icon get() = R.drawable.ic_widget_kmeet
         override val label get() = RComponents.string.participateKMeetTitle
 
-        override fun intent() = Intent(Intent.ACTION_VIEW, url.toUri())
+        // Browsable, like a link opened from a web page, its scheme lowercased as intent filters expect.
+        override fun intent() = Intent(Intent.ACTION_VIEW, url.toUri().normalizeScheme()).addCategory(Intent.CATEGORY_BROWSABLE)
     }
 
     /** Searches the [query] in a maps app, like the event detail and the reminders do. */
