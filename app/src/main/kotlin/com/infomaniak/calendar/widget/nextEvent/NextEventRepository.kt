@@ -20,7 +20,6 @@ package com.infomaniak.calendar.widget.nextEvent
 import com.infomaniak.calendar.manager.TimeZoneManager
 import com.infomaniak.calendar.utils.account.AccountUtils
 import com.infomaniak.calendar.utils.mapsQuery
-import com.infomaniak.core.common.cancellable
 import com.infomaniak.core.sentry.SentryLog
 import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventDaySlice
@@ -31,13 +30,13 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
@@ -45,6 +44,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** Observes what the next event widget shows, in the settings time zone. */
 @Inject
@@ -62,7 +62,7 @@ class NextEventRepository(
     ) { isConnected, timeZone -> isConnected to timeZone }
         .flatMapLatest { (isConnected, timeZone) ->
             // Logged out, the calendar never emits: the widget shows its empty state.
-            if (isConnected) observeEvents(timeZone) else flow { emit(stateOf(events = emptyList(), timeZone)) }
+            if (isConnected) observeEvents(timeZone) else flowOf(stateOf(events = emptyList(), Clock.System.now(), timeZone))
         }
         .distinctUntilChanged()
 
@@ -80,28 +80,31 @@ class NextEventRepository(
             ),
             calendarManager.observeCalendars(),
         ) { slicesByDay, sections ->
-            stateOf(
-                events = slicesByDay.values.flatten().map(EventDaySlice::event),
-                timeZone = timeZone,
-                primaryCalendarIds = sections.flatMap { it.calendars }.filter { it.isDefaultCalendar }.map { it.id }.toSet(),
-            )
+            slicesByDay.values.flatten().map(EventDaySlice::event) to
+                sections.flatMap { it.calendars }.filter { it.isDefaultCalendar }.map { it.id }.toSet()
+        }.flatMapLatest { (events, primaryCalendarIds) ->
+            val now = Clock.System.now()
+            observeMeetUrl(NextEventFinder.find(events, now, timeZone, primaryCalendarIds), timeZone).map { meetUrl ->
+                stateOf(events, now, timeZone, meetUrl, primaryCalendarIds)
+            }
         }
     }
 
-    private suspend fun stateOf(
+    private fun stateOf(
         events: List<EventSummary>,
+        now: Instant,
         timeZone: TimeZone,
+        meetUrl: String? = null,
         primaryCalendarIds: Set<CalendarId> = emptySet(),
-    ): NextEventWidgetState {
-        val now = Clock.System.now()
-        return NextEventWidgetState(
+    ): NextEventWidgetState =
+        NextEventWidgetState(
             today = now.toLocalDateTime(timeZone).date,
             event = NextEventFinder.find(
                 events = events,
                 now = now,
                 timeZone = timeZone,
                 primaryCalendarIds = primaryCalendarIds,
-            )?.let { it.toNextEventUi(timeZone, it.loadMeetUrl(timeZone)) },
+            )?.toNextEventUi(timeZone, meetUrl),
             nextRefresh = NextEventFinder.nextRefresh(
                 events = events,
                 now = now,
@@ -109,17 +112,21 @@ class NextEventRepository(
                 primaryCalendarIds = primaryCalendarIds,
             ),
         )
-    }
 
-    /** Only read for the event shown, as a summary tells if it has a meet room, not its URL. */
-    private suspend fun EventSummary.loadMeetUrl(timeZone: TimeZone): String? {
-        if (!hasMeetRoom) return null
-        return withTimeoutOrNull(MEET_URL_TIMEOUT) {
-            runCatching { calendarManager.getOccurrence(occurrenceId, timeZone)?.meetRoomUrl }
-                .cancellable()
-                .onFailure { exception -> SentryLog.e(TAG, "Failed to read the next event's kMeet URL", exception) }
-                .getOrNull()
-        }
+    /**
+     * The shown [event]'s kMeet room, observed as a summary only tells if it has one, and its URL may change. Not read
+     * within [MeetUrlTimeout], the event is first shown without it, so a slow read never holds the widget's refresh.
+     */
+    private fun observeMeetUrl(event: EventSummary?, timeZone: TimeZone): Flow<String?> {
+        if (event?.hasMeetRoom != true) return flowOf(null)
+
+        return calendarManager.observeOccurrence(event.occurrenceId, timeZone)
+            .map { occurrence -> occurrence?.meetRoomUrl }
+            .catch { exception ->
+                SentryLog.e(TAG, "Failed to observe the next event's kMeet room", exception)
+                emit(null)
+            }
+            .startingWithin(MeetUrlTimeout, fallback = null)
     }
 
     private fun EventSummary.toNextEventUi(timeZone: TimeZone, meetUrl: String?) = NextEventUi(
@@ -144,6 +151,7 @@ class NextEventRepository(
     companion object {
         private const val TAG = "NextEventRepository"
         private const val LOOK_AHEAD_DAYS = 30
-        private val MEET_URL_TIMEOUT = 5.seconds
+        // Well within the time the widget's updater gives the whole state, NextEventWidgetUpdater's StateTimeout.
+        private val MeetUrlTimeout = 2.seconds
     }
 }
