@@ -17,33 +17,25 @@
  */
 package com.infomaniak.calendar.widget.nextEvent
 
+import android.content.Context
+import android.graphics.Typeface
+import android.text.StaticLayout
+import android.text.TextPaint
 import android.util.TypedValue
+import android.view.ContextThemeWrapper
+import android.widget.TextView
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.glance.LocalContext
-import kotlin.math.ceil
 
-// Glance can't measure its texts, so the widget estimates them from Roboto's metrics, checked against drawn widgets.
+// Glance doesn't measure its texts, so the widget estimates their heights from the font's metrics, checked against drawn
+// widgets, and measures their lines (measuringLineCounter).
 // A line is 1.172 em high, and a TextView keeps 0.155 em of font padding above its first line and below its last. The
 // pixel its height is rounded to is left out: a fraction of a dp, it only eats into the card's padding.
 private const val LineHeight = 1.172f
 private const val FontPadding = 0.155f
-// Character widths in em, rounded up from Roboto's (0.562 em digits, about 0.5 em lowercase letters, 0.65 em capitals,
-// 1 em ideographs), so a text rather gets a line too many than too few. Bold is about 8 % wider.
-private const val SpaceWidth = 0.25f
-private const val NarrowPunctuationWidth = 0.3f
-private const val DigitWidth = 0.57f
-private const val LowercaseWidth = 0.55f
-private const val UppercaseWidth = 0.7f
-private const val OtherWidth = 0.6f
-private const val WideWidth = 1f
-private const val BoldFactor = 1.1f
-private const val NarrowPunctuation = ".,:;'|!-"
-// From CJK radicals on, Basic Multilingual Plane characters are full-width ideographs, kana or hangul.
-private const val FirstWideChar = '\u2E80'
-
 /** This font size in dp, scaled like the widget's texts by the user's font size. */
 @Composable
 internal fun TextUnit.toScaledDp(): Dp {
@@ -58,24 +50,26 @@ internal fun textHeight(fontSize: Dp, lines: Int): Dp = when {
 }
 
 /**
- * The lines [text] takes at [fontSize] in a [width] wide text: each of its lines, between its explicit line breaks, wraps
- * as its characters' estimated widths need.
+ * Counts lines like a launcher lays the widget's texts out: a TextView of the device's default theme, whose typeface,
+ * line breaking and hyphenation Glance's texts keep, made bold like the title's style.
  */
-internal fun estimatedLines(text: String, fontSize: Dp, width: Dp, isBold: Boolean = false): Int {
-    if (width <= 0.dp) return 1
-    val factor = if (isBold) BoldFactor else 1f
-    return text.lines().sumOf { line ->
-        val lineWidth = fontSize * factor * line.fold(0f) { sum, char -> sum + char.estimatedWidth() }
-        ceil(lineWidth / width).toInt().coerceAtLeast(1)
+internal fun measuringLineCounter(context: Context): NextEventLineCounter {
+    val density = context.resources.displayMetrics.density
+    val textView = TextView(ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault))
+    val basePaint = textView.paint
+    val breakStrategy = textView.breakStrategy
+    val hyphenationFrequency = textView.hyphenationFrequency
+    return NextEventLineCounter { text, fontSize, width, isBold ->
+        val widthPx = (width.value * density).toInt()
+        if (widthPx <= 0) return@NextEventLineCounter 1
+        val paint = TextPaint(basePaint).apply {
+            textSize = fontSize.value * density
+            typeface = Typeface.create(basePaint.typeface, if (isBold) Typeface.BOLD else Typeface.NORMAL)
+        }
+        StaticLayout.Builder.obtain(text, 0, text.length, paint, widthPx)
+            .setBreakStrategy(breakStrategy)
+            .setHyphenationFrequency(hyphenationFrequency)
+            .build()
+            .lineCount
     }
-}
-
-private fun Char.estimatedWidth(): Float = when {
-    isWhitespace() -> SpaceWidth
-    this in NarrowPunctuation -> NarrowPunctuationWidth
-    isDigit() -> DigitWidth
-    this >= FirstWideChar && !isSurrogate() -> WideWidth
-    isUpperCase() -> UppercaseWidth
-    isLetter() -> LowercaseWidth
-    else -> OtherWidth
 }

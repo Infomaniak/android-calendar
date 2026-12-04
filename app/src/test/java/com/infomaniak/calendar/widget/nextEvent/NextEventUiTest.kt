@@ -17,8 +17,6 @@
  */
 package com.infomaniak.calendar.widget.nextEvent
 
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -45,25 +43,6 @@ class NextEventUiTest {
         assertFalse(event.lastsADayOrMore)
         assertEquals(NextEventTimingFormat.Times, event.widgetTimingFormat(isNarrow = true))
         assertEquals(NextEventTimingFormat.DatesAndTimes, event.widgetTimingFormat(isNarrow = false))
-    }
-
-    @Test
-    fun `a timing takes the lines its text needs in the card's width`() {
-        assertEquals(1, timingLines("08:00 - 09:00", NarrowCompactText))
-        assertEquals(2, timingLines("08:00 - 09:00", NarrowRegularText))
-        assertEquals(2, timingLines("08:00 AM - 09:00 AM", NarrowCompactText))
-        assertEquals(1, timingLines("08:00 AM - 09:00 AM", WideRegularText))
-        assertEquals(1, timingLines("Nov 19", NarrowCompactText))
-        assertEquals(2, timingLines("Nov 19 - Nov 20", NarrowCompactText))
-        assertEquals(2, timingLines("Nov 19, 10:30 - Nov 20, 11:30", WideCompactText))
-    }
-
-    @Test
-    fun `an all-day label wraps when its translation or the font scale needs it`() {
-        assertEquals(1, timingLines("All day", NarrowRegularText))
-        assertEquals(2, timingLines("Toute la journée", NarrowCompactText))
-        assertEquals(1, timingLines("Toute la journée", WideCompactText))
-        assertEquals(2, estimatedLines("All day", fontSize = 24.dp, width = NarrowRegularText))
     }
 
     @Test
@@ -124,18 +103,8 @@ class NextEventUiTest {
         )
     }
 
-    private fun timingLines(timing: String, width: Dp) = estimatedLines(timing, fontSize = 12.dp, width)
-
     private fun event(start: LocalDateTime, end: LocalDateTime, timeZone: TimeZone = TimeZone.UTC): NextEventUi {
         val duration = end.toInstant(timeZone) - start.toInstant(timeZone)
         return NextEventPreviewData.event().copy(start = start, end = end, duration = duration)
-    }
-
-    private companion object {
-        // The card's text width in the widget's sizes, from NextEventCard's measures.
-        val NarrowRegularText = 66.dp
-        val NarrowCompactText = 78.dp
-        val WideRegularText = 136.dp
-        val WideCompactText = 148.dp
     }
 }
