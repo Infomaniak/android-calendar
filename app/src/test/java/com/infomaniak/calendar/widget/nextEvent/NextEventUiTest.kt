@@ -77,6 +77,32 @@ class NextEventUiTest {
         assertTrue(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
     }
 
+    @Test
+    fun `an event offers to join its meeting first, then to find its place`() {
+        val event = NextEventPreviewData.event(meetUrl = "https://kmeet.infomaniak.com/123", mapsQuery = "Room Léman\nGeneva")
+
+        assertEquals(
+            listOf(NextEventAction.JoinMeet("https://kmeet.infomaniak.com/123"), NextEventAction.OpenMap("Room Léman\nGeneva")),
+            event.actions,
+        )
+    }
+
+    @Test
+    fun `an event without meeting nor place has no action`() {
+        assertEquals(emptyList<NextEventAction>(), NextEventPreviewData.event(meetUrl = null, mapsQuery = " ").actions)
+    }
+
+    @Test
+    fun `a meeting is only joined through a web link`() {
+        val event = NextEventPreviewData.event(meetUrl = "intent://kmeet#Intent;scheme=https;end", mapsQuery = null)
+
+        assertEquals(emptyList<NextEventAction>(), event.actions)
+        assertEquals(
+            listOf(NextEventAction.JoinMeet("HTTP://kmeet.infomaniak.com/123")),
+            event.copy(meetUrl = "HTTP://kmeet.infomaniak.com/123").actions,
+        )
+    }
+
     private fun event(start: LocalDateTime, end: LocalDateTime, timeZone: TimeZone = TimeZone.UTC): NextEventUi {
         val duration = end.toInstant(timeZone) - start.toInstant(timeZone)
         return NextEventPreviewData.event().copy(start = start, end = end, duration = duration)
