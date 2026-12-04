@@ -273,13 +273,17 @@ app/
   day name and month, Foundation's `formatShortDateWithDayName`, above it when not today), or "No event" (also when
   logged out). Taps open the day view on today, the event creation on today or the event detail. The event card fills
   the rest of the widget, its texts at the top and its quick actions (`NextEventUi.actions`: joining its kMeet room,
-  only an http(s) link, then opening its place in a maps app with the event detail's `geo:` query, the shared
-  `EventSummary.mapsQuery()`) as round accent buttons at the bottom end. They open the other app straight from the
-  widget, and are only offered when an app resolves their intent (the manifest's `<queries>` for `geo`, `https` and
-  `http` views). `NextEventCardLayout` fits them in the lines left: their own row, else beside the last text line (the
-  buttons are a line high when compact). `NextEventRepository`
-  (app-scoped) observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone`, reading the meet URL of the
-  event shown only (`getOccurrence`, bounded, as a summary only tells if it has a room). `NextEventWidgetUpdater`
+  only a parsed https link with a host, opened as a `BROWSABLE` view, then opening its place in a maps app with the event
+  detail's `geo:` query, the shared `EventSummary.mapsQuery()`) as round accent buttons at the bottom end, their icon
+  black or white by the WCAG contrast ratio. They open the other app straight from the widget, and are only offered
+  when an app resolves their intent (the manifest's `<queries>` for `geo` views and browsable `https` ones). Each button
+  is laid over the card with a touch area larger than its circle, the texts leaving its room. `NextEventCardLayout`
+  fits them in the lines left, from the texts' and buttons' widths (`nextEventCardTextWidth`, `nextEventActionsWidth`):
+  their own row, else beside the location while it keeps a readable width, else on their own row instead of the
+  location; never beside the timing, so they are left out when it and the day fill the compact card. `NextEventRepository`
+  (app-scoped) observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone` and, for the event shown only,
+  its kMeet URL (`observeOccurrence`, as a summary only tells if it has a room), restarted when the shown event changes;
+  not read within 2 s, below the updater's whole-state timeout, the event is first published without it. `NextEventWidgetUpdater`
   (started from `MainApplication`) owns the drawn `state` (dropped as soon as `onDisabled` reports the last widget
   removed, a run that read it before then not publishing it; the widget waits for one before `provideContent`) and
   refreshes through a single worker (`CoalescedRequests`): triggers only request a refresh, coalesced while one runs.
