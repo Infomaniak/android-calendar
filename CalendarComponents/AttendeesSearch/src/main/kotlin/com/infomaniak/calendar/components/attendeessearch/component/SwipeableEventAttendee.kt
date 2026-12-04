@@ -122,7 +122,7 @@ internal fun SwipeableEventAttendee(
             ) { onLongClick ->
                 val onLongClick = onLongClick.takeIf { enableDismissFromEndToStart() }
                 // long clicks need to always have a click to work
-                val onClick = if (onLongClick != null) onClick ?: {} else null
+                val onClick = if (onLongClick != null) onClick ?: {} else onClick
 
                 EventAttendee(
                     attendee,
