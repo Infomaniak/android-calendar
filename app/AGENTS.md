@@ -269,7 +269,8 @@ app/
   otherwise its times only, even across midnight) showing today (settings time zone) with a "+" creating an event on it,
   over the next event within 30 days (`NextEventFinder`, on the first day with an ongoing or upcoming event: an ongoing
   event stays until its end, the one started first winning; that day's timed events come first, its all-day ones, always
-  labelled "All day", only shown once no timed one is left; cancelled ones skipped; "Tomorrow" or its short date with
+  labelled "All day", only shown once no timed one is left; only confirmed ones shown: neither cancelled nor tentative, and
+  accepted, still awaiting an answer or not an invitation; "Tomorrow" or its short date with
   day name and month, Foundation's `formatShortDateWithDayName`, above it when not today), or "No event" (also when
   logged out). Taps open the day view on today, the event creation on today or the event detail. The event card fills
   the rest of the widget, its texts at the top and its quick actions (`NextEventUi.actions`: joining its kMeet room,
