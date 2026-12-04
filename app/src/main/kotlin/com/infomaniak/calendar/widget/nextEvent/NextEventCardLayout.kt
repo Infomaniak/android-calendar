@@ -19,49 +19,94 @@ package com.infomaniak.calendar.widget.nextEvent
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 
 /**
- * What the event card shows in the lines the widget has room for, from the day it happens to its location: 3 in the
- * compact layout, 4 in the regular one. The quick actions take a row of their own, or share the location's line when
- * it leaves enough width to read it, never the timing's: its wrapping is estimated on the card's whole width. The
- * location makes room for them otherwise, and without a line left, they're left out (the event detail has them).
+ * How the event card fills the height its texts have below the event's title and timing, always shown. Its quick
+ * actions first, on a row of their own, or sharing the location's line when no row is left and it leaves enough width
+ * to read it, never the timing's. The location makes room for them otherwise, and without room left, they're left out
+ * (the event detail has them). The title and the location then get the lines left in turn, as long as they still need
+ * some, then the remaining ones in case they were underestimated: they're only ellipsized when they don't fit.
  */
-data class NextEventCardLayout(val showLocation: Boolean, val actionsPlacement: NextEventActionsPlacement) {
+data class NextEventCardLayout(
+    val titleMaxLines: Int,
+    val locationMaxLines: Int,
+    val actionsPlacement: NextEventActionsPlacement,
+) {
+
+    val showLocation: Boolean get() = locationMaxLines > 0
 
     companion object {
-        private const val COMPACT_LINES = 3
-        private const val REGULAR_LINES = 4
 
         /** The narrowest a location is still worth reading beside the actions: about 8 characters. */
         internal val MinLocationWidth = 48.dp
 
         /**
-         * Places [actionsWidth] of actions (none at zero), for a card whose texts are [textWidth] wide, both measured
-         * like [NextEventCard] lays them out.
+         * Lays the card's texts out in [textWidth] by [textHeight], with [actionsWidth] by [actionsHeight] of actions
+         * (none at zero), all measured like [NextEventCard] lays them out, its font sizes scaled to dp.
          */
         fun of(
-            isCompact: Boolean,
-            hasDay: Boolean,
-            isTimingWrapping: Boolean,
-            hasLocation: Boolean,
+            title: String,
+            location: String?,
+            timingLines: Int,
             textWidth: Dp,
+            textHeight: Dp,
+            titleFontSize: Dp,
+            detailFontSize: Dp,
             actionsWidth: Dp,
+            actionsHeight: Dp,
         ): NextEventCardLayout {
-            val lines = if (isCompact) COMPACT_LINES else REGULAR_LINES
-            val linesBeforeLocation = (if (hasDay) 1 else 0) + (if (isTimingWrapping) 2 else 1)
-            val hasRoomForLocation = hasLocation && linesBeforeLocation < lines
-
-            return when {
-                actionsWidth <= 0.dp -> NextEventCardLayout(hasRoomForLocation, NextEventActionsPlacement.None)
-                hasRoomForLocation && linesBeforeLocation + 1 < lines -> {
-                    NextEventCardLayout(showLocation = true, NextEventActionsPlacement.OwnRow)
+            fun height(titleLines: Int, locationLines: Int, placement: NextEventActionsPlacement): Dp {
+                val locationHeight = textHeight(detailFontSize, locationLines)
+                return textHeight(titleFontSize, titleLines) + textHeight(detailFontSize, timingLines) + when (placement) {
+                    NextEventActionsPlacement.None -> locationHeight
+                    NextEventActionsPlacement.OwnRow -> locationHeight + actionsHeight
+                    NextEventActionsPlacement.BesideLocation -> max(locationHeight, actionsHeight)
                 }
-                hasRoomForLocation && textWidth - actionsWidth >= MinLocationWidth -> {
-                    NextEventCardLayout(showLocation = true, NextEventActionsPlacement.BesideLocation)
-                }
-                linesBeforeLocation < lines -> NextEventCardLayout(showLocation = false, NextEventActionsPlacement.OwnRow)
-                else -> NextEventCardLayout(showLocation = false, NextEventActionsPlacement.None)
             }
+
+            val hasLocation = location != null
+            val besideLocationWidth = textWidth - actionsWidth
+            val placements = when {
+                actionsWidth <= 0.dp -> listOf(1 to NextEventActionsPlacement.None)
+                else -> listOf(
+                    1 to NextEventActionsPlacement.OwnRow,
+                    1 to NextEventActionsPlacement.BesideLocation,
+                    0 to NextEventActionsPlacement.OwnRow,
+                    1 to NextEventActionsPlacement.None,
+                )
+            }
+            val (locationLines, placement) = placements.firstOrNull { (locationLines, placement) ->
+                val isLocationReadable = placement != NextEventActionsPlacement.BesideLocation ||
+                    besideLocationWidth >= MinLocationWidth
+                (locationLines == 0 || hasLocation && isLocationReadable) &&
+                    height(1, locationLines, placement) <= textHeight
+            } ?: (0 to NextEventActionsPlacement.None)
+
+            val locationWidth = if (placement == NextEventActionsPlacement.BesideLocation) besideLocationWidth else textWidth
+            val titleNeed = estimatedLines(title, titleFontSize, textWidth, isBold = true)
+            val locationNeed = location?.let { estimatedLines(it, detailFontSize, locationWidth) } ?: 0
+
+            var titleMaxLines = 1
+            var locationMaxLines = locationLines
+            fun grow(titleNeed: Int, locationNeed: Int) {
+                do {
+                    var hasGrown = false
+                    if (titleMaxLines < titleNeed && height(titleMaxLines + 1, locationMaxLines, placement) <= textHeight) {
+                        titleMaxLines++
+                        hasGrown = true
+                    }
+                    val isLocationGrowing = locationMaxLines in 1 until locationNeed
+                    if (isLocationGrowing && height(titleMaxLines, locationMaxLines + 1, placement) <= textHeight) {
+                        locationMaxLines++
+                        hasGrown = true
+                    }
+                } while (hasGrown)
+            }
+            grow(titleNeed, locationNeed)
+            grow(Int.MAX_VALUE, Int.MAX_VALUE)
+
+            return NextEventCardLayout(titleMaxLines, locationMaxLines, placement)
         }
     }
 }
