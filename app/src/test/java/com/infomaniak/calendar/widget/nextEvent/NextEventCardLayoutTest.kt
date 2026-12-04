@@ -20,6 +20,7 @@ package com.infomaniak.calendar.widget.nextEvent
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NextEventCardLayoutTest {
@@ -27,75 +28,106 @@ class NextEventCardLayoutTest {
     @Test
     fun `the actions get their own row when a line is left`() {
         assertEquals(
-            NextEventCardLayout(showLocation = true, actionsPlacement = NextEventActionsPlacement.OwnRow),
-            layout(isCompact = false, hasDay = true, isTimingWrapping = false, textWidth = NarrowRegularText),
+            NextEventCardLayout(1, 1, NextEventActionsPlacement.OwnRow),
+            layout(textWidth = NarrowRegularText, textHeight = 80.dp, actionsWidth = RegularActions, actionsHeight = 24.dp),
         )
         assertEquals(
-            NextEventCardLayout(showLocation = false, actionsPlacement = NextEventActionsPlacement.OwnRow),
-            layout(isCompact = true, hasDay = false, isTimingWrapping = false, hasLocation = false),
+            NextEventCardLayout(1, 0, NextEventActionsPlacement.OwnRow),
+            layout(location = null, textHeight = CompactText),
         )
     }
 
     @Test
     fun `the actions share the location's line when none is left and it stays wide enough`() {
         assertEquals(
-            NextEventCardLayout(showLocation = true, actionsPlacement = NextEventActionsPlacement.BesideLocation),
-            layout(isCompact = true, hasDay = true, isTimingWrapping = false, textWidth = WideCompactText),
-        )
-        assertEquals(
-            NextEventCardLayout(showLocation = true, actionsPlacement = NextEventActionsPlacement.BesideLocation),
-            layout(isCompact = true, hasDay = false, isTimingWrapping = true, textWidth = 78.dp, actionsWidth = 24.dp),
+            NextEventCardLayout(1, 1, NextEventActionsPlacement.BesideLocation),
+            layout(textHeight = CompactText),
         )
     }
 
     @Test
     fun `a location too narrow beside the actions makes room for their own row`() {
         assertEquals(
-            NextEventCardLayout(showLocation = false, actionsPlacement = NextEventActionsPlacement.OwnRow),
-            layout(isCompact = true, hasDay = true, isTimingWrapping = false, textWidth = 78.dp, actionsWidth = 56.dp),
-        )
-        assertEquals(
-            NextEventCardLayout(showLocation = false, actionsPlacement = NextEventActionsPlacement.OwnRow),
-            layout(isCompact = false, hasDay = true, isTimingWrapping = true, textWidth = NarrowRegularText, actionsWidth = 32.dp),
+            NextEventCardLayout(1, 0, NextEventActionsPlacement.OwnRow),
+            layout(textWidth = 78.dp, textHeight = CompactText),
         )
     }
 
     @Test
     fun `the actions never share the timing's line, left out when it fills the card`() {
         assertEquals(
-            NextEventCardLayout(showLocation = false, actionsPlacement = NextEventActionsPlacement.None),
-            layout(isCompact = true, hasDay = true, isTimingWrapping = true, textWidth = WideCompactText),
-        )
-        assertEquals(
-            NextEventCardLayout(showLocation = false, actionsPlacement = NextEventActionsPlacement.None),
-            layout(isCompact = true, hasDay = true, isTimingWrapping = true, hasLocation = false, textWidth = WideCompactText),
+            NextEventCardLayout(1, 0, NextEventActionsPlacement.None),
+            layout(timingLines = 2, textHeight = CompactText),
         )
     }
 
     @Test
     fun `without actions, only the location depends on the room left`() {
         assertEquals(
-            NextEventCardLayout(showLocation = true, actionsPlacement = NextEventActionsPlacement.None),
-            layout(isCompact = true, hasDay = true, isTimingWrapping = false, actionsWidth = 0.dp),
+            NextEventCardLayout(1, 1, NextEventActionsPlacement.None),
+            layout(textHeight = CompactText, actionsWidth = 0.dp, actionsHeight = 0.dp),
         )
         assertEquals(
-            NextEventCardLayout(showLocation = false, actionsPlacement = NextEventActionsPlacement.None),
-            layout(isCompact = true, hasDay = true, isTimingWrapping = true, actionsWidth = 0.dp),
+            NextEventCardLayout(1, 0, NextEventActionsPlacement.None),
+            layout(timingLines = 2, textHeight = CompactText, actionsWidth = 0.dp, actionsHeight = 0.dp),
         )
     }
 
+    @Test
+    fun `long texts share the free height, ellipsized only beyond it`() {
+        val layout = layout(
+            title = "Quarterly planning with the whole product team",
+            location = "Infomaniak, Rue Eugène-Marziano 25, 1227 Les Acacias",
+            textWidth = 86.dp,
+            textHeight = TallText,
+            actionsWidth = RegularActions,
+            actionsHeight = 24.dp,
+        )
+
+        assertEquals(NextEventCardLayout(3, 2, NextEventActionsPlacement.OwnRow), layout)
+    }
+
+    @Test
+    fun `short texts keep the free height in case they were underestimated, without overflowing`() {
+        val layout = layout(textWidth = 86.dp, textHeight = TallText, actionsWidth = 0.dp, actionsHeight = 0.dp)
+
+        assertEquals(NextEventCardLayout(4, 3, NextEventActionsPlacement.None), layout)
+        val height = textHeight(TitleFontSize, layout.titleMaxLines) + textHeight(DetailFontSize, 1) +
+            textHeight(DetailFontSize, layout.locationMaxLines)
+        assertTrue(height <= TallText)
+    }
+
     private fun layout(
-        isCompact: Boolean,
-        hasDay: Boolean,
-        isTimingWrapping: Boolean,
-        hasLocation: Boolean = true,
+        title: String = "Lunch",
+        location: String? = "Home",
+        timingLines: Int = 1,
         textWidth: Dp = WideCompactText,
-        actionsWidth: Dp = 56.dp,
-    ) = NextEventCardLayout.of(isCompact, hasDay, isTimingWrapping, hasLocation, textWidth, actionsWidth)
+        textHeight: Dp,
+        actionsWidth: Dp = CompactActions,
+        actionsHeight: Dp = 16.dp,
+    ) = NextEventCardLayout.of(
+        title = title,
+        location = location,
+        timingLines = timingLines,
+        textWidth = textWidth,
+        textHeight = textHeight,
+        titleFontSize = TitleFontSize,
+        detailFontSize = DetailFontSize,
+        actionsWidth = actionsWidth,
+        actionsHeight = actionsHeight,
+    )
 
     private companion object {
+        val TitleFontSize = 14.dp
+        val DetailFontSize = 12.dp
         // The texts' width in the widget's narrowest regular and widest compact sizes, from NextEventCard's measures.
         val NarrowRegularText = 66.dp
         val WideCompactText = 148.dp
+        // The texts' height in the smallest compact widget, under a day, and in a taller regular one.
+        val CompactText = 52.dp
+        val TallText = 134.dp
+        // Both actions' width, compact and regular.
+        val CompactActions = 56.dp
+        val RegularActions = 72.dp
     }
 }

@@ -257,10 +257,9 @@ app/
   the settings time zone when navigating, so a widget not redrawn since midnight can't open yesterday. The activity is
   exported: unreadable extras are ignored.
 - **Next event widget** (`widget/nextEvent/`, Jetpack Glance): a fixed 2×2 widget (`resizeMode="none"`;
-  `SizeMode.Responsive` only to adapt to the launcher's cells: an abbreviated weekday below `NextEventWidgetWideWidth`,
-  a compact layout below `NextEventWidgetRegularHeight` fitting 3 lines below the title at 110 dp; the timing may wrap
-  on 2 lines, the compact layout then leaving the location out under a day label (`isWidgetTimingWrapping`, estimated
-  per format as Glance can't measure text), and its timing's format is picked by `widgetTimingFormat`
+  `SizeMode.Exact`, drawn at the size the launcher gives its cells: an abbreviated weekday below `NextEventWidgetWideWidth`,
+  a compact layout below `NextEventWidgetRegularHeight`; the timing may wrap on 2 lines (`isWidgetTimingWrapping`,
+  estimated per format as Glance can't measure text), and its timing's format is picked by `widgetTimingFormat`
   (`NextEventTimingFormat`): in a wide widget, a timed event ending on another date than its start's (its actual end,
   midnight included) shows its dates and times, otherwise its times only; a narrow widget shows only the dates of an
   event during which 24 hours or more elapse (`NextEventUi.lastsADayOrMore`, from its `duration` between instants) or
@@ -279,10 +278,13 @@ app/
   black or white by the WCAG contrast ratio. They open the other app straight from the widget, and are only offered
   when an app resolves their intent (the manifest's `<queries>` for `geo` views and browsable `https` ones). Each button
   is laid over the card with a touch area larger than its circle, the texts leaving its room. `NextEventCardLayout`
-  fits them in the lines left, from the texts' and buttons' widths (`nextEventCardTextWidth`, `nextEventActionsWidth`,
-the former also estimating whether the timing wraps, `isWidgetTimingWrapping`):
-  their own row, else beside the location while it keeps a readable width, else on their own row instead of the
-  location; never beside the timing, so they are left out when it and the day fill the compact card. `NextEventRepository`
+  fits the texts and buttons in the card's free height, from their widths and heights (`nextEventCardTextWidth`,
+  `nextEventCardTextHeight`, `nextEventActionsWidth`; the text width also estimating whether the timing wraps,
+  `isWidgetTimingWrapping`). Text heights and line counts are estimated from the font size scaled by the user's font
+  scale (`NextEventTextMeasures`, measured on device). The buttons go on their own row, else beside the location while it
+  keeps a readable width, else on their own row instead of the location, else they are left out. They never go beside
+  the timing, which always shows in full. The title and the location then wrap over the lines still free, one at a time
+  (`titleMaxLines`, `locationMaxLines`), ellipsized only past them. `NextEventRepository`
   (app-scoped) observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone` and, for the event shown only,
   its kMeet URL (`observeOccurrence`, as a summary only tells if it has a room), restarted when the shown event changes;
   not read within 2 s, below the updater's whole-state timeout, the event is first published with the last URL observed
