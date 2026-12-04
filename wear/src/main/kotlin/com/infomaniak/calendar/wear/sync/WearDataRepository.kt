@@ -122,18 +122,11 @@ class WearDataRepository(private val context: Context) {
     fun requestDetail(event: WearEvent) {
         _detailState.value = DetailState.Loading(event)
         scope.launch {
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    // Sent to every connected node; the calendar phone answers.
-                    val nodes = Tasks.await(Wearable.getNodeClient(context).connectedNodes)
-                    nodes.forEach { node ->
-                        Tasks.await(
-                            Wearable.getMessageClient(context)
-                                .sendMessage(node.id, WearSyncProtocol.MESSAGE_GET_EVENT_DETAIL, event.occurrenceId.encodeToByteArray()),
-                        )
-                    }
-                }
-            }
+            // Sent to every connected node; the calendar phone answers.
+            sendToConnectedNodes(
+                path = WearSyncProtocol.MESSAGE_GET_EVENT_DETAIL,
+                payload = event.occurrenceId.encodeToByteArray(),
+            )
         }
     }
 
@@ -143,6 +136,21 @@ class WearDataRepository(private val context: Context) {
         ?.flatMap { week -> week.days.asSequence() }
         ?.flatMap { day -> day.events.asSequence() }
         ?.firstOrNull { it.dayOccurrenceId == dayOccurrenceId }
+
+    /** Sends [payload] to every connected node on [path]; the calendar phone answers. */
+    private suspend fun sendToConnectedNodes(path: String, payload: ByteArray = byteArrayOf()) {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val nodes = Tasks.await(Wearable.getNodeClient(context).connectedNodes)
+                if (nodes.isEmpty()) {
+                    Log.w(TAG, "send $path skipped: no connected phone node")
+                }
+                nodes.forEach { node ->
+                    Tasks.await(Wearable.getMessageClient(context).sendMessage(node.id, path, payload))
+                }
+            }.onFailure { Log.e(TAG, "send $path failed", it) }
+        }
+    }
 
     /** Entry point of the watch-side message listener. */
     private fun onMessageReceived(message: MessageEvent) {
@@ -191,7 +199,7 @@ class WearDataRepository(private val context: Context) {
     }
 
     private fun decodePlanning(raw: ByteArray): WearPlanningData? = runCatching {
-        WearProtocolJson.decodePlanning(raw.decodeToString())
+        WearProtocolJson.decodePlanningBytes(raw)
     }.onFailure { Log.e(TAG, "planning decode failed", it) }.getOrNull()
 
     private companion object {

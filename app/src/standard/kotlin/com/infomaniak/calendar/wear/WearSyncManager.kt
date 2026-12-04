@@ -123,14 +123,17 @@ class WearSyncManager(
 
         withContext(Dispatchers.IO) {
             // Raw bytes, not a DataMap: the watch reads `dataItem.data` directly, and the JSON
-            // payload already carries `generatedAtEpochMs`.
+            // payload already carries `generatedAtEpochMs`. Gzipped: the plain JSON outgrows the
+            // ~100 KB DataItem cap on busy calendars, the watch un-gzips by magic bytes.
+            val rawJson = WearProtocolJson.encodePlanning(planning).encodeToByteArray()
+            val payload = WearProtocolJson.gzip(rawJson)
             val request = PutDataRequest.create(WearSyncProtocol.DATA_ITEM_PATH)
-                .setData(WearProtocolJson.encodePlanning(planning).encodeToByteArray())
+                .setData(payload)
                 .setUrgent()
 
             try {
                 Tasks.await(Wearable.getDataClient(context).putDataItem(request))
-                Log.d(TAG, "planning pushed: ${planning.weeks.size} weeks")
+                Log.d(TAG, "planning pushed: ${planning.weeks.size} weeks, ${rawJson.size} bytes -> ${payload.size} gzipped")
             } catch (e: Exception) {
                 Log.e(TAG, "planning push failed", e)
             }

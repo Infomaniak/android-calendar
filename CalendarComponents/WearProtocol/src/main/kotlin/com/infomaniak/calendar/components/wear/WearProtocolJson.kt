@@ -17,6 +17,9 @@
  */
 package com.infomaniak.calendar.components.wear
 
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 import kotlinx.serialization.json.Json
 
 /**
@@ -24,6 +27,9 @@ import kotlinx.serialization.json.Json
  * neither consumer needs to depend on kotlinx.serialization directly.
  */
 object WearProtocolJson {
+
+    private const val GZIP_FIRST_MAGIC_BYTE = 0x1F
+    private const val GZIP_SECOND_MAGIC_BYTE = 0x8B.toByte()
 
     val json: Json = Json {
         ignoreUnknownKeys = true
@@ -33,6 +39,33 @@ object WearProtocolJson {
     fun encodePlanning(data: WearPlanningData): String = json.encodeToString(data)
 
     fun decodePlanning(raw: String): WearPlanningData = json.decodeFromString(raw)
+
+    /**
+     * Gzips [raw]. The planning DataItem grows past the ~100 KB DataItem cap on busy calendars
+     * (`DATA_ITEM_TOO_LARGE`); the repetitive JSON compresses by an order of magnitude.
+     */
+    fun gzip(raw: ByteArray): ByteArray {
+        val buffer = ByteArrayOutputStream(raw.size / 2)
+        GZIPOutputStream(buffer).use { stream -> stream.write(raw) }
+        return buffer.toByteArray()
+    }
+
+    /** Inverse of [gzip]. */
+    fun gunzip(bytes: ByteArray): ByteArray = GZIPInputStream(bytes.inputStream()).use { it.readBytes() }
+
+    /**
+     * Decodes the planning from raw DataItem bytes, un-gzipping compressed payloads while still
+     * accepting the plain JSON of items persisted by older phone builds (sniffed on the gzip magic
+     * bytes: plain JSON starts with `{`, gzip with `1F 8B`).
+     */
+    fun decodePlanningBytes(bytes: ByteArray): WearPlanningData {
+        val raw = if (bytes.size >= 2 && bytes[0] == GZIP_FIRST_MAGIC_BYTE.toByte() && bytes[1] == GZIP_SECOND_MAGIC_BYTE) {
+            gunzip(bytes)
+        } else {
+            bytes
+        }
+        return json.decodeFromString(raw.decodeToString())
+    }
 
     fun encodeDetail(detail: WearEventDetail): String = json.encodeToString(detail)
 

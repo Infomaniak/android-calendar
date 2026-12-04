@@ -115,4 +115,30 @@ class WearProtocolJsonTest {
         assertTrue(WearSyncProtocol.MESSAGE_EVENT_DETAIL.startsWith("/calendar/"))
         assertTrue(WearSyncProtocol.MESSAGE_EVENT_DETAIL_UNAVAILABLE.startsWith("/calendar/"))
     }
+
+    @Test
+    fun `planning survives a gzipped byte round-trip`() {
+        val data = WearPlanningData(
+            generatedAtEpochMs = 1_764_729_600_000,
+            weeks = listOf(
+                WearWeek(
+                    firstDay = "2026-12-01",
+                    lastDay = "2026-12-07",
+                    weekNumber = 49,
+                    days = listOf(WearDay(date = "2026-12-02", events = emptyList())),
+                ),
+            ),
+        )
+        val gzipped = WearProtocolJson.gzip(WearProtocolJson.encodePlanning(data).encodeToByteArray())
+
+        assertEquals(data, WearProtocolJson.decodePlanningBytes(gzipped))
+    }
+
+    @Test
+    fun `planning decodes the plain JSON persisted by older phone builds`() {
+        val data = WearPlanningData(generatedAtEpochMs = 42, weeks = emptyList())
+        val plain = WearProtocolJson.encodePlanning(data).encodeToByteArray()
+
+        assertEquals(data, WearProtocolJson.decodePlanningBytes(plain))
+    }
 }
