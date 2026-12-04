@@ -39,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -83,7 +84,7 @@ private fun QuantityPicker(state: DurationScrollPickerState, modifier: Modifier 
     ScrollPicker(
         items = UnitValues,
         state = state.quantityScrollPickerState,
-        contentDescription = null, // TODO
+        contentDescription = stringResource(R.string.contentDescriptionAmount),
         loop = true,
         onInput = String::toIntOrNull,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
@@ -112,7 +113,7 @@ private fun UnitPicker(state: DurationScrollPickerState, modifier: Modifier = Mo
     ScrollPicker(
         items = DurationScrollPickerUnit.entries,
         state = state.unitScrollPickerState,
-        contentDescription = null, // TODO
+        contentDescription = stringResource(R.string.contentDescriptionUnit),
         loop = false,
         itemLabel = { unit -> unit.getLabel(resources, state.quantity) },
         onInput = { text ->

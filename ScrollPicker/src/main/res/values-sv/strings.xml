@@ -16,6 +16,8 @@
   ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
   -->
 <resources>
+    <string name="contentDescriptionAmount">Antal</string>
+    <string name="contentDescriptionUnit">Enhet</string>
     <plurals name="hourAmount">
         <item quantity="one">%d timme</item>
         <item quantity="other">%d timmar</item>
