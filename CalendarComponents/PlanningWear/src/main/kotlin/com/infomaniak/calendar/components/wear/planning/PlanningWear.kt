@@ -40,12 +40,16 @@ import androidx.wear.compose.material3.ScreenScaffoldDefaults
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
-import androidx.wear.tooling.preview.devices.WearDevices
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.models.YearWeek
 import com.infomaniak.calendar.components.foundation.state.rememberToday
 import com.infomaniak.calendar.components.resources.R
 import kotlinx.datetime.LocalDate
+
+// `wear-tooling-preview` device ids, inlined: the library is debugImplementation-only, so
+// referencing `WearDevices` here would break the release variants.
+private const val SmallRoundDevice = "id:wearos_small_round"
+private const val SquareDevice = "id:wearos_square"
 
 /**
  * The planning view for Wear OS: a [TransformingLazyColumn] of ISO week headers, day headers and
@@ -147,7 +151,7 @@ private const val WeekHeaderContentType = "weekHeader"
 private const val DayHeaderContentType = "dayHeader"
 private const val EventRowContentType = "eventRow"
 
-@Preview(device = WearDevices.SMALL_ROUND)
+@Preview(device = SmallRoundDevice)
 @Composable
 private fun PreviewPlanningRound(@PreviewParameter(WeekEventsWearPreviewParameter::class) weekEvents: Map<YearWeek, Map<LocalDate, List<EventSummaryUi>>>) {
     MaterialTheme {
@@ -155,7 +159,7 @@ private fun PreviewPlanningRound(@PreviewParameter(WeekEventsWearPreviewParamete
     }
 }
 
-@Preview(device = WearDevices.SQUARE)
+@Preview(device = SquareDevice)
 @Composable
 private fun PreviewPlanningSquare(@PreviewParameter(WeekEventsWearPreviewParameter::class) weekEvents: Map<YearWeek, Map<LocalDate, List<EventSummaryUi>>>) {
     MaterialTheme {

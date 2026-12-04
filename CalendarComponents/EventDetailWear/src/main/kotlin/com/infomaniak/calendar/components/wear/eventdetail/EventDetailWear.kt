@@ -224,7 +224,11 @@ private fun DetailRowWear(label: String?, text: String, modifier: Modifier = Mod
 private const val TitleContentType = "title"
 private const val RowContentType = "row"
 
-@Preview(device = androidx.wear.tooling.preview.devices.WearDevices.SMALL_ROUND)
+// `wear-tooling-preview` device ids, inlined: the library is debugImplementation-only, so
+// referencing `WearDevices` here would break the release variants.
+private const val SmallRoundDevice = "id:wearos_small_round"
+
+@Preview(device = SmallRoundDevice)
 @Composable
 private fun Preview() {
     MaterialTheme {
