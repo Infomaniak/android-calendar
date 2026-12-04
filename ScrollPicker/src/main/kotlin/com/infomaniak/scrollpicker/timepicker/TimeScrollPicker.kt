@@ -59,7 +59,6 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalTime
 import java.text.DateFormatSymbols
 
-private val PreferredWheelWidth = 110.dp
 private val Hours24 = (0..23).toList()
 
 /**
@@ -79,10 +78,10 @@ fun TimeScrollPicker(
     LaunchedEffect(state) { state.syncWheels { currentOnTimeChange(it) } }
 
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        // Wheels share the width left by the separators, shrinking below PreferredWheelWidth when it runs out.
+        // Wheels share the width left by the separators, shrinking below MinWheelWidth when it runs out.
         val wheelModifier = Modifier
             .weight(1f, fill = false)
-            .width(PreferredWheelWidth)
+            .width(ScrollPickerDefaults.MinWheelWidth)
 
         if (is24Hour) {
             HourPicker24(state, modifier = wheelModifier)

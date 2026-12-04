@@ -18,6 +18,7 @@
 package com.infomaniak.scrollpicker.durationPicker
 
 import android.content.res.Resources
+import android.icu.text.PluralRules
 import android.os.Parcelable
 import androidx.annotation.PluralsRes
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -41,13 +43,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.infomaniak.scrollpicker.R
 import com.infomaniak.scrollpicker.ScrollPicker
+import com.infomaniak.scrollpicker.ScrollPickerDefaults
 import com.infomaniak.scrollpicker.ScrollPickerGroupState
 import com.infomaniak.scrollpicker.ScrollPickerState
+import com.infomaniak.scrollpicker.rememberWidestTextWidth
+import com.infomaniak.scrollpicker.representativesFor
 import kotlinx.parcelize.Parcelize
+import java.util.Locale
 
-private val PreferredQuantityWheelWidth = 70.dp
-private val PreferredUnitWheelWidth = 180.dp
-private val UnitRange = 1.rangeTo(999).toList() // Like all other calendar apps
+private val UnitRange = 1..999 // Like all other calendar apps
+private val UnitValues = UnitRange.toList()
 
 @Composable
 fun DurationScrollPicker(
@@ -59,13 +64,13 @@ fun DurationScrollPicker(
             state = state,
             modifier = Modifier
                 .weight(1f, fill = false)
-                .widthIn(min = PreferredQuantityWheelWidth),
+                .widthIn(min = ScrollPickerDefaults.MinWheelWidth),
         )
         UnitPicker(
             state = state,
             modifier = Modifier
-                .weight(2f, fill = false)
-                .widthIn(min = PreferredUnitWheelWidth),
+                .weight(1f, fill = false)
+                .widthIn(min = ScrollPickerDefaults.MinWheelWidth),
         )
     }
 }
@@ -73,7 +78,7 @@ fun DurationScrollPicker(
 @Composable
 private fun QuantityPicker(state: DurationScrollPickerState, modifier: Modifier = Modifier) {
     ScrollPicker(
-        items = UnitRange,
+        items = UnitValues,
         state = state.quantityScrollPickerState,
         contentDescription = null, // TODO
         loop = true,
@@ -86,6 +91,15 @@ private fun QuantityPicker(state: DurationScrollPickerState, modifier: Modifier 
 @Composable
 private fun UnitPicker(state: DurationScrollPickerState, modifier: Modifier = Modifier) {
     val resources = LocalResources.current
+    val locale = resources.configuration.locales[0]
+
+    val unitLabels = remember(resources, locale) { resources.allUnitLabels(UnitRange, locale) }
+    val unitWidth = rememberWidestTextWidth(
+        texts = unitLabels,
+        textStyle = ScrollPickerDefaults.textStyle,
+        secondaryTextStyle = ScrollPickerDefaults.inactiveTextStyle,
+    )
+
     ScrollPicker(
         items = DurationScrollPickerUnit.entries,
         state = state.unitScrollPickerState,
@@ -95,6 +109,7 @@ private fun UnitPicker(state: DurationScrollPickerState, modifier: Modifier = Mo
         onInput = { DurationScrollPickerUnit.Day }, // TODO
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         modifier = modifier,
+        intrinsicWidth = unitWidth,
     )
 }
 
@@ -136,6 +151,18 @@ enum class DurationScrollPickerUnit(@PluralsRes private val labelRes: Int) {
     fun getLabel(resources: Resources, unitQuantity: Int): String = resources.getQuantityString(labelRes, unitQuantity)
 }
 
+private fun Resources.allUnitLabels(range: IntRange, locale: Locale): List<String> {
+    val pluralRules = PluralRules.forLocale(locale)
+    val representativeQuantities = range.representativesFor(pluralRules.keywords.size) {
+        pluralRules.select(it.toDouble())
+    }
+    return buildSet(capacity = DurationScrollPickerUnit.entries.size * representativeQuantities.size) {
+        DurationScrollPickerUnit.entries.forEach { unit ->
+            representativeQuantities.forEach { quantity -> add(unit.getLabel(this@allUnitLabels, quantity)) }
+        }
+    }.toList()
+}
+
 @Preview
 @Composable
 private fun Preview() {
@@ -154,11 +181,11 @@ private fun Preview() {
 
 @Preview(widthDp = 240)
 @Composable
-private fun PrevieNarrow() {
+private fun PreviewNarrow() {
     MaterialTheme {
         Scaffold {
             DurationScrollPicker(
-                rememberDurationScrollPickerState(10, DurationScrollPickerUnit.Day),
+                rememberDurationScrollPickerState(10, DurationScrollPickerUnit.Month),
                 modifier = Modifier
                     .padding(it)
                     .padding(top = 56.dp),
