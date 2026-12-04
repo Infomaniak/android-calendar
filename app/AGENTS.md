@@ -22,7 +22,7 @@ Kotlin Multiplatform library.
 ## Context Map
 
 ```
-app/src/main/java/com/infomaniak/calendar/
+app/src/main/kotlin/com/infomaniak/calendar/
 ├── MainApplication.kt              # Application class, initialises Metro AppGraph, Sentry and Matomo
 ├── MainActivity.kt                 # Single Activity, hosts Compose content
 ├── MatomoCalendar.kt               # Matomo tracker (implements Core's Matomo interface)
@@ -281,7 +281,7 @@ rather than by a runtime `if`:
 
 | Piece | Where |
 |---|---|
-| `CaldavDebugConfig` implementation | `src/debug/java/…` — `src/release/java/…` holds a stub returning `null` |
+| `CaldavDebugConfig` implementation | `src/debug/kotlin/…` — `src/release/kotlin/…` holds a stub returning `null` |
 | `CALDAV_DEBUG_PROXY_URL` | declared on the `debug` build type only, so it doesn't exist in release |
 | The root CA assets | live in the `debug` source set only, so they are absent from release APKs |
 
@@ -435,9 +435,9 @@ fun MyComponent(
 
 ### Testing
 
-- **Unit Tests**: `app/src/test/java/com/infomaniak/calendar/`
+- **Unit Tests**: `app/src/test/kotlin/com/infomaniak/calendar/`
     - JUnit 4 (`libs.junit`). Add MockK or other tools through the version catalog if needed.
-- **UI / Instrumented Tests**: `app/src/androidTest/java/com/infomaniak/calendar/`
+- **UI / Instrumented Tests**: `app/src/androidTest/kotlin/com/infomaniak/calendar/`
     - Compose UI Test (`androidx-compose-ui-test-junit4`) and Espresso (`androidx-espresso-core`).
     - Use `createAndroidComposeRule` / `createComposeRule` for Composable tests.
 - **Naming**: `*Test.kt` for unit tests, `*Test.kt` / `*InstrumentedTest.kt` for androidTest.

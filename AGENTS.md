@@ -13,7 +13,7 @@ This is a **multi-module Gradle build** with two Git submodules:
 ```
 android-calendar/
 ├── app/                            # Android Calendar application (see app/AGENTS.md)
-│   ├── src/main/java/...           # App source code (Kotlin + Jetpack Compose)
+│   ├── src/main/kotlin/...          # App source code (Kotlin + Jetpack Compose)
 │   ├── src/main/res/               # Android resources
 │   ├── src/test/                   # Unit tests (JUnit)
 │   └── src/androidTest/            # Instrumented / Compose UI tests
