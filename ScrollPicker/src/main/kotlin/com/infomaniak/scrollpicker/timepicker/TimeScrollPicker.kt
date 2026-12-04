@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.infomaniak.scrollpicker.R
 import com.infomaniak.scrollpicker.ScrollPicker
 import com.infomaniak.scrollpicker.ScrollPickerDefaults
+import com.infomaniak.scrollpicker.ScrollPickerDefaults.indexOfMatchingLabel
 import com.infomaniak.scrollpicker.ScrollPickerGroupState
 import com.infomaniak.scrollpicker.ScrollPickerState
 import kotlinx.coroutines.coroutineScope
@@ -166,9 +167,7 @@ private fun AmPmPicker(state: TimeScrollPickerState, modifier: Modifier = Modifi
         state = state.amPmState,
         contentDescription = null,
         itemLabel = labels::get,
-        onInput = { text ->
-            labels.indexOfFirst { text.isNotEmpty() && it.startsWith(text, ignoreCase = true) }.takeIf { it >= 0 }
-        },
+        onInput = { text -> labels.indexOfMatchingLabel(text) },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         modifier = modifier,
     )

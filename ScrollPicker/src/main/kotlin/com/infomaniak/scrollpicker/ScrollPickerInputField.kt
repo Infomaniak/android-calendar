@@ -54,6 +54,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.infomaniak.scrollpicker.ScrollPickerDefaults.isAmbiguousInput
 import kotlinx.coroutines.channels.Channel
 
 @Composable
@@ -93,7 +94,7 @@ internal fun <T> ScrollPickerInputField(
             value = newValue
             if (index != null) {
                 state.select(index)
-                inputCompletion.trySend(!isPrefix)
+                inputCompletion.trySend(!labels.isAmbiguousInput(text))
             }
         },
         modifier = modifier.onFocusChanged {
