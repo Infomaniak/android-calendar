@@ -79,37 +79,44 @@ class EventFormViewModel(
 
         viewModelScope.launch {
             if (formState != null) return@launch
-            val creationCalendars = eventCreationCalendarsUseCase.creationCalendars.filterNotNull().first()
+            formState = initFormState(mode)
+        }
+    }
 
-            val timeZone = timeZoneManager.timeZone.first()
+    private suspend fun initFormState(mode: EventCreationMode): EventFormState {
+        val creationCalendars = eventCreationCalendarsUseCase.creationCalendars.filterNotNull().first()
+        val timeZone = timeZoneManager.timeZone.first()
 
-            suspend fun FormInitializer.emptyForm(mode: EventCreationMode): EventFormState = emptyForm(
-                date = mode.date,
-                timeZone = timeZone,
-                eventDuration = settingsDataValues.defaultEventDuration.flow.first(),
-                creationCalendars = creationCalendars,
-            )
+        suspend fun FormInitializer.emptyForm(mode: EventCreationMode): EventFormState = emptyForm(
+            date = mode.date,
+            timeZone = timeZone,
+            eventDuration = settingsDataValues.defaultEventDuration.flow.first(),
+            creationCalendars = creationCalendars,
+        )
 
-            formState = when (mode) {
-                is EventCreationMode.Empty -> FormInitializer.emptyForm(mode)
-                is EventCreationMode.Duplicate -> {
-                    val eventState = eventLoader
-                        .eventDetailUi(eventLoader.eventAndCalendar(mode.occurrenceId))
-                        .first { it !is EventDetailUiState.Displayable.Loading }
+        suspend fun FormInitializer.duplicateForm(
+            eventState: EventDetailUiState.Displayable.Success,
+        ): EventFormState = duplicateForm(
+            date = mode.date,
+            eventState = eventState,
+            creationCalendars = creationCalendars,
+            defaultTimeZone = timeZone,
+            getBookableResources = { calendarId ->
+                calendarBookableResourcesManager.observeResources(CalendarId(calendarId)).firstOrNull()
+            },
+        )
 
-                    when (eventState) {
-                        is EventDetailUiState.Displayable.Success -> FormInitializer.duplicateForm(
-                            date = mode.date,
-                            eventState = eventState,
-                            creationCalendars = creationCalendars,
-                            defaultTimeZone = timeZone,
-                            getBookableResources = { calendarId ->
-                                calendarBookableResourcesManager.observeResources(CalendarId(calendarId)).firstOrNull()
-                            },
-                        )
-                        EventDetailUiState.Displayable.Loading, // Impossible
-                        EventDetailUiState.Unavailable -> FormInitializer.emptyForm(mode)
-                    }
+        return when (mode) {
+            is EventCreationMode.Empty -> FormInitializer.emptyForm(mode)
+            is EventCreationMode.Duplicate -> {
+                val eventState = eventLoader
+                    .eventDetailUi(eventLoader.eventAndCalendar(mode.occurrenceId))
+                    .first { it !is EventDetailUiState.Displayable.Loading }
+
+                when (eventState) {
+                    is EventDetailUiState.Displayable.Success -> FormInitializer.duplicateForm(eventState)
+                    EventDetailUiState.Displayable.Loading, // Impossible
+                    EventDetailUiState.Unavailable -> FormInitializer.emptyForm(mode)
                 }
             }
         }
