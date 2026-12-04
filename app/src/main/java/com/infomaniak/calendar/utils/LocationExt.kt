@@ -19,6 +19,7 @@ package com.infomaniak.calendar.utils
 
 import com.infomaniak.calendar.components.foundation.models.LocationUi
 import com.infomaniak.multiplatform_calendar.bookable_resources.domain.model.BookableResourceUuid
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventSummary
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.Location
 
 fun Location.toLocationUi(): LocationUi? = when (this) {
@@ -33,6 +34,12 @@ fun Location.toLocationUi(): LocationUi? = when (this) {
             availability = null,
         )
     }
+}
+
+/** Searched as the event detail does, only for a place: a bookable room isn't found by its name. */
+fun EventSummary.mapsQuery(): String? {
+    val place = location?.takeIf { hasPlace && it.isNotBlank() } ?: return null
+    return Location.Place(place).toLocationUi()?.mapsQuery
 }
 
 /** [current] is only read for a room unknown locally: the form can't show it, so saving would otherwise drop its booking. */
