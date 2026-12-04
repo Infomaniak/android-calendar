@@ -133,6 +133,18 @@ fun rememberDurationScrollPickerState(
     return rememberSaveable(saver = DurationScrollPickerState.Saver) { DurationScrollPickerState(initialQuantity, initialUnit) }
 }
 
+private fun Resources.allUnitLabels(range: IntRange, locale: Locale): List<String> {
+    val pluralRules = PluralRules.forLocale(locale)
+    val representativeQuantities = range.representativesFor(pluralRules.keywords.size) {
+        pluralRules.select(it.toDouble())
+    }
+    return buildSet(capacity = DurationScrollPickerUnit.entries.size * representativeQuantities.size) {
+        DurationScrollPickerUnit.entries.forEach { unit ->
+            representativeQuantities.forEach { quantity -> add(unit.getLabel(this@allUnitLabels, quantity)) }
+        }
+    }.toList()
+}
+
 @Stable
 class DurationScrollPickerState(initialQuantity: Int, initialUnit: DurationScrollPickerUnit) {
     val group = ScrollPickerGroupState()
@@ -161,18 +173,6 @@ enum class DurationScrollPickerUnit(@PluralsRes private val labelRes: Int) {
     Year(R.plurals.unitYears);
 
     fun getLabel(resources: Resources, unitQuantity: Int): String = resources.getQuantityString(labelRes, unitQuantity)
-}
-
-private fun Resources.allUnitLabels(range: IntRange, locale: Locale): List<String> {
-    val pluralRules = PluralRules.forLocale(locale)
-    val representativeQuantities = range.representativesFor(pluralRules.keywords.size) {
-        pluralRules.select(it.toDouble())
-    }
-    return buildSet(capacity = DurationScrollPickerUnit.entries.size * representativeQuantities.size) {
-        DurationScrollPickerUnit.entries.forEach { unit ->
-            representativeQuantities.forEach { quantity -> add(unit.getLabel(this@allUnitLabels, quantity)) }
-        }
-    }.toList()
 }
 
 @Preview
