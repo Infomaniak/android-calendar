@@ -102,9 +102,15 @@ class NextEventRepository(
      * widget's refresh, and one ending after it still reaches the next refresh, which observes it anew.
      */
     private fun observeMeetUrl(event: EventSummary?, timeZone: TimeZone): Flow<String?> {
-        if (event?.hasMeetRoom != true) return flowOf(null)
+        if (event == null) return flowOf(null)
 
         val occurrenceId = event.occurrenceId
+        if (!event.hasMeetRoom) {
+            // Its room removed, a room added later must not start from the removed one's URL.
+            lastMeetUrl.forget(occurrenceId)
+            return flowOf(null)
+        }
+
         val meetUrls = calendarManager.observeOccurrence(occurrenceId, timeZone).map { occurrence -> occurrence?.meetRoomUrl }
         return lastMeetUrl.recording(occurrenceId, meetUrls)
             .catch { exception ->
