@@ -18,7 +18,6 @@
 package com.infomaniak.scrollpicker.durationPicker
 
 import android.content.res.Resources
-import android.icu.text.PluralRules
 import android.os.Parcelable
 import androidx.annotation.PluralsRes
 import androidx.compose.foundation.layout.Arrangement
@@ -31,8 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -49,10 +46,10 @@ import com.infomaniak.scrollpicker.ScrollPicker
 import com.infomaniak.scrollpicker.ScrollPickerDefaults
 import com.infomaniak.scrollpicker.ScrollPickerGroupState
 import com.infomaniak.scrollpicker.ScrollPickerState
+import com.infomaniak.scrollpicker.ScrollPickerUnitLabelProvider
+import com.infomaniak.scrollpicker.allPluralForms
 import com.infomaniak.scrollpicker.rememberWidestTextWidth
-import com.infomaniak.scrollpicker.representativesFor
 import kotlinx.parcelize.Parcelize
-import java.util.Locale
 
 private val UnitRange = 1..999 // Like all other calendar apps
 private val UnitValues = UnitRange.toList()
@@ -96,7 +93,9 @@ private fun UnitPicker(state: DurationScrollPickerState, modifier: Modifier = Mo
     val resources = LocalResources.current
     val locale = resources.configuration.locales[0]
 
-    val allUnitLabels = remember(resources, locale) { resources.allUnitLabels(UnitRange, locale) }
+    val allUnitLabels = remember(resources, locale) {
+        resources.allPluralForms(DurationScrollPickerUnit.entries, UnitRange, locale)
+    }
     val unitWidth = rememberWidestTextWidth(
         texts = allUnitLabels,
         textStyle = ScrollPickerDefaults.textStyle,
@@ -123,18 +122,6 @@ fun rememberDurationScrollPickerState(
     return rememberSaveable(saver = DurationScrollPickerState.Saver) { DurationScrollPickerState(initialQuantity, initialUnit) }
 }
 
-private fun Resources.allUnitLabels(range: IntRange, locale: Locale): List<String> {
-    val pluralRules = PluralRules.forLocale(locale)
-    val representativeQuantities = range.representativesFor(pluralRules.keywords.size) {
-        pluralRules.select(it.toDouble())
-    }
-    return buildSet(capacity = DurationScrollPickerUnit.entries.size * representativeQuantities.size) {
-        DurationScrollPickerUnit.entries.forEach { unit ->
-            representativeQuantities.forEach { quantity -> add(unit.getLabel(this@allUnitLabels, quantity)) }
-        }
-    }.toList()
-}
-
 @Stable
 class DurationScrollPickerState(initialQuantity: Int, initialUnit: DurationScrollPickerUnit) {
     val group = ScrollPickerGroupState()
@@ -156,13 +143,13 @@ class DurationScrollPickerState(initialQuantity: Int, initialUnit: DurationScrol
 }
 
 // TODO: Turn into an interface so we can create multiple enums with varying units
-enum class DurationScrollPickerUnit(@PluralsRes private val labelRes: Int) {
+enum class DurationScrollPickerUnit(@PluralsRes private val labelRes: Int) : ScrollPickerUnitLabelProvider {
     Day(R.plurals.unitDays),
     Week(R.plurals.unitWeeks),
     Month(R.plurals.unitMonths),
     Year(R.plurals.unitYears);
 
-    fun getLabel(resources: Resources, unitQuantity: Int): String = resources.getQuantityString(labelRes, unitQuantity)
+    override fun getLabel(resources: Resources, unitQuantity: Int): String = resources.getQuantityString(labelRes, unitQuantity)
 }
 
 @Preview

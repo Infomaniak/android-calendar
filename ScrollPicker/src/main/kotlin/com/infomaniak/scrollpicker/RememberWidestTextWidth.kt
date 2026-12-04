@@ -17,6 +17,8 @@
  */
 package com.infomaniak.scrollpicker
 
+import android.content.res.Resources
+import android.icu.text.PluralRules
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
@@ -24,6 +26,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 
 /**
  * Measures [texts] once per label/style/density change and returns the widest width in either style.
@@ -51,6 +54,21 @@ fun rememberWidestTextWidth(
     }
 }
 
+internal fun Resources.allPluralForms(
+    entries: List<ScrollPickerUnitLabelProvider>,
+    range: IntRange,
+    locale: Locale,
+): List<String> {
+    val representativeQuantities = range.representativesForPlural(locale)
+
+    return buildSet(capacity = entries.size * representativeQuantities.size) {
+        entries.forEach { entry ->
+            representativeQuantities.forEach { quantity -> add(entry.getLabel(this@allPluralForms, quantity)) }
+        }
+    }.toList()
+}
+
+
 internal fun IntRange.representativesFor(categoryCount: Int, categoryOf: (Int) -> String): List<Int> {
     val categories = mutableSetOf<String>()
     val representatives = mutableListOf<Int>()
@@ -61,4 +79,15 @@ internal fun IntRange.representativesFor(categoryCount: Int, categoryOf: (Int) -
         }
     }
     return representatives
+}
+
+private fun IntRange.representativesForPlural(locale: Locale): List<Int> {
+    val pluralRules = PluralRules.forLocale(locale)
+    return representativesFor(pluralRules.keywords.size) {
+        pluralRules.select(it.toDouble())
+    }
+}
+
+interface ScrollPickerUnitLabelProvider {
+    fun getLabel(resources: Resources, unitQuantity: Int): String
 }
