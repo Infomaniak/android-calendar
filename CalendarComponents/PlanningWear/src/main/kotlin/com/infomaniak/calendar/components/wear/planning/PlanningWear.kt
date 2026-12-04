@@ -19,6 +19,7 @@ package com.infomaniak.calendar.components.wear.planning
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -26,12 +27,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnDefaults
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.itemsIndexed
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.ListHeaderDefaults
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScreenScaffoldDefaults
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
@@ -60,17 +65,26 @@ fun PlanningWear(
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     modifier: Modifier = Modifier,
     listState: TransformingLazyColumnState = rememberTransformingLazyColumnState(),
+    contentPadding: PaddingValues = ScreenScaffoldDefaults.contentPadding,
 ) {
     val today by rememberToday()
     val transformationSpec = rememberTransformationSpec()
 
     TransformingLazyColumn(
         state = listState,
+        contentPadding = contentPadding,
+        flingBehavior = TransformingLazyColumnDefaults.snapFlingBehavior(listState),
+        rotaryScrollableBehavior = RotaryScrollableDefaults.snapBehavior(listState),
         modifier = modifier,
     ) {
         weekEvents().forEach { (week, days) ->
             item(key = week, contentType = WeekHeaderContentType) {
-                ListHeader {
+                ListHeader(
+                    transformation = SurfaceTransformation(transformationSpec),
+                    modifier = Modifier
+                        .transformedHeight(this@item, transformationSpec)
+                        .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
+                ) {
                     Text(text = week.wearLabel, style = MaterialTheme.typography.titleMedium)
                 }
             }

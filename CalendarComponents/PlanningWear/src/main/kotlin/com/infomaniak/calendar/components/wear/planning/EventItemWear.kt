@@ -52,6 +52,9 @@ import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatT
 import com.infomaniak.calendar.components.resources.R
 import kotlin.time.Instant
 
+/** Corner radius of the leading color bar, allocated once for every item composition. */
+private val ColorBarShape = RoundedCornerShape(2.dp)
+
 /**
  * One planning event row for Wear OS: a colored card carrying a color bar, the event title and its
  * time range (or the all-day label). Mirrors the phone `EventItem` status semantics — declined or
@@ -82,7 +85,7 @@ fun EventItemWear(
             Box(
                 modifier = Modifier
                     .size(width = 4.dp, height = 28.dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    .clip(ColorBarShape)
                     .background(event.colors.sourceColor),
             )
 

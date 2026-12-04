@@ -21,6 +21,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -38,11 +39,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnDefaults
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.ListHeaderDefaults
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScreenScaffoldDefaults
+import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDateRange
@@ -71,6 +77,7 @@ fun EventDetailWear(
     detail: WearEventDetail,
     modifier: Modifier = Modifier,
     listState: TransformingLazyColumnState = rememberTransformingLazyColumnState(),
+    contentPadding: PaddingValues = ScreenScaffoldDefaults.contentPadding,
 ) {
     val transformationSpec = rememberTransformationSpec()
     val timeZone = TimeZone.currentSystemDefault()
@@ -87,10 +94,18 @@ fun EventDetailWear(
 
     TransformingLazyColumn(
         state = listState,
+        contentPadding = contentPadding,
+        flingBehavior = TransformingLazyColumnDefaults.snapFlingBehavior(listState),
+        rotaryScrollableBehavior = RotaryScrollableDefaults.snapBehavior(listState),
         modifier = modifier,
     ) {
         item(key = "title", contentType = TitleContentType) {
-            ListHeader {
+            ListHeader(
+                transformation = SurfaceTransformation(transformationSpec),
+                modifier = Modifier
+                    .transformedHeight(this@item, transformationSpec)
+                    .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
+            ) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (isCancelled || isTentative) {
                         Text(
@@ -172,8 +187,8 @@ fun EventDetailWear(
                 )
             }
 
-            detail.attendees.forEachIndexed { index, attendee ->
-                item(key = "attendee_$index", contentType = RowContentType) {
+            detail.attendees.forEach { attendee ->
+                item(key = attendee.email, contentType = RowContentType) {
                     Text(
                         text = attendee.displayName ?: attendee.email,
                         style = MaterialTheme.typography.bodySmall,

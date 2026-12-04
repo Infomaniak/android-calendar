@@ -27,8 +27,10 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.LocalDate
@@ -43,5 +45,8 @@ class PlanningWearViewModel(repository: WearDataRepository) : ViewModel() {
 
     val weekEvents: StateFlow<Map<YearWeek, Map<LocalDate, List<EventSummaryUi>>>> = repository.planning
         .map { it?.toEventsByWeekAndDay() ?: emptyMap() }
+        // Parsing 60+ day strings and rebuilding the maps is pure CPU work — keep it off the
+        // main thread of the watch.
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 }
