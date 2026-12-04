@@ -309,11 +309,12 @@ app/
   API 31–32, where revoking the access silently cancels exact alarms), at `NextEventWidgetState.nextRefresh`
   (`NextEventFinder.nextRefresh`: the shown event's start, or its end once started, or midnight if sooner; data changes
   come through the observed flow). A configuration change (an app language picked in the system settings sends no
-  broadcast) requests a run too, which publishes `NextEventWidgetFormatting` (locales, 12/24 h): the content is keyed on
-  it, as an unchanged state wouldn't compose it again in the new language. It also tracks night mode and the system
-  contrast level (a `UiModeManager` listener requests a refresh while the process runs): both Glance day/night palettes
-  and event-card surfaces use the selected contrast. The create button has a 48 dp wide touch area as tall as its circle,
-  preserving the card's space in the compact layout. Glance can't round corners before API 31:
+  broadcast) requests a run too, which publishes `NextEventWidgetFormatting` (locales, 12/24 h, and the font scale, bold
+  text setting and display density the card's lines are measured with): the content is keyed on it, as an unchanged
+  state wouldn't compose it again in the new language or measure its lines again. It also tracks night mode and the
+  system contrast level (a `UiModeManager` listener requests a refresh while the process runs): both Glance day/night
+  palettes and event-card surfaces use the selected contrast. The create button has a 48 dp wide touch area as tall as
+  its circle, preserving the card's space in the compact layout. Glance can't round corners before API 31:
   backgrounds are tinted drawables (`widget_*`). Event colors come from the KMP event colors, like `EventItem`'s.
   Previews use Glance's `@Preview`.
 - **Shared logic**: Prefer reusing models / logic from `com.infomaniak.multiplatform_calendar.*` instead of duplicating

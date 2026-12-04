@@ -24,24 +24,37 @@ import android.os.Build
 import android.os.LocaleList
 import android.text.format.DateFormat
 
-/** Settings used to draw the widgets, so changes trigger a fresh composition. */
+/**
+ * The settings the widgets are drawn, formatted and measured with, so they're drawn again in the new ones when these
+ * change: the language, the time format, night mode and contrast, and the font size, bold text and display size their
+ * lines are counted with.
+ */
 data class NextEventWidgetFormatting(
     val locales: LocaleList,
     val is24Hour: Boolean,
     val nightMode: Int,
     val contrast: Float,
+    val fontScale: Float,
+    val fontWeightAdjustment: Int,
+    val densityDpi: Int,
 ) {
 
     companion object {
-        fun of(context: Context) = NextEventWidgetFormatting(
-            locales = context.resources.configuration.locales,
-            is24Hour = DateFormat.is24HourFormat(context),
-            nightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK,
-            contrast = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                context.getSystemService(UiModeManager::class.java).contrast
-            } else {
-                0f
-            },
-        )
+        fun of(context: Context): NextEventWidgetFormatting {
+            val configuration = context.resources.configuration
+            return NextEventWidgetFormatting(
+                locales = configuration.locales,
+                is24Hour = DateFormat.is24HourFormat(context),
+                nightMode = configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK,
+                contrast = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    context.getSystemService(UiModeManager::class.java).contrast
+                } else {
+                    0f
+                },
+                fontScale = configuration.fontScale,
+                fontWeightAdjustment = configuration.fontWeightAdjustmentCompat,
+                densityDpi = configuration.densityDpi,
+            )
+        }
     }
 }
