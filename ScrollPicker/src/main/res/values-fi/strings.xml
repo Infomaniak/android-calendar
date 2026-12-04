@@ -16,6 +16,8 @@
   ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
   -->
 <resources>
+    <string name="contentDescriptionAmount">Määrä</string>
+    <string name="contentDescriptionUnit">Yksikkö</string>
     <plurals name="hourAmount">
         <item quantity="one">%d tunti</item>
         <item quantity="other">%d tuntia</item>
