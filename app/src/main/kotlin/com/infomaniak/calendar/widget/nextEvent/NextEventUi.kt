@@ -24,6 +24,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.minus
+import java.net.URI
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 
@@ -44,10 +45,10 @@ data class NextEventUi(
     /** What a maps app searches to find the event's place: its whole location, while [location] is its first line. */
     val mapsQuery: String?,
 ) {
-    /** Joining the meeting first, then finding its place. The meeting is only opened as a web link. */
+    /** Joining the meeting first, then finding its place. The meeting is only opened as an https link. */
     val actions: List<NextEventAction>
         get() = listOfNotNull(
-            meetUrl?.takeIf(::isWebLink)?.let(NextEventAction::JoinMeet),
+            meetUrl?.takeIf(::isHttpsLink)?.let(NextEventAction::JoinMeet),
             mapsQuery?.takeIf { it.isNotBlank() }?.let(NextEventAction::OpenMap),
         )
 
@@ -61,8 +62,10 @@ data class NextEventUi(
     val lastsADayOrMore: Boolean get() = duration >= 24.hours
 
     private companion object {
-        val WebSchemes = listOf("https://", "http://")
-
-        fun isWebLink(url: String) = WebSchemes.any { url.startsWith(it, ignoreCase = true) }
+        // Parsed strictly, so a link that only looks like one, or has no host, is never opened.
+        fun isHttpsLink(url: String): Boolean {
+            val uri = runCatching { URI(url) }.getOrNull() ?: return false
+            return uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrEmpty()
+        }
     }
 }
