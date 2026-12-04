@@ -30,6 +30,8 @@ object ScrollPickerDefaults {
 
     val ItemHeight: Dp = 48.dp
 
+    val MinWheelWidth: Dp = 110.dp
+
     val textStyle: TextStyle
         @Composable get() = MaterialTheme.typography.headlineMediumEmphasized
 
