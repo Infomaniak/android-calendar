@@ -33,4 +33,9 @@ internal class LastKnownValue<K, V> {
 
     /** The last value [recording] saw for [key], `null` when it's another key's. */
     fun of(key: K): V? = last?.takeIf { it.first == key }?.second
+
+    /** Drops the value known for [key], once it no longer holds. */
+    fun forget(key: K) {
+        if (last?.first == key) last = null
+    }
 }
