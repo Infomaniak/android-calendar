@@ -288,14 +288,18 @@ WearPhoneListenerService ◀─ Message ─ WearDataRepository → EventDetailSc
 ```
 
 - **DataItem channel** (persistent): compact `WearPlanningData` JSON pushed by the phone on every debounced data change
-  and on `REQUEST_SYNC`; Play Services delivers it to the watch even when the phone app is not running. The watch reads
-  it both from change events and by explicitly fetching the persisted item (`DataClient.addListener` does NOT replay
-  existing items). The payload is **raw JSON bytes** (`PutDataRequest.setData`, not a `DataMap`): the watch decodes
-  `dataItem.data` directly, and `getDataItem` requires an exact `wear://<nodeId>` URI — scan `getDataItems()` by path
+  and on `REQUEST_SYNC`; Play Services delivers it to the watch even when the phone app is not running. The payload is
+  **gzipped raw JSON bytes** (`PutDataRequest.setData`, not a `DataMap`; `WearProtocolJson.decodePlanningBytes` un-gzips
+  by magic bytes while still reading the plain JSON of items persisted by older phone builds): the plain JSON outgrew
+  the ~100 KB DataItem cap on busy calendars (`DATA_ITEM_TOO_LARGE`). The watch decodes `dataItem.data` directly, and
+  `getDataItem` requires an exact `wear://<nodeId>` URI — scan `getDataItems()` by path
   instead. **The `:wear` app must keep the same `applicationId` as the phone** (`com.infomaniak.calendar`): the Data
   Layer only carries items and messages between the *same application id* on both devices.
 - **Message channel** (on demand): `GET_EVENT_DETAIL` carrying the opaque `OccurrenceId` JSON → the phone answers with a
   full `WearEventDetail` message (or `EVENT_DETAIL_UNAVAILABLE`).
+- **The watch is a read-only companion**: the planning DataItem only contains the events of calendars the phone drawer
+  shows, so visibility is managed on the phone alone. A watch-side picker (list + toggles through
+  `updateCalendarVisibility`) was built and then removed by product decision — do not rebuild one without asking.
 - **Wire contract**: `:CalendarComponents:WearProtocol` is the single source of truth for both sides. `OccurrenceId` is a
   KMP sealed polymorphic type that only the phone encodes/decodes; the watch treats it as an opaque string it echoes back.
 
@@ -303,7 +307,7 @@ WearPhoneListenerService ◀─ Message ─ WearDataRepository → EventDetailSc
 
 | Side    | File | Role |
 |---------|------|------|
-| Phone   | `app/src/standard/.../wear/WearSyncManager.kt` | Push (debounced observation) + pull answering + detail lookup |
+| Phone   | `app/src/standard/.../wear/WearSyncManager.kt` | Push (debounced observation) + pull answering (detail lookup) |
 | Phone   | `app/src/standard/.../wear/WearPhoneListenerService.kt` | `WearableListenerService` routing messages to `WearSyncManager` |
 | Phone   | `app/src/standard/.../wear/di/WearSyncGraph.kt` | `@ContributesTo(AppScope)` accessors; implements `AppStartupHook` |
 | Phone   | `app/src/main/.../di/metroAndroidExtensions/AppStartupHook.kt` | Main-source-set hook so `MainApplication` never references standard-flavor types |
@@ -326,6 +330,11 @@ WearPhoneListenerService ◀─ Message ─ WearDataRepository → EventDetailSc
 - Wear previews must not reference `androidx.wear.tooling.preview.devices.WearDevices`: the library is
   `debugImplementation`-only, so referencing it breaks the release variants of the wear UI modules. Inline the device id
   string instead (e.g. `private const val SmallRoundDevice = "id:wearos_small_round"`).
+- `ScreenScaffold`'s `edgeButton` slot only **reveals the button when the list is scrolled to its end** and hides it
+  otherwise (Wear Compose M3 1.7; no `bottomButton` slot exists in 1.7.2) — unusable for an always-available action on a
+  long list. For that, place the `EdgeButton` composable yourself (`Modifier.align(Alignment.BottomCenter)`) and extend
+  the list's bottom content padding by the button's measured height (standalone EdgeButton ≈ 64.5dp tall on a
+  480×480 watch) — its curved shape still fits the round display.
 - `DayCircle` (Foundation) reads the *phone* MaterialTheme; the wear modules reimplement their day indicator with wear
   colors instead (`DayHeaderWear`).
 
