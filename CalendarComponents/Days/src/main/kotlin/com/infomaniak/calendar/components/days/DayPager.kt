@@ -39,6 +39,7 @@ import com.infomaniak.calendar.components.days.model.EventMove
 import com.infomaniak.calendar.components.days.preview.previewDayEvents
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
+import com.infomaniak.calendar.components.event.EventQuickAction
 import com.infomaniak.calendar.components.event.highlight.HighlightedEventOverlay
 import com.infomaniak.calendar.components.event.highlight.releaseHighlightOnSecondPointer
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
@@ -68,6 +69,7 @@ fun DayPager(
     weekNumbering: WeekNumbering,
     onVisibleDateChanged: (LocalDate) -> Unit,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
+    onEventQuickAction: (EventSummaryUi.Normal, EventQuickAction) -> Unit,
     modifier: Modifier = Modifier,
     headerModifier: Modifier = Modifier,
     timelineModifier: Modifier = Modifier,
@@ -84,7 +86,7 @@ fun DayPager(
         onPageChanged = { onVisibleDateChanged(pages.firstDateOf(it)) },
     )
 
-    val highlightState = rememberDayHighlightState(onEventMoved)
+    val highlightState = rememberDayHighlightState(onEventMoved, onEventQuickAction)
 
     // Each page's header height, by page, so the highlighted event of the shown one is kept under its header.
     val headerHeights = remember { mutableStateMapOf<Int, Dp>() }
@@ -133,6 +135,7 @@ private fun DayPagerPreview() {
             weekNumbering = WeekNumbering.ISO_8601,
             onVisibleDateChanged = {},
             onEventClick = {},
+            onEventQuickAction = { _, _ -> },
         )
     }
 }

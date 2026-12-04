@@ -19,6 +19,7 @@ package com.infomaniak.calendar.components.days.component
 
 import androidx.compose.runtime.Composable
 import com.infomaniak.calendar.components.days.model.EventMove
+import com.infomaniak.calendar.components.event.EventQuickAction
 import com.infomaniak.calendar.components.event.highlight.EventHighlightState
 import com.infomaniak.calendar.components.event.highlight.rememberEventHighlightState
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
@@ -30,8 +31,12 @@ import kotlinx.datetime.atTime
  * already starts there.
  */
 @Composable
-internal fun rememberDayHighlightState(onEventMoved: ((EventSummaryUi.Normal, EventMove) -> Unit)?): EventHighlightState {
+internal fun rememberDayHighlightState(
+    onEventMoved: ((EventSummaryUi.Normal, EventMove) -> Unit)?,
+    onEventQuickAction: (EventSummaryUi.Normal, EventQuickAction) -> Unit,
+): EventHighlightState {
     return rememberEventHighlightState(
+        onEventQuickAction = onEventQuickAction,
         onEventDropped = onEventMoved?.let { moved ->
             { event, drop ->
                 val time = drop.time

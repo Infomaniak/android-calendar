@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.ui.screen.day
 
+import android.annotation.SuppressLint
 import android.util.Log
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,7 +36,9 @@ import com.infomaniak.calendar.components.calendar.component.rememberCalendarExp
 import com.infomaniak.calendar.components.days.DayPager
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
+import com.infomaniak.calendar.components.event.EventQuickAction
 import com.infomaniak.calendar.components.foundation.models.EventColorsUi
+import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.state.VisibleDayState
 import com.infomaniak.calendar.components.foundation.state.rememberVisibleDayState
 import com.infomaniak.calendar.components.foundation.utils.NAVIGABLE_DATES
@@ -45,6 +48,8 @@ import com.infomaniak.calendar.ui.effects.ApplyJumpRequests
 import com.infomaniak.calendar.ui.model.TimelineUiState
 import com.infomaniak.calendar.ui.model.occurrenceId
 import com.infomaniak.calendar.ui.modifier.backgroundBlur
+import com.infomaniak.calendar.ui.screen.eventQuickActions.EventQuickActionViewModel
+import com.infomaniak.calendar.ui.screen.eventQuickActions.EventQuickActionsHost
 import com.infomaniak.calendar.ui.state.LocalVisibleDayState
 import com.infomaniak.calendar.ui.state.LocalWeekNumbering
 import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
@@ -59,6 +64,7 @@ fun DayScreen(
     goToEventDetail: (occurrenceId: OccurrenceId) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DayViewModel = viewModel(),
+    quickActionsViewModel: EventQuickActionViewModel = viewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isLoadingEvents by viewModel.isLoadingEvents.collectAsStateWithLifecycle(initialValue = false)
@@ -75,8 +81,14 @@ fun DayScreen(
 
     ApplyJumpRequests(visibleDayState)
 
+    @SuppressLint("ComposeViewModelForwarding")
+    EventQuickActionsHost(
+        viewModel = quickActionsViewModel,
+    )
+
     DayScreen(
         goToEventDetail = goToEventDetail,
+        onEventQuickAction = quickActionsViewModel::onEventQuickAction,
         uiState = { uiState },
         isLoadingEvents = { isLoadingEvents },
         eventsDots = { eventDots },
@@ -89,6 +101,7 @@ fun DayScreen(
 @Composable
 private fun DayScreen(
     goToEventDetail: (occurrenceId: OccurrenceId) -> Unit,
+    onEventQuickAction: (EventSummaryUi.Normal, EventQuickAction) -> Unit,
     uiState: () -> TimelineUiState,
     isLoadingEvents: () -> Boolean,
     eventsDots: () -> Map<LocalDate, List<EventColorsUi>>,
@@ -126,6 +139,7 @@ private fun DayScreen(
             weekNumbering = LocalWeekNumbering.current,
             onVisibleDateChanged = { visibleDayState.updateVisibleDate(it) },
             onEventClick = { goToEventDetail(it.occurrenceId) },
+            onEventQuickAction = onEventQuickAction,
             headerModifier = Modifier.backgroundBlur(TopAppBarDefaults.topAppBarColors().containerColor, hazeState),
             timelineModifier = Modifier.hazeSource(hazeState),
             contentPadding = contentPadding + PaddingValues(bottom = Dimens.FloatingToolbarClearance),
@@ -149,6 +163,7 @@ private fun Preview() {
         CompositionLocalProvider(LocalVisibleDayState provides visibleDayState) {
             DayScreen(
                 goToEventDetail = {},
+                onEventQuickAction = { _, _ -> },
                 uiState = { TimelineUiState.Success(emptyMap()) },
                 isLoadingEvents = { false },
                 eventsDots = { emptyMap() },

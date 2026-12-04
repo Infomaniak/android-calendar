@@ -48,6 +48,8 @@ fun EventDaySlice.toEventUi(timeZone: TimeZone): OccurrenceEventSummaryUi = Occu
     myStatus = event.myStatus?.toParticipationStatus(),
     eventStart = event.timing.startInstant(timeZone).toLocalDateTime(timeZone),
     eventEnd = event.timing.endInstant(timeZone).toLocalDateTime(timeZone),
+    canEdit = event.canEdit,
+    isRecurring = event.isRecurring,
 )
 
 private fun KmpEventStatus?.toEventStatus(): EventStatus {
