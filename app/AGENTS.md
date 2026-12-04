@@ -278,17 +278,19 @@ app/
   black or white by the WCAG contrast ratio. They open the other app straight from the widget, and are only offered
   when an app resolves their intent (the manifest's `<queries>` for `geo` views and browsable `https` ones). Each button
   is laid over the card with a touch area larger than its circle, the texts leaving its room. `NextEventCardLayout`
-  fits them in the lines left, from the texts' and buttons' widths (`nextEventCardTextWidth`, `nextEventActionsWidth`):
+  fits them in the lines left, from the texts' and buttons' widths (`nextEventCardTextWidth`, `nextEventActionsWidth`,
+the former also estimating whether the timing wraps, `isWidgetTimingWrapping`):
   their own row, else beside the location while it keeps a readable width, else on their own row instead of the
   location; never beside the timing, so they are left out when it and the day fill the compact card. `NextEventRepository`
   (app-scoped) observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone` and, for the event shown only,
   its kMeet URL (`observeOccurrence`, as a summary only tells if it has a room), restarted when the shown event changes;
-  not read within 2 s, below the updater's whole-state timeout, the event is first published without it. `NextEventWidgetUpdater`
+  not read within 2 s, below the updater's whole-state timeout, the event is first published with the last URL observed
+  for it (`LastKnownValue`), so a URL read late still reaches the refresh it triggers. `NextEventWidgetUpdater`
   (started from `MainApplication`) owns the drawn `state` (dropped as soon as `onDisabled` reports the last widget
   removed, a run that read it before then not publishing it; the widget waits for one before `provideContent`) and
   refreshes through a single worker (`CoalescedRequests`): triggers only request a refresh, coalesced while one runs.
-  They are the repository's changes, collected only while widgets exist (and again from each new day a run reads, so its
-  30 days range follows), `NextEventWidgetReceiver` (`onUpdate` / `onEnabled` / `onDisabled`), and the non-exported
+  They are the repository's changes, collected only while widgets exist (and again from each new day or event a run reads, so its
+  30 days range and the observed kMeet room follow), `NextEventWidgetReceiver` (`onUpdate` / `onEnabled` / `onDisabled`), and the non-exported
   `NextEventWidgetRefreshReceiver` and `BootReceiver` (boot, time / format / time zone change; side by side with the
   reminders sync), which await it within `BroadcastRefreshTimeout`. Each run arms a 15 min inexact retry first (its own
   alarm, so the previous transition keeps its deadline), then reads the state at that time (`loadState`, bounded),
