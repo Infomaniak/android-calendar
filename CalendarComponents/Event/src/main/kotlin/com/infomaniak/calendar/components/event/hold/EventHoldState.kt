@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-package com.infomaniak.calendar.components.event.highlight
+package com.infomaniak.calendar.components.event.hold
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -42,7 +42,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.sqrt
 
-private const val HIGHLIGHT_DAMPING_RATIO = 0.8f
+private const val HOLD_DAMPING_RATIO = 0.8f
 private const val BOUNCE_DAMPING_RATIO = 0.45f
 
 /** How much of the finger's way the unfolded card follows before it comes loose. */
@@ -55,20 +55,20 @@ private const val HELD_RESISTANCE = 0.35f
  * Without it, held events open no menu.
  */
 @Composable
-fun rememberEventHighlightState(
+fun rememberEventHoldState(
     onEventDropped: ((EventSummaryUi.Normal, EventDrop) -> Unit)? = null,
     onEventQuickAction: ((EventSummaryUi.Normal, EventQuickAction) -> Unit)? = null,
-): EventHighlightState {
+): EventHoldState {
     val scope = rememberCoroutineScope()
     val currentOnEventDropped = rememberUpdatedState(onEventDropped)
     val currentOnEventQuickAction = rememberUpdatedState(onEventQuickAction)
     return remember(scope) {
-        EventHighlightState(scope, onEventDropped = currentOnEventDropped, onEventQuickAction = currentOnEventQuickAction)
+        EventHoldState(scope, onEventDropped = currentOnEventDropped, onEventQuickAction = currentOnEventQuickAction)
     }
 }
 
 /**
- * The [EventHighlight] a long press holds up, unfolded as [progress] goes from 0 to 1 and folded back once released.
+ * The [EventHold] a long press holds up, unfolded as [progress] goes from 0 to 1 and folded back once released.
  *
  * Moving the finger first pulls the unfolded card along with some resistance, springing after it. Pulled far
  * enough, it comes loose: it folds back to the size its [DraggedCardPlacement] gives it and follows the finger,
@@ -78,18 +78,18 @@ fun rememberEventHighlightState(
  * while it is pulled and back to its place once released, and closes when the card comes loose.
  */
 @Stable
-class EventHighlightState internal constructor(
+class EventHoldState internal constructor(
     private val scope: CoroutineScope,
-    initialHighlight: EventHighlight? = null,
+    initialHold: EventHold? = null,
     initialProgress: Float = 0f,
     private val onEventDropped: State<((EventSummaryUi.Normal, EventDrop) -> Unit)?> = mutableStateOf(null),
     private val onEventQuickAction: State<((EventSummaryUi.Normal, EventQuickAction) -> Unit)?> = mutableStateOf(null),
 ) {
 
-    private val highlightState = mutableStateOf(initialHighlight)
-    internal val highlight: EventHighlight? by highlightState
+    private val holdState = mutableStateOf(initialHold)
+    internal val hold: EventHold? by holdState
 
-    private val isHeldState = mutableStateOf(initialHighlight != null)
+    private val isHeldState = mutableStateOf(initialHold != null)
     /** Whether the finger still holds the event up: the timeline stays put until it lifts. */
     val isHeld: Boolean by isHeldState
 
@@ -108,7 +108,7 @@ class EventHighlightState internal constructor(
     /** Where the card the menu opened next to sits in its place, followed by the menu once the card is back in it. */
     internal val quickActionsAnchor: Rect by quickActionsAnchorState
 
-    /** Which side of the card the menu opens on, the side [HighlightedEventOverlay] unfolds the held card on. */
+    /** Which side of the card the menu opens on, the side [HeldEventOverlay] unfolds the held card on. */
     internal var quickActionsSide by mutableStateOf(VerticalSide.Above)
 
     private val showsQuickActionsState = mutableStateOf(false)
@@ -128,7 +128,7 @@ class EventHighlightState internal constructor(
     internal val dragOffset: Offset get() = dragOffsetAnimatable.value
 
     private val returningFromState = mutableStateOf<Rect?>(null)
-    /** Where a dropped card was let go, while it goes back to its place, [startBounds][EventHighlight.startBounds]. */
+    /** Where a dropped card was let go, while it goes back to its place, [startBounds][EventHold.startBounds]. */
     internal val returningFrom: Rect? by returningFromState
 
     private val returnAnimatable = Animatable(0f)
@@ -138,20 +138,20 @@ class EventHighlightState internal constructor(
     // Snaps the offset every frame, so it is cancelled by hand before any other animation of the offset.
     private var fingerFollowing: Job? = null
 
-    // Each animation cancels the running one, so a cancelled fold-back never clears the highlight.
-    internal fun show(highlight: EventHighlight) {
-        val isAnotherEvent = this.highlight?.key != highlight.key
-        highlightState.value = highlight
+    // Each animation cancels the running one, so a cancelled fold-back never clears the hold.
+    internal fun show(hold: EventHold) {
+        val isAnotherEvent = this.hold?.key != hold.key
+        holdState.value = hold
         isHeldState.value = true
         isDraggingState.value = false
-        openQuickActions(highlight.event, highlight.key, anchor = highlight.startBounds)
+        openQuickActions(hold.event, hold.key, anchor = hold.startBounds)
 
         fingerFollowing?.cancel()
         fingerTarget = Offset.Zero
         scope.launch {
             // The same event, pressed again while it folds back, unfolds from where it is.
             if (isAnotherEvent) progressAnimatable.snapTo(0f)
-            progressAnimatable.animateTo(1f, highlightSpring())
+            progressAnimatable.animateTo(1f, holdSpring())
         }
         scope.launch { dragOffsetAnimatable.snapTo(Offset.Zero) }
         returningFromState.value = null
@@ -169,7 +169,7 @@ class EventHighlightState internal constructor(
         isDraggingState.value = true
         closeQuickActions()
 
-        scope.launch { progressAnimatable.animateTo(0f, highlightSpring()) }
+        scope.launch { progressAnimatable.animateTo(0f, holdSpring()) }
         followFinger(delta)
     }
 
@@ -180,13 +180,13 @@ class EventHighlightState internal constructor(
 
     /** Lets go of the card under [finger] and reports where its start lands. The card then goes back to its place. */
     internal fun drop(finger: Offset) {
-        val highlight = highlight?.takeIf { isHeld && isDragging } ?: return
+        val hold = hold?.takeIf { isHeld && isDragging } ?: return
         val overlay = overlayCoordinates?.takeIf { it.isAttached }
         val target = dropTargetAt(finger)
         if (overlay != null && target != null) {
-            val cardTop = finger.y + highlight.draggedBounds.top - highlight.fingerY
+            val cardTop = finger.y + hold.draggedBounds.top - hold.fingerY
             val drop = EventDrop(date = target.date, time = target.timeAt(overlay, cardTop))
-            onEventDropped.value?.invoke(highlight.event, drop)
+            onEventDropped.value?.invoke(hold.event, drop)
         }
         release()
     }
@@ -203,23 +203,23 @@ class EventHighlightState internal constructor(
 
         fingerFollowing?.cancel()
         // A dragged card goes back to where it sat, growing back to its own size and content.
-        val returningFrom = highlight?.takeIf { isDragging }?.draggedBounds?.translate(dragOffset)
+        val returningFrom = hold?.takeIf { isDragging }?.draggedBounds?.translate(dragOffset)
         returningFromState.value = returningFrom
         isDraggingState.value = false
         scope.launch {
             val goingBack = launch {
                 returnAnimatable.snapTo(0f)
-                if (returningFrom != null) returnAnimatable.animateTo(1f, highlightSpring())
+                if (returningFrom != null) returnAnimatable.animateTo(1f, holdSpring())
             }
             // Springs the pull back to zero. Otherwise, the card and its menu jump by the pull once the card is in its place.
-            val settling = launch { dragOffsetAnimatable.animateTo(Offset.Zero, highlightSpring()) }
-            progressAnimatable.animateTo(0f, highlightSpring())
+            val settling = launch { dragOffsetAnimatable.animateTo(Offset.Zero, holdSpring()) }
+            progressAnimatable.animateTo(0f, holdSpring())
             goingBack.join()
             settling.join()
             // Pressed again meanwhile, the card is held anew.
             if (isHeld) return@launch
             returningFromState.value = null
-            highlightState.value = null
+            holdState.value = null
         }
     }
 
@@ -256,10 +256,10 @@ class EventHighlightState internal constructor(
     }
 
     /** Whether the card [key] identifies is the one held up, which the overlay draws in its place. */
-    fun isHighlighting(key: Any): Boolean = highlight?.key == key
+    fun isHolding(key: Any): Boolean = hold?.key == key
 
     /** Whether [event] is dragged, from any of its pieces: all of them move with it. */
-    internal fun isDragging(event: EventSummaryUi.Normal): Boolean = isDragging && highlight?.event?.eventId == event.eventId
+    internal fun isDragging(event: EventSummaryUi.Normal): Boolean = isDragging && hold?.event?.eventId == event.eventId
 
     /**
      * The drop target under [finger], or the nearest one: the finger can stray off them, like over a timeline's gutter.
@@ -314,7 +314,7 @@ class EventHighlightState internal constructor(
         const val SETTLED_DISTANCE = 0.5f
         const val BOUNCE_STIFFNESS = Spring.StiffnessMedium
         val bounceDamping = 2f * BOUNCE_DAMPING_RATIO * sqrt(BOUNCE_STIFFNESS)
-        fun <T> highlightSpring() = spring<T>(dampingRatio = HIGHLIGHT_DAMPING_RATIO, stiffness = Spring.StiffnessMediumLow)
+        fun <T> holdSpring() = spring<T>(dampingRatio = HOLD_DAMPING_RATIO, stiffness = Spring.StiffnessMediumLow)
     }
 }
 

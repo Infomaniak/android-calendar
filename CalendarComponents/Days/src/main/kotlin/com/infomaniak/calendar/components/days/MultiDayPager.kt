@@ -63,7 +63,7 @@ import com.infomaniak.calendar.components.days.component.HourLines
 import com.infomaniak.calendar.components.days.component.PagerAlignedPages
 import com.infomaniak.calendar.components.days.component.allday.MultiDayAllDayBand
 import com.infomaniak.calendar.components.days.component.minuteOfDay
-import com.infomaniak.calendar.components.days.component.rememberDayHighlightState
+import com.infomaniak.calendar.components.days.component.rememberDayHoldState
 import com.infomaniak.calendar.components.days.component.timelineDropTarget
 import com.infomaniak.calendar.components.days.component.verticalTimelineScroll
 import com.infomaniak.calendar.components.days.layout.TimedEventsColumn
@@ -74,10 +74,10 @@ import com.infomaniak.calendar.components.days.preview.previewDayEvents
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
 import com.infomaniak.calendar.components.event.EventQuickAction
-import com.infomaniak.calendar.components.event.highlight.EventHighlightState
-import com.infomaniak.calendar.components.event.highlight.HighlightedEventOverlay
-import com.infomaniak.calendar.components.event.highlight.eventHighlightArea
-import com.infomaniak.calendar.components.event.highlight.releaseHighlightOnSecondPointer
+import com.infomaniak.calendar.components.event.hold.EventHoldState
+import com.infomaniak.calendar.components.event.hold.HeldEventOverlay
+import com.infomaniak.calendar.components.event.hold.eventHoldArea
+import com.infomaniak.calendar.components.event.hold.releaseHoldOnSecondPointer
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.models.WeekNumbering
 import com.infomaniak.calendar.components.foundation.state.rememberCurrentDateTime
@@ -186,19 +186,19 @@ private fun MultiDayPagerContent(
     // The grid runs to the end edge, keeping all the room it can for the days' content.
     val contentPadding = contentPadding + PaddingValues(start = EsdsTheme.spacing.md)
     val pageSize = remember(pages, visibleDayCount) { DaysPageSize(pages.daysPerPage, visibleDayCount) }
-    val highlightState = rememberDayHighlightState(onEventMoved, onEventQuickAction)
+    val holdState = rememberDayHoldState(onEventMoved, onEventQuickAction)
 
     // Where a held all-day chip unfolds: across the whole view, since its band is too short to show it, but
     // beside the hour gutter, like a held timed event.
-    val allDayHighlightPadding = contentPadding.onlyHorizontal() + PaddingValues(start = TimelineDefaults.HourGutterWidth)
-    Box(modifier.releaseHighlightOnSecondPointer(highlightState).eventHighlightArea(allDayHighlightPadding)) {
+    val allDayHoldPadding = contentPadding.onlyHorizontal() + PaddingValues(start = TimelineDefaults.HourGutterWidth)
+    Box(modifier.releaseHoldOnSecondPointer(holdState).eventHoldArea(allDayHoldPadding)) {
         MultiDayTimeline(
             pagerState = pagerState,
             pages = pages,
             pageSize = pageSize,
             eventsOf = eventsOf,
             state = state,
-            highlightState = highlightState,
+            holdState = holdState,
             onEventClick = onEventClick,
             eventTextOverflow = eventTextOverflow,
             contentPadding = contentPadding + PaddingValues(top = headerHeight + EsdsTheme.spacing.md),
@@ -212,15 +212,15 @@ private fun MultiDayPagerContent(
             weekNumbering = weekNumbering,
             onEventClick = onEventClick,
             eventTextOverflow = eventTextOverflow,
-            highlightState = highlightState,
+            holdState = holdState,
             onHeightChanged = { headerHeight = with(density) { it.toDp() } },
             modifier = headerModifier.fillMaxWidth(),
             contentPadding = contentPadding.onlyHorizontalAndTop(),
         )
 
         // Kept under the headers, which hide whatever part of the grid runs under them.
-        HighlightedEventOverlay(
-            state = highlightState,
+        HeldEventOverlay(
+            state = holdState,
             modifier = Modifier.matchParentSize(),
             contentPadding = contentPadding + PaddingValues(top = headerHeight),
         )
@@ -242,7 +242,7 @@ private fun MultiDayTimeline(
     pageSize: PageSize,
     eventsOf: (LocalDate) -> DayEvents,
     state: TimelineState,
-    highlightState: EventHighlightState,
+    holdState: EventHoldState,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     eventTextOverflow: TextOverflow,
     modifier: Modifier = Modifier,
@@ -262,18 +262,18 @@ private fun MultiDayTimeline(
             modifier = Modifier
                 .width(TimelineDefaults.HourGutterWidth)
                 .fillMaxHeight()
-                .verticalTimelineScroll(state, contentPadding, overscrollEffect = null, enabled = !highlightState.isHeld)
+                .verticalTimelineScroll(state, contentPadding, overscrollEffect = null, enabled = !holdState.isHeld)
                 .verticalEndDivider(),
         )
 
         HorizontalPager(
             state = pagerState,
             pageSize = pageSize,
-            userScrollEnabled = !state.isPinching && !highlightState.isHeld,
+            userScrollEnabled = !state.isPinching && !holdState.isHeld,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .eventHighlightArea(),
+                .eventHoldArea(),
         ) { page ->
             DaysRow(
                 dates = pages.datesOf(page),
@@ -281,7 +281,7 @@ private fun MultiDayTimeline(
                     state = state,
                     contentPadding = contentPadding,
                     overscrollEffect = null,
-                    enabled = !highlightState.isHeld,
+                    enabled = !holdState.isHeld,
                 ),
             ) { date ->
                 Box(modifier = Modifier.verticalEndDivider()) {
@@ -294,9 +294,9 @@ private fun MultiDayTimeline(
                         modifier = Modifier
                             .matchParentSize()
                             .padding(horizontal = 1.dp)
-                            .timelineDropTarget(highlightState, date),
+                            .timelineDropTarget(holdState, date),
                         textOverflow = eventTextOverflow,
-                        highlightState = highlightState,
+                        holdState = holdState,
                     )
 
                     if (currentDateTime.date == date) {
@@ -327,7 +327,7 @@ private fun OverlaidHeaders(
     weekNumbering: WeekNumbering,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     eventTextOverflow: TextOverflow,
-    highlightState: EventHighlightState,
+    holdState: EventHoldState,
     onHeightChanged: (Int) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
@@ -378,7 +378,7 @@ private fun OverlaidHeaders(
                     eventsOf = eventsOf,
                     onEventClick = onEventClick,
                     textOverflow = eventTextOverflow,
-                    highlightState = highlightState,
+                    holdState = holdState,
                     modifier = Modifier.padding(bottom = EsdsTheme.spacing.xl),
                 )
             }

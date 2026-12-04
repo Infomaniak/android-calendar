@@ -43,9 +43,9 @@ import com.infomaniak.calendar.components.days.model.TimedEvent
 import com.infomaniak.calendar.components.days.model.firstDayOfEvent
 import com.infomaniak.calendar.components.days.model.isOverSeveralDays
 import com.infomaniak.calendar.components.days.preview.previewDayEvents
-import com.infomaniak.calendar.components.event.highlight.DraggedCardPlacement
-import com.infomaniak.calendar.components.event.highlight.EventHighlightState
-import com.infomaniak.calendar.components.event.highlight.highlightable
+import com.infomaniak.calendar.components.event.hold.DraggedCardPlacement
+import com.infomaniak.calendar.components.event.hold.EventHoldState
+import com.infomaniak.calendar.components.event.hold.holdable
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
 import kotlin.math.roundToInt
@@ -64,7 +64,7 @@ internal fun ResizableEventLayout(
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     modifier: Modifier = Modifier,
     textOverflow: TextOverflow = TextOverflow.Ellipsis,
-    highlightState: EventHighlightState? = null,
+    holdState: EventHoldState? = null,
 ) {
     val density = LocalDensity.current
     val config = eventLayoutConfig()
@@ -88,13 +88,13 @@ internal fun ResizableEventLayout(
                     visibleHeight = visibleHeight,
                     onClick = { onEventClick(timedEvent.event) },
                     textOverflow = textOverflow,
-                    modifier = highlightState?.let {
+                    modifier = holdState?.let {
                         val firstDay = timedEvent.firstDayOfEvent(timeZone)
                         val isOverSeveralDays = timedEvent.event.isOverSeveralDays
                         val draggedHeight = (firstDay.durationMinutes * pixelsPerMinute - config.verticalSpacing)
                             .coerceAtLeast(config.minEventHeight)
 
-                        Modifier.highlightable(
+                        Modifier.holdable(
                             state = it,
                             event = timedEvent.event,
                             key = timedEvent,

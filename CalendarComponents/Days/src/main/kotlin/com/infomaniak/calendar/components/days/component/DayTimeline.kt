@@ -35,8 +35,8 @@ import com.infomaniak.calendar.components.days.pinchToZoom
 import com.infomaniak.calendar.components.days.preview.previewDayEvents
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
-import com.infomaniak.calendar.components.event.highlight.EventHighlightState
-import com.infomaniak.calendar.components.event.highlight.eventHighlightArea
+import com.infomaniak.calendar.components.event.hold.EventHoldState
+import com.infomaniak.calendar.components.event.hold.eventHoldArea
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.state.rememberCurrentDateTime
 import com.infomaniak.core.common.utils.today
@@ -54,7 +54,7 @@ internal fun DayTimeline(
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
-    highlightState: EventHighlightState? = null,
+    holdState: EventHoldState? = null,
 ) {
     val currentDateTime by rememberCurrentDateTime()
     val gutterWidth = TimelineDefaults.HourGutterWidth
@@ -64,7 +64,7 @@ internal fun DayTimeline(
         modifier = modifier
             .fillMaxWidth()
             .padding(contentPadding.onlyHorizontal())
-            .verticalTimelineScroll(state, contentPadding, enabled = highlightState?.isHeld != true)
+            .verticalTimelineScroll(state, contentPadding, enabled = holdState?.isHeld != true)
             .pinchToZoom(state), // Pinch to zoom after scroll which adds some more paddings
     ) {
         HourLabels(state = state, modifier = Modifier.width(gutterWidth))
@@ -83,9 +83,9 @@ internal fun DayTimeline(
             modifier = Modifier
                 .matchParentSize()
                 .padding(start = gutterWidth, end = endPadding)
-                .eventHighlightArea()
-                .then(highlightState?.let { Modifier.timelineDropTarget(it, date) } ?: Modifier),
-            highlightState = highlightState,
+                .eventHoldArea()
+                .then(holdState?.let { Modifier.timelineDropTarget(it, date) } ?: Modifier),
+            holdState = holdState,
         )
 
         if (currentDateTime.date == date) {

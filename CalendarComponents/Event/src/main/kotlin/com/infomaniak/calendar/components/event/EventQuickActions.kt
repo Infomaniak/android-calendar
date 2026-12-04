@@ -34,7 +34,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.infomaniak.calendar.components.event.highlight.HighlightedEventOverlay
+import com.infomaniak.calendar.components.event.hold.HeldEventOverlay
 import com.infomaniak.calendar.components.foundation.component.QuickActionsBox
 import com.infomaniak.calendar.components.foundation.component.QuickActionsMenuPopup
 import com.infomaniak.designsystem.core.theme.EsdsTheme
@@ -61,7 +61,7 @@ fun EventQuickActionsBox(
 
 /**
  * Shows the event quick actions menu on the [side] of its parent layout, the way [EventQuickActionsBox] opens it.
- * Used by the [HighlightedEventOverlay] that moves around the screen.
+ * Used by the [HeldEventOverlay] that moves around the screen.
  */
 @Composable
 internal fun EventQuickActionsMenuPopup(

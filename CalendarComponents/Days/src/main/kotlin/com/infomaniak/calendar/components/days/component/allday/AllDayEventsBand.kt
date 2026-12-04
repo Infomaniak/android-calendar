@@ -32,8 +32,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.days.TimelineDefaults
 import com.infomaniak.calendar.components.days.preview.previewDayEvents
-import com.infomaniak.calendar.components.event.highlight.EventHighlightState
-import com.infomaniak.calendar.components.event.highlight.eventDropTarget
+import com.infomaniak.calendar.components.event.hold.EventHoldState
+import com.infomaniak.calendar.components.event.hold.eventDropTarget
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.core.common.utils.today
 import kotlin.time.Clock
@@ -43,7 +43,7 @@ import kotlinx.datetime.LocalDate
 private val MinChipWidth = 120.dp
 
 /**
- * The all-day events of [date], named from the hour gutter. With a [highlightState], a long press holds
+ * The all-day events of [date], named from the hour gutter. With a [holdState], a long press holds
  * a chip up to drag it, and the band is where an event can be dropped on [date], all day long.
  */
 @Composable
@@ -52,16 +52,16 @@ internal fun AllDayEventsBand(
     events: List<EventSummaryUi.Normal>,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     modifier: Modifier = Modifier,
-    highlightState: EventHighlightState? = null,
+    holdState: EventHoldState? = null,
 ) {
     if (events.isEmpty()) return
 
-    Row(modifier = modifier.then(highlightState?.let { Modifier.eventDropTarget(it, date) } ?: Modifier)) {
+    Row(modifier = modifier.then(holdState?.let { Modifier.eventDropTarget(it, date) } ?: Modifier)) {
         AllDayLabel()
 
         LazyVerticalGrid(
             columns = GridCells.Adaptive(MinChipWidth),
-            userScrollEnabled = highlightState?.isHeld != true,
+            userScrollEnabled = holdState?.isHeld != true,
             verticalArrangement = Arrangement.spacedBy(AllDayEventSpacing),
             horizontalArrangement = Arrangement.spacedBy(AllDayEventSpacing),
             modifier = Modifier
@@ -76,7 +76,7 @@ internal fun AllDayEventsBand(
                 // rather than leaving the half it does not use empty.
                 span = { index, _ -> GridItemSpan(if (index == events.lastIndex) maxCurrentLineSpan else 1) },
             ) { _, event ->
-                AllDayEvent(event = event, onClick = { onEventClick(event) }, highlightState = highlightState)
+                AllDayEvent(event = event, onClick = { onEventClick(event) }, holdState = holdState)
             }
         }
     }

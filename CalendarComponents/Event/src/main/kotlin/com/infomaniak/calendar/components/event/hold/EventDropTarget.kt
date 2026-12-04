@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-package com.infomaniak.calendar.components.event.highlight
+package com.infomaniak.calendar.components.event.hold
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -35,13 +35,13 @@ import kotlinx.datetime.LocalTime
  * height: a day's timeline tells it, a month's day doesn't.
  */
 fun Modifier.eventDropTarget(
-    state: EventHighlightState,
+    state: EventHoldState,
     date: LocalDate,
     timeAt: ((topFraction: Float) -> LocalTime)? = null,
 ): Modifier = this then EventDropTargetElement(state, date, timeAt)
 
 private data class EventDropTargetElement(
-    val state: EventHighlightState,
+    val state: EventHoldState,
     val date: LocalDate,
     val timeAt: ((Float) -> LocalTime)?,
 ) : ModifierNodeElement<EventDropTargetNode>() {
@@ -57,14 +57,14 @@ private data class EventDropTargetElement(
 }
 
 internal class EventDropTargetNode(
-    private var state: EventHighlightState,
+    private var state: EventHoldState,
     var date: LocalDate,
     private var timeAt: ((Float) -> LocalTime)?,
 ) : Modifier.Node(), LayoutAwareModifierNode {
 
     private var coordinates: LayoutCoordinates? = null
 
-    fun update(state: EventHighlightState, date: LocalDate, timeAt: ((Float) -> LocalTime)?) {
+    fun update(state: EventHoldState, date: LocalDate, timeAt: ((Float) -> LocalTime)?) {
         this.date = date
         this.timeAt = timeAt
         if (state == this.state) return

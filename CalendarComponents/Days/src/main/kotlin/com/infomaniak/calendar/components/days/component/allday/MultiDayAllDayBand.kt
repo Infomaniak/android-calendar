@@ -45,8 +45,8 @@ import com.infomaniak.calendar.components.days.component.PagerAlignedPages
 import com.infomaniak.calendar.components.days.model.DayEvents
 import com.infomaniak.calendar.components.days.model.DayPages
 import com.infomaniak.calendar.components.days.preview.previewDayEvents
-import com.infomaniak.calendar.components.event.highlight.EventHighlightState
-import com.infomaniak.calendar.components.event.highlight.eventDropTarget
+import com.infomaniak.calendar.components.event.hold.EventHoldState
+import com.infomaniak.calendar.components.event.hold.eventDropTarget
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.core.common.utils.today
 import kotlin.time.Clock
@@ -60,7 +60,7 @@ import kotlinx.datetime.plus
  * pager as it is swiped. Like the single day's band, it is named from the hour gutter and shows two
  * rows of chips at most, the next one peeking, the rest scrolled to.
  *
- * With a [highlightState], a long press holds a chip up to drag it, and every day's column is where an
+ * With a [holdState], a long press holds a chip up to drag it, and every day's column is where an
  * event can be dropped on that day, all day long.
  */
 @Composable
@@ -71,23 +71,23 @@ internal fun MultiDayAllDayBand(
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     modifier: Modifier = Modifier,
     textOverflow: TextOverflow = TextOverflow.Ellipsis,
-    highlightState: EventHighlightState? = null,
+    holdState: EventHoldState? = null,
 ) {
     Row(modifier = modifier) {
         AllDayLabel()
 
         Box(modifier = Modifier.weight(1f)) {
-            highlightState?.let {
+            holdState?.let {
                 // The whole height of each day's column, chips or not, and below the scroll, which would
                 // only make it as tall as the column's chips.
-                DropTargets(pagerState, pages, highlightState = it, modifier = Modifier.matchParentSize())
+                DropTargets(pagerState, pages, holdState = it, modifier = Modifier.matchParentSize())
             }
 
             PagerAlignedPages(
                 pagerState = pagerState,
                 modifier = Modifier
                     .heightIn(max = AllDayBandMaxHeight)
-                    .verticalScroll(rememberScrollState(), enabled = highlightState?.isHeld != true),
+                    .verticalScroll(rememberScrollState(), enabled = holdState?.isHeld != true),
             ) { page ->
                 DaysRow(dates = pages.datesOf(page)) { date ->
                     AllDayColumn(
@@ -95,7 +95,7 @@ internal fun MultiDayAllDayBand(
                         events = eventsOf(date).allDay,
                         onEventClick = onEventClick,
                         textOverflow = textOverflow,
-                        highlightState = highlightState,
+                        holdState = holdState,
                     )
                 }
             }
@@ -107,7 +107,7 @@ internal fun MultiDayAllDayBand(
 private fun DropTargets(
     pagerState: PagerState,
     pages: DayPages,
-    highlightState: EventHighlightState,
+    holdState: EventHoldState,
     modifier: Modifier = Modifier,
 ) {
     PagerAlignedPages(pagerState = pagerState, modifier = modifier) { page ->
@@ -115,7 +115,7 @@ private fun DropTargets(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .eventDropTarget(highlightState, date),
+                    .eventDropTarget(holdState, date),
             )
         }
     }
@@ -127,7 +127,7 @@ private fun AllDayColumn(
     events: List<EventSummaryUi.Normal>,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     textOverflow: TextOverflow,
-    highlightState: EventHighlightState?,
+    holdState: EventHoldState?,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(AllDayEventSpacing),
@@ -141,10 +141,10 @@ private fun AllDayColumn(
                 AllDayEvent(
                     event = event,
                     onClick = { onEventClick(event) },
-                    highlightState = highlightState,
+                    holdState = holdState,
                     textOverflow = textOverflow,
                     // An event over several days has a chip in each of them, alike but for their day.
-                    highlightKey = date to event,
+                    holdKey = date to event,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

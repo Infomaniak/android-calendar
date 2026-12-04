@@ -38,10 +38,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
-import com.infomaniak.calendar.components.event.highlight.DraggedCardPlacement
-import com.infomaniak.calendar.components.event.highlight.EventHighlightState
-import com.infomaniak.calendar.components.event.highlight.eventDropTarget
-import com.infomaniak.calendar.components.event.highlight.highlightable
+import com.infomaniak.calendar.components.event.hold.DraggedCardPlacement
+import com.infomaniak.calendar.components.event.hold.EventHoldState
+import com.infomaniak.calendar.components.event.hold.eventDropTarget
+import com.infomaniak.calendar.components.event.hold.holdable
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.utils.HorizontalGridLine
 import com.infomaniak.calendar.components.month.layout.LaneMetrics
@@ -72,7 +72,7 @@ internal fun MonthWeekRow(
     onDayClick: (LocalDate) -> Unit,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     modifier: Modifier = Modifier,
-    highlightState: EventHighlightState? = null,
+    holdState: EventHoldState? = null,
 ) {
     Box(modifier) {
         Row(Modifier.fillMaxSize()) {
@@ -87,14 +87,14 @@ internal fun MonthWeekRow(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .then(highlightState?.let { Modifier.eventDropTarget(it, date) } ?: Modifier),
+                        .then(holdState?.let { Modifier.eventDropTarget(it, date) } ?: Modifier),
                 )
             }
         }
 
         HorizontalGridLine()
 
-        if (laneCount > 0) WeekEvents(week, laneMetrics, laneCount, onEventClick, highlightState, Modifier.matchParentSize())
+        if (laneCount > 0) WeekEvents(week, laneMetrics, laneCount, onEventClick, holdState, Modifier.matchParentSize())
     }
 }
 
@@ -105,7 +105,7 @@ private fun WeekEvents(
     laneMetrics: LaneMetrics,
     laneCount: Int,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
-    highlightState: EventHighlightState?,
+    holdState: EventHoldState?,
     modifier: Modifier = Modifier,
 ) {
     val visibleEvents = remember(week, laneCount) { week.visibleEventsIn(laneCount) }
@@ -123,8 +123,8 @@ private fun WeekEvents(
                             .layoutId(EventSlot(segment.startColumn, segment.span, segment.lane))
                             // An event over several weeks has a segment in each, alike but for their week.
                             .then(
-                                highlightState?.let {
-                                    Modifier.highlightable(
+                                holdState?.let {
+                                    Modifier.holdable(
                                         state = it,
                                         event = segment.event,
                                         key = week.dates.first() to segment,

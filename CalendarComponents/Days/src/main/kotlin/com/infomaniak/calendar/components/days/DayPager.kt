@@ -32,7 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.days.component.DayView
-import com.infomaniak.calendar.components.days.component.rememberDayHighlightState
+import com.infomaniak.calendar.components.days.component.rememberDayHoldState
 import com.infomaniak.calendar.components.days.model.DayEvents
 import com.infomaniak.calendar.components.days.model.DayPages
 import com.infomaniak.calendar.components.days.model.EventMove
@@ -40,8 +40,8 @@ import com.infomaniak.calendar.components.days.preview.previewDayEvents
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
 import com.infomaniak.calendar.components.event.EventQuickAction
-import com.infomaniak.calendar.components.event.highlight.HighlightedEventOverlay
-import com.infomaniak.calendar.components.event.highlight.releaseHighlightOnSecondPointer
+import com.infomaniak.calendar.components.event.hold.HeldEventOverlay
+import com.infomaniak.calendar.components.event.hold.releaseHoldOnSecondPointer
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.models.WeekNumbering
 import com.infomaniak.calendar.components.foundation.utils.FollowSelectedPage
@@ -86,21 +86,21 @@ fun DayPager(
         onPageChanged = { onVisibleDateChanged(pages.firstDateOf(it)) },
     )
 
-    val highlightState = rememberDayHighlightState(onEventMoved, onEventQuickAction)
+    val holdState = rememberDayHoldState(onEventMoved, onEventQuickAction)
 
-    // Each page's header height, by page, so the highlighted event of the shown one is kept under its header.
+    // Each page's header height, by page, so the held event of the shown one is kept under its header.
     val headerHeights = remember { mutableStateMapOf<Int, Dp>() }
 
-    // The highlighted event is drawn over the pager, so neither the page edge nor the header hides it.
-    Box(modifier = modifier.releaseHighlightOnSecondPointer(highlightState), propagateMinConstraints = true) {
-        HorizontalPager(state = pagerState, userScrollEnabled = !highlightState.isHeld) { page ->
+    // The held event is drawn over the pager, so neither the page edge nor the header hides it.
+    Box(modifier = modifier.releaseHoldOnSecondPointer(holdState), propagateMinConstraints = true) {
+        HorizontalPager(state = pagerState, userScrollEnabled = !holdState.isHeld) { page ->
             val date = pages.firstDateOf(page)
 
             DayView(
                 date = date,
                 events = eventsOf(date),
                 state = state,
-                highlightState = highlightState,
+                holdState = holdState,
                 weekNumbering = weekNumbering,
                 onEventClick = onEventClick,
                 headerModifier = headerModifier,
@@ -113,8 +113,8 @@ fun DayPager(
             DisposableEffect(page) { onDispose { headerHeights.remove(page) } }
         }
 
-        HighlightedEventOverlay(
-            state = highlightState,
+        HeldEventOverlay(
+            state = holdState,
             modifier = Modifier.matchParentSize(),
             contentPadding = contentPadding + PaddingValues(top = headerHeights[pagerState.currentPage] ?: 0.dp),
         )

@@ -71,7 +71,7 @@ fun EventItemCard(
     }
 
     // Handles clicks on the root, where the semantics of the given modifier merge with the click's. Otherwise, a long
-    // click action set by that modifier, like a highlightable card's, sits on its own element that TalkBack doesn't focus.
+    // click action set by that modifier, like a holdable card's, sits on its own element that TalkBack doesn't focus.
     Box(
         modifier = modifier
             .height(IntrinsicSize.Min)

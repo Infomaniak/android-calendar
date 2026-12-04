@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-package com.infomaniak.calendar.components.event.highlight
+package com.infomaniak.calendar.components.event.hold
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -30,7 +30,7 @@ import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
  * the finger is where it pressed, then back in [startBounds] once dropped.
  */
 @Immutable
-internal data class EventHighlight(
+internal data class EventHold(
     val event: EventSummaryUi.Normal,
     val key: Any,
     val startBounds: Rect,
