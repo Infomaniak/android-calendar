@@ -51,7 +51,8 @@ internal fun textHeight(fontSize: Dp, lines: Int): Dp = when {
 
 /**
  * Counts lines like a launcher lays the widget's texts out: a TextView of the device's default theme, whose typeface,
- * line breaking and hyphenation Glance's texts keep, made bold like the title's style.
+ * line breaking and hyphenation Glance's texts keep, the user's bold text setting included, made bold like the title's
+ * style.
  */
 internal fun measuringLineCounter(context: Context): NextEventLineCounter {
     val density = context.resources.displayMetrics.density
@@ -64,7 +65,9 @@ internal fun measuringLineCounter(context: Context): NextEventLineCounter {
         if (widthPx <= 0) return@NextEventLineCounter 1
         val paint = TextPaint(basePaint).apply {
             textSize = fontSize.value * density
-            typeface = Typeface.create(basePaint.typeface, if (isBold) Typeface.BOLD else Typeface.NORMAL)
+            // The TextView's typeface already carries the user's bold text setting, which Glance's texts keep too.
+            val baseTypeface = basePaint.typeface
+            typeface = if (isBold && baseTypeface?.isBold != true) Typeface.create(baseTypeface, Typeface.BOLD) else baseTypeface
         }
         StaticLayout.Builder.obtain(text, 0, text.length, paint, widthPx)
             .setBreakStrategy(breakStrategy)
