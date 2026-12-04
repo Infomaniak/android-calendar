@@ -105,6 +105,8 @@ fun NextEventWidgetContent(
         } else {
             val day = state.eventDate?.formatWidgetEventDay(context, locale, state.today)
             val actions = event.actions.mapNotNull { action -> onActionClick(action)?.let { action to it } }.toMap()
+            // The size's bucket is the smallest the widget can be in it, so the room is never overestimated.
+            val textWidth = nextEventCardTextWidth(cardWidth = LocalSize.current.width - padding * 2)
             NextEventCard(
                 event = event,
                 day = day,
@@ -116,10 +118,9 @@ fun NextEventWidgetContent(
                 layout = NextEventCardLayout.of(
                     isCompact = isCompact,
                     hasDay = day != null,
-                    isTimingWrapping = event.isWidgetTimingWrapping(isNarrow, DateFormat.is24HourFormat(context)),
+                    isTimingWrapping = event.isWidgetTimingWrapping(isNarrow, DateFormat.is24HourFormat(context), textWidth),
                     hasLocation = event.location != null,
-                    // The size's bucket is the smallest the widget can be in it, so the room is never overestimated.
-                    textWidth = nextEventCardTextWidth(cardWidth = LocalSize.current.width - padding * 2),
+                    textWidth = textWidth,
                     actionsWidth = nextEventActionsWidth(actions.size, isCompact),
                 ),
                 // The card fills the rest of the widget, so its texts and actions get all the room left.
