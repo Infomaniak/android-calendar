@@ -114,7 +114,14 @@ fun NextEventWidgetContent(
             // The card takes the widget's whole width and the height the header leaves.
             val textWidth = nextEventCardTextWidth(cardWidth = LocalSize.current.width - padding * 2)
             val cardHeight = LocalSize.current.height - padding * 2 - headerHeight(isCompact) - headerSpacing
-            val lineCounter = remember(context) { measuringLineCounter(context) }
+            // Built again with the settings it measures with, as the context's resources change in place.
+            val configuration = context.resources.configuration
+            val lineCounter = remember(
+                context,
+                configuration.fontScale,
+                configuration.fontWeightAdjustmentCompat,
+                configuration.densityDpi,
+            ) { measuringLineCounter(context) }
             // Measured from the timing as shown, so a long localized label or a large font gets its 2 lines' height. It is
             // never ellipsized, so it's measured a bit narrower, in case the launcher's font lays it out a bit wider.
             val timingLines = lineCounter.lines(timing, detailFontSize, textWidth - TimingWidthMargin, isBold = false)

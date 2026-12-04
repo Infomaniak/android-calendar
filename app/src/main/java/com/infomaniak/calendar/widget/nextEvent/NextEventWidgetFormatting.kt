@@ -21,13 +21,28 @@ import android.content.Context
 import android.os.LocaleList
 import android.text.format.DateFormat
 
-/** The settings the widgets' texts are formatted with, so they're drawn again in the new ones when these change. */
-data class NextEventWidgetFormatting(val locales: LocaleList, val is24Hour: Boolean) {
+/**
+ * The settings the widgets' texts are formatted and measured with, so they're drawn again in the new ones when these
+ * change: the language, the time format, and the font size, bold text and display size their lines are counted with.
+ */
+data class NextEventWidgetFormatting(
+    val locales: LocaleList,
+    val is24Hour: Boolean,
+    val fontScale: Float,
+    val fontWeightAdjustment: Int,
+    val densityDpi: Int,
+) {
 
     companion object {
-        fun of(context: Context) = NextEventWidgetFormatting(
-            locales = context.resources.configuration.locales,
-            is24Hour = DateFormat.is24HourFormat(context),
-        )
+        fun of(context: Context): NextEventWidgetFormatting {
+            val configuration = context.resources.configuration
+            return NextEventWidgetFormatting(
+                locales = configuration.locales,
+                is24Hour = DateFormat.is24HourFormat(context),
+                fontScale = configuration.fontScale,
+                fontWeightAdjustment = configuration.fontWeightAdjustmentCompat,
+                densityDpi = configuration.densityDpi,
+            )
+        }
     }
 }

@@ -18,7 +18,9 @@
 package com.infomaniak.calendar.widget.nextEvent
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Typeface
+import android.os.Build
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.util.TypedValue
@@ -43,6 +45,10 @@ internal fun TextUnit.toScaledDp(): Dp {
     return (TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, displayMetrics) / displayMetrics.density).dp
 }
 
+/** The weight added to the fonts by the user's bold text setting, which only exists from API 31. */
+internal val Configuration.fontWeightAdjustmentCompat: Int
+    get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) fontWeightAdjustment else 0
+
 /** The height of a text of [lines] lines at [fontSize], already scaled to dp. */
 internal fun textHeight(fontSize: Dp, lines: Int): Dp = when {
     lines <= 0 -> 0.dp
@@ -56,7 +62,9 @@ internal fun textHeight(fontSize: Dp, lines: Int): Dp = when {
  */
 internal fun measuringLineCounter(context: Context): NextEventLineCounter {
     val density = context.resources.displayMetrics.density
-    val textView = TextView(ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault))
+    // A configuration context, as the app's isn't one a view may be built from.
+    val configurationContext = context.createConfigurationContext(context.resources.configuration)
+    val textView = TextView(ContextThemeWrapper(configurationContext, android.R.style.Theme_DeviceDefault))
     val basePaint = textView.paint
     val breakStrategy = textView.breakStrategy
     val hyphenationFrequency = textView.hyphenationFrequency
