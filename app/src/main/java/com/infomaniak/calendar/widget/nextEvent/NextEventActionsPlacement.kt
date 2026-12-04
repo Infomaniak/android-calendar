@@ -17,9 +17,10 @@
  */
 package com.infomaniak.calendar.widget.nextEvent
 
-/** Where the event card puts its quick actions, below its texts or beside their last line when it has no room left. */
+/** Where the event card puts its quick actions: below its texts, or beside its location when no line is left. */
 enum class NextEventActionsPlacement {
+    /** Without actions, or without room for them. */
     None,
     OwnRow,
-    BesideLastLine,
+    BesideLocation,
 }

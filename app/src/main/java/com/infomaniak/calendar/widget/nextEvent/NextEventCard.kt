@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
@@ -49,9 +50,9 @@ import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
-import androidx.glance.layout.width
 import androidx.glance.preview.ExperimentalGlancePreviewApi
 import androidx.glance.preview.Preview
 import androidx.glance.text.FontWeight
@@ -147,84 +148,134 @@ private fun EventCardContent(
     )
 
     val location = event.location?.takeIf { layout.showLocation }
-    val actionButtons: (@Composable () -> Unit)? = if (actions.isEmpty()) {
-        null
-    } else {
-        { ActionButtons(actions, Color(event.colors.accentColor), isCompact) }
-    }
+    val placement = if (actions.isEmpty()) NextEventActionsPlacement.None else layout.actionsPlacement
+    val verticalPadding = cardVerticalPadding(isCompact)
+    // The texts leave the buttons' room, the buttons being laid over them to reach beyond it with their touch areas.
+    val actionsRoom = nextEventActionsWidth(actions.size, isCompact)
+    val buttonSize = actionButtonSize(isCompact)
 
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .cardBackground(opaqueContainerColor, R.drawable.widget_event_card_content)
-            .padding(horizontal = EsdsTheme.spacing.md, vertical = if (isCompact) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.sm),
+    Box(
+        modifier = GlanceModifier.fillMaxSize().cardBackground(opaqueContainerColor, R.drawable.widget_event_card_content),
+        contentAlignment = Alignment.BottomEnd,
     ) {
-        Text(
-            text = event.title,
-            style = TextStyle(color = contentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold),
-            maxLines = 1,
-        )
-        val besideLastLine = actionButtons.takeIf { layout.actionsPlacement == NextEventActionsPlacement.BesideLastLine }
-        if (location == null) {
-            DetailLine(timing, detailStyle, timingMaxLines, trailing = besideLastLine)
-        } else {
+        Column(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .padding(horizontal = EsdsTheme.spacing.md, vertical = verticalPadding),
+        ) {
+            Text(
+                text = event.title,
+                style = TextStyle(color = contentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                maxLines = 1,
+            )
             Text(text = timing, style = detailStyle, maxLines = timingMaxLines)
-            DetailLine(location, detailStyle, maxLines = 1, trailing = besideLastLine)
+            location?.let {
+                if (placement == NextEventActionsPlacement.BesideLocation) {
+                    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                        Text(text = it, modifier = GlanceModifier.defaultWeight(), style = detailStyle, maxLines = 1)
+                        Spacer(GlanceModifier.size(width = actionsRoom, height = buttonSize))
+                    }
+                } else {
+                    Text(text = it, style = detailStyle, maxLines = 1)
+                }
+            }
+            if (placement == NextEventActionsPlacement.OwnRow) {
+                Spacer(GlanceModifier.defaultWeight())
+                Spacer(GlanceModifier.height(buttonSize))
+            }
         }
 
-        if (actionButtons != null && layout.actionsPlacement == NextEventActionsPlacement.OwnRow) {
-            Spacer(GlanceModifier.defaultWeight())
-            Row(modifier = GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.End) { actionButtons() }
-        }
-    }
-}
-
-@Composable
-private fun DetailLine(text: String, style: TextStyle, maxLines: Int, trailing: (@Composable () -> Unit)?) {
-    if (trailing == null) {
-        Text(text = text, style = style, maxLines = maxLines)
-    } else {
-        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Text(text = text, modifier = GlanceModifier.defaultWeight(), style = style, maxLines = maxLines)
-            Spacer(GlanceModifier.width(EsdsTheme.spacing.xs))
-            trailing()
+        if (placement != NextEventActionsPlacement.None) {
+            ActionButtons(actions, Color(event.colors.accentColor), isCompact, verticalPadding)
         }
     }
 }
 
 /**
- * Round buttons filled with the event's accent, side by side. Compact, they're a line high, so they can share the
- * last one; otherwise a bit higher, which the regular layout has room for.
+ * Round buttons filled with the event's accent, side by side, ending where the texts do. Compact, they're a line high,
+ * so they can share the location's; otherwise a bit higher, which the regular layout has room for. Each is touched in
+ * an area larger than it is, reaching beyond the card's padding and halfway to its neighbour.
  */
 @Composable
-private fun ActionButtons(actions: Map<NextEventAction, Action>, accentColor: Color, isCompact: Boolean) {
+private fun ActionButtons(
+    actions: Map<NextEventAction, Action>,
+    accentColor: Color,
+    isCompact: Boolean,
+    cardVerticalPadding: Dp,
+) {
     val context = LocalContext.current
-    val buttonSize = if (isCompact) EsdsTheme.icon.sizeXs else EsdsTheme.icon.sizeMd
+    val buttonSize = actionButtonSize(isCompact)
     // An even margin around the icon: 12dp in 16dp, or 16dp in 24dp.
     val iconSize = buttonSize - (if (isCompact) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.xs) * 2
-    val iconColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
+    val iconColor = FixedColorProvider(accentColor.contentColor())
 
-    actions.entries.forEachIndexed { index, (action, onClick) ->
-        if (index > 0) Spacer(GlanceModifier.width(EsdsTheme.spacing.xs))
-        Box(
-            modifier = GlanceModifier
-                .size(buttonSize)
-                .background(
-                    imageProvider = ImageProvider(R.drawable.widget_circle),
-                    colorFilter = ColorFilter.tint(FixedColorProvider(accentColor)),
-                )
-                .clickable(onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                provider = ImageProvider(action.icon),
-                contentDescription = context.getString(action.label),
-                modifier = GlanceModifier.size(iconSize),
-                colorFilter = ColorFilter.tint(FixedColorProvider(iconColor)),
-            )
+    Row(verticalAlignment = Alignment.Bottom) {
+        actions.forEach { (action, onClick) ->
+            Box(
+                modifier = GlanceModifier
+                    .padding(
+                        start = ActionTouchMargin,
+                        top = ActionTouchMargin,
+                        end = ActionTouchMargin,
+                        bottom = cardVerticalPadding,
+                    )
+                    .clickable(onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = GlanceModifier
+                        .size(buttonSize)
+                        .background(
+                            imageProvider = ImageProvider(R.drawable.widget_circle),
+                            colorFilter = ColorFilter.tint(FixedColorProvider(accentColor)),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        provider = ImageProvider(action.icon),
+                        contentDescription = context.getString(action.label),
+                        modifier = GlanceModifier.size(iconSize),
+                        colorFilter = ColorFilter.tint(iconColor),
+                    )
+                }
+            }
         }
     }
 }
+
+// The card's horizontal padding, so the last button's touch area reaches the card's end.
+private val ActionTouchMargin @Composable get() = EsdsTheme.spacing.md
+
+@Composable
+private fun cardVerticalPadding(isCompact: Boolean) = if (isCompact) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.sm
+
+@Composable
+private fun actionButtonSize(isCompact: Boolean) = if (isCompact) EsdsTheme.icon.sizeXs else EsdsTheme.icon.sizeMd
+
+/** The width the card's texts have, in a card [cardWidth] wide: all but its accent bar and padding. */
+@Composable
+fun nextEventCardTextWidth(cardWidth: Dp): Dp = cardWidth - EsdsTheme.spacing.xs - EsdsTheme.spacing.md * 2
+
+/**
+ * The width [count] action buttons take from the card's texts: the buttons with the gaps between their touch areas,
+ * and a gap before the text.
+ */
+@Composable
+fun nextEventActionsWidth(count: Int, isCompact: Boolean): Dp = when (count) {
+    0 -> 0.dp
+    else -> (actionButtonSize(isCompact) + ActionTouchMargin * 2) * count - ActionTouchMargin
+}
+
+/** Black or white, whichever contrasts the most with this color, by the WCAG contrast ratio. */
+internal fun Color.contentColor(): Color {
+    val luminance = luminance()
+    val whiteContrast = (1f + ContrastOffset) / (luminance + ContrastOffset)
+    val blackContrast = (luminance + ContrastOffset) / ContrastOffset
+    return if (whiteContrast >= blackContrast) Color.White else Color.Black
+}
+
+// The flare WCAG adds to both relative luminances of a contrast ratio.
+private const val ContrastOffset = 0.05f
 
 /**
  * A plain [color] once the card clips it to its rounded corners, otherwise the rounded [drawable] tinted with it, the
@@ -285,7 +336,7 @@ private fun ActionsPreview() {
 @OptIn(ExperimentalGlancePreviewApi::class)
 @Preview(widthDp = 98, heightDp = 72)
 @Composable
-private fun CompactActionsBesideLastLinePreview() {
+private fun CompactActionsBesideLocationPreview() {
     CalendarWidgetTheme {
         val event = NextEventPreviewData.eventWithActions()
         NextEventCard(
@@ -295,7 +346,7 @@ private fun CompactActionsBesideLastLinePreview() {
             onClick = actionStartActivity<MainActivity>(),
             actions = event.actions.associateWith { actionStartActivity<MainActivity>() },
             isCompact = true,
-            layout = NextEventCardLayout(showLocation = true, actionsPlacement = NextEventActionsPlacement.BesideLastLine),
+            layout = NextEventCardLayout(showLocation = true, actionsPlacement = NextEventActionsPlacement.BesideLocation),
         )
     }
 }
