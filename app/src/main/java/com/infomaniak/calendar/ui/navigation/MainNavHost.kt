@@ -57,6 +57,7 @@ import com.infomaniak.calendar.ui.screen.accounts.AccountsListScreen
 import com.infomaniak.calendar.ui.screen.day.DayScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.attendeesSearch.AttendeesSearchScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.attendeesSearch.EditableAttendeesSearchScreen
+import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
 import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.customReminder.CustomReminderScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.detail.EventDetailScreen
@@ -116,13 +117,16 @@ private fun baseEntryProvider(
     when (destination) {
         is NavDestination.CalendarView.Planning -> NavEntry(destination, metadata = metaDataOf(FloatingToolbarWithFab, Drawer)) {
             PlanningScreen(
-                goToEventCreation = { backStack.addOnce(NavDestination.EventForm.EventCreation(it)) },
+                goToEventCreation = backStack::goToEventCreation,
                 goToEventDetail = { backStack.addOnce(NavDestination.EventDetail(it)) },
             )
         }
 
         is NavDestination.CalendarView.Day -> NavEntry(destination, metadata = metaDataOf(FloatingToolbarWithFab, Drawer)) {
-            DayScreen(goToEventDetail = { backStack.addOnce(NavDestination.EventDetail(it)) })
+            DayScreen(
+                goToEventCreation = backStack::goToEventCreation,
+                goToEventDetail = { backStack.addOnce(NavDestination.EventDetail(it)) },
+            )
         }
 
         // One branch (and content key) so the screen's composition is kept when switching between both.
@@ -133,6 +137,7 @@ private fun baseEntryProvider(
         ) {
             MultiDaysScreen(
                 dayCount = if (destination is NavDestination.CalendarView.Week) 7 else 3,
+                goToEventCreation = backStack::goToEventCreation,
                 goToEventDetail = { backStack.addOnce(NavDestination.EventDetail(it)) },
             )
         }
@@ -151,7 +156,7 @@ private fun baseEntryProvider(
             metadata = metaDataOf(ResponsiveDialog),
         ) {
             EventCreationScreen(
-                date = destination.date,
+                mode = destination.mode,
                 goBack = { backStack.popOrReplaceRoot(defaultCalendarView) },
                 navigation = backStack.eventFormNavigation(form = destination, editedOccurrenceId = null),
             )
@@ -319,6 +324,10 @@ private fun NavBackStack<NavDestination>.settingsSubPageEntry(
     }
 }
 
+private fun NavBackStack<NavDestination>.goToEventCreation(mode: EventCreationMode) {
+    addOnce(NavDestination.EventForm.EventCreation(mode))
+}
+
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 private fun <T : NavKey> sceneStrategies(windowSizeClass: WindowSizeClass): List<SceneStrategy<T>> {
@@ -349,11 +358,7 @@ private fun sceneDecoratorStrategies(
                     currentDestination = { backStack.getLastCalendarView() },
                     floatingActionButton = {
                         CalendarFab(
-                            onClick = {
-                                backStack.addOnce(
-                                    NavDestination.EventForm.EventCreation(visibleDayState?.visibleDate ?: today),
-                                )
-                            },
+                            onClick = { backStack.goToEventCreation(EventCreationMode.Empty(visibleDayState?.visibleDate ?: today)) },
                             modifier = Modifier.fillMaxSize(),
                         )
                     },

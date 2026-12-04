@@ -26,7 +26,7 @@ import kotlinx.datetime.TimeZone
 
 data class EventDraft(
     val title: String,
-    val color: Color,
+    val color: Color?,
     val calendarId: String,
     val isAllDay: Boolean,
     val start: LocalDateTime,

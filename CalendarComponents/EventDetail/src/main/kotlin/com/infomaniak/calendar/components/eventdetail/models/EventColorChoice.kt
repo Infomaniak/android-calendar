@@ -37,4 +37,9 @@ sealed interface EventColorChoice : Parcelable {
         is Default -> calendar.color
         is Custom -> color
     }
+
+    fun getColorToStore(): Color? = when (this) {
+        is Default -> null
+        is Custom -> color
+    }
 }

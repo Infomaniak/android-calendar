@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.utils
 
+import androidx.compose.ui.graphics.toArgb
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.models.EventDraft
 import com.infomaniak.calendar.components.eventdetail.models.ReminderTime
@@ -26,8 +27,10 @@ import com.infomaniak.calendar.ui.screen.eventDetail.AttendeesUpdatePayload
 import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.AlarmListEdit
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.AttendeeEdit
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.Classification
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventBounds
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventEditData
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventSourceColor
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventTiming
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.Organizer
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.TimeBlocking
@@ -56,7 +59,9 @@ fun EventDraft.applyTo(
     timing = editData.timing.copy(bounds = bounds()),
     location = location.toLocation(editData.location),
     timeBlocking = if (isOccupied) TimeBlocking.Blocks else TimeBlocking.DoesNotBlock,
+    classification = isPublic.toClassification(),
     calendarId = typedCalendarId,
+    eventColor = color?.let { EventSourceColor(it.toArgb()) },
     attendees = attendees.toAttendeeEdit(),
     description = description,
     organizer = (initialOrganizer?.toOrganizer() ?: defaultOrganizer).takeIf { attendees.isNotEmpty() },
@@ -114,6 +119,8 @@ fun eventBounds(
 } else {
     EventBounds.Zoned(start = ZonedWallClock(start, startTimeZone), end = ZonedWallClock(end, endTimeZone))
 }
+
+private fun Boolean.toClassification(): Classification = if (this) Classification.Public else Classification.Private
 
 private fun OrganizerUi.toOrganizer(): Organizer = Organizer(email, displayName)
 
