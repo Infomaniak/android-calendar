@@ -277,7 +277,10 @@ app/
   detail's `geo:` query, the shared `EventSummary.mapsQuery()`) as round accent buttons at the bottom end, their icon
   black or white by the WCAG contrast ratio. They open the other app straight from the widget, and are only offered
   when an app resolves their intent (the manifest's `<queries>` for `geo` views and browsable `https` ones). Each button
-  is laid over the card with a touch area larger than its circle, the texts leaving its room. `NextEventCardLayout`
+  is laid over the card with a touch area larger than its circle, the texts leaving its room. Ripples stay round on
+  every API level: the action buttons and the "+" button, whose touch areas are larger than their circles, turn off
+  their touch area's ripple (`widget_no_ripple`) and draw `widget_circle_ripple` over their circle instead; the touch
+  area's pressed state reaches the circle, which isn't clickable itself. `NextEventCardLayout`
   fits the texts and buttons in the card's free height, from their widths and heights (`nextEventCardTextWidth`,
   `nextEventCardTextHeight`, `nextEventActionsWidth`), the timing's lines reserved before the title grows. Glance
   doesn't measure its texts: their heights are estimated from the font size scaled by the user's font scale
