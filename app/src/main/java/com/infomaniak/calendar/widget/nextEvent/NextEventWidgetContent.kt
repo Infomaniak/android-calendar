@@ -79,6 +79,7 @@ fun NextEventWidgetContent(
     val locale = context.resources.configuration.locales[0]
     val isCompact = LocalSize.current.height < NextEventWidgetRegularHeight
     val isNarrow = LocalSize.current.width < NextEventWidgetWideWidth
+    val padding = if (isCompact) EsdsTheme.spacing.sm else EsdsTheme.spacing.lg
 
     Column(
         modifier = modifier
@@ -88,7 +89,7 @@ fun NextEventWidgetContent(
                 imageProvider = ImageProvider(R.drawable.widget_background),
                 colorFilter = ColorFilter.tint(GlanceTheme.colors.surface),
             )
-            .padding(if (isCompact) EsdsTheme.spacing.sm else EsdsTheme.spacing.lg),
+            .padding(padding),
     ) {
         if (state != null) {
             Header(
@@ -119,7 +120,9 @@ fun NextEventWidgetContent(
                     hasDay = day != null,
                     isTimingWrapping = event.isWidgetTimingWrapping(isNarrow, DateFormat.is24HourFormat(context)),
                     hasLocation = event.location != null,
-                    hasActions = actions.isNotEmpty(),
+                    // The size's bucket is the smallest the widget can be in it, so the room is never overestimated.
+                    textWidth = nextEventCardTextWidth(cardWidth = LocalSize.current.width - padding * 2),
+                    actionsWidth = nextEventActionsWidth(actions.size, isCompact),
                 ),
                 // The card fills the rest of the widget, so its texts and actions get all the room left.
                 modifier = GlanceModifier.defaultWeight().fillMaxWidth(),
@@ -296,6 +299,25 @@ private fun BothActionsLongTextsPreview() {
 @Preview(widthDp = 110, heightDp = 110)
 @Composable
 private fun CompactBothActionsPreview() = PreviewContent(NextEventPreviewData.state(NextEventPreviewData.eventWithActions()))
+
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 180, heightDp = 110)
+@Composable
+private fun WideCompactTomorrowBothActionsPreview() {
+    val tomorrow = NextEventPreviewData.today.plus(1, DateTimeUnit.DAY)
+    PreviewContent(NextEventPreviewData.state(NextEventPreviewData.eventWithActions(date = tomorrow)))
+}
+
+/** Without a line left for them, the actions are left out. */
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 110, heightDp = 110)
+@Composable
+private fun CompactSeveralDaysBothActionsPreview() {
+    val later = NextEventPreviewData.today.plus(2, DateTimeUnit.DAY)
+    val event = NextEventPreviewData.eventWithActions(date = later)
+    val end = LocalDateTime(later.plus(1, DateTimeUnit.DAY), event.end.time)
+    PreviewContent(NextEventPreviewData.state(event.copy(end = end, duration = 25.hours)))
+}
 
 @OptIn(ExperimentalGlancePreviewApi::class)
 @Preview(widthDp = 110, heightDp = 110)
