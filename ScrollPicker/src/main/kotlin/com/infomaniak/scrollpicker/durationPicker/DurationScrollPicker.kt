@@ -31,6 +31,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.infomaniak.scrollpicker.R
 import com.infomaniak.scrollpicker.ScrollPicker
 import com.infomaniak.scrollpicker.ScrollPickerDefaults
+import com.infomaniak.scrollpicker.ScrollPickerDefaults.indexOfMatchingLabel
 import com.infomaniak.scrollpicker.ScrollPickerGroupState
 import com.infomaniak.scrollpicker.ScrollPickerState
 import com.infomaniak.scrollpicker.rememberWidestTextWidth
@@ -93,12 +96,18 @@ private fun UnitPicker(state: DurationScrollPickerState, modifier: Modifier = Mo
     val resources = LocalResources.current
     val locale = resources.configuration.locales[0]
 
-    val unitLabels = remember(resources, locale) { resources.allUnitLabels(UnitRange, locale) }
+    val allUnitLabels = remember(resources, locale) { resources.allUnitLabels(UnitRange, locale) }
     val unitWidth = rememberWidestTextWidth(
-        texts = unitLabels,
+        texts = allUnitLabels,
         textStyle = ScrollPickerDefaults.textStyle,
         secondaryTextStyle = ScrollPickerDefaults.inactiveTextStyle,
     )
+
+    val currentUnitLabels by remember(state.quantity, resources) {
+        derivedStateOf {
+            DurationScrollPickerUnit.entries.map { it.getLabel(resources, state.quantity) }
+        }
+    }
 
     ScrollPicker(
         items = DurationScrollPickerUnit.entries,
@@ -106,7 +115,9 @@ private fun UnitPicker(state: DurationScrollPickerState, modifier: Modifier = Mo
         contentDescription = null, // TODO
         loop = false,
         itemLabel = { unit -> unit.getLabel(resources, state.quantity) },
-        onInput = { DurationScrollPickerUnit.Day }, // TODO
+        onInput = { text ->
+            currentUnitLabels.indexOfMatchingLabel(text)?.let(DurationScrollPickerUnit.entries::getOrNull)
+        },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         modifier = modifier,
         intrinsicWidth = unitWidth,
