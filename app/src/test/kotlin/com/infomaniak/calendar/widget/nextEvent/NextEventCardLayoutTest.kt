@@ -97,6 +97,29 @@ class NextEventCardLayoutTest {
         assertTrue(height <= TallText)
     }
 
+    @Test
+    fun `explicit line breaks count, and a location needing fewer lines leaves them to the title`() {
+        val layout = layout(title = "A\nB\nC\nD\nE", textWidth = 86.dp, textHeight = TallText, actionsWidth = 0.dp, actionsHeight = 0.dp)
+
+        assertEquals(NextEventCardLayout(6, 1, NextEventActionsPlacement.None), layout)
+    }
+
+    @Test
+    fun `a wrapping timing keeps its height while the title grows`() {
+        val layout = layout(
+            title = "Quarterly planning with the whole product team and its partners from every office",
+            location = null,
+            timingLines = 2,
+            textWidth = NarrowRegularText,
+            textHeight = TallText,
+            actionsWidth = 0.dp,
+            actionsHeight = 0.dp,
+        )
+
+        assertEquals(NextEventCardLayout(6, 0, NextEventActionsPlacement.None), layout)
+        assertTrue(textHeight(TitleFontSize, layout.titleMaxLines) + textHeight(DetailFontSize, 2) <= TallText)
+    }
+
     private fun layout(
         title: String = "Lunch",
         location: String? = "Home",
