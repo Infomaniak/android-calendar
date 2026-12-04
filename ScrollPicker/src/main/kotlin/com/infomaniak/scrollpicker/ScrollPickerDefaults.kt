@@ -58,13 +58,6 @@ object ScrollPickerDefaults {
         cursorColor = cursorColor,
     )
 
-    internal fun List<String>.indexOfMatchingLabel(text: String): Int? {
-        if (text.isEmpty()) return null
-
-        val exactMatch = indices.singleOrNull { get(it).equals(text, ignoreCase = true) }
-        return exactMatch ?: indices.singleOrNull { get(it).startsWith(text, ignoreCase = true) }
-    }
-
     internal fun List<String>.isAmbiguousInput(text: String): Boolean {
         return text.isNotEmpty() && count { it.startsWith(text, ignoreCase = true) } > 1
     }

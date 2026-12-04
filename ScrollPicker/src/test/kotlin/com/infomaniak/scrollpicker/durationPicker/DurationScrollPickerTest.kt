@@ -17,11 +17,8 @@
  */
 package com.infomaniak.scrollpicker.durationPicker
 
-import com.infomaniak.scrollpicker.indexOfMatchingLabel
-import com.infomaniak.scrollpicker.isAmbiguousInput
 import com.infomaniak.scrollpicker.representativesFor
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DurationScrollPickerTest {
@@ -52,25 +49,5 @@ class DurationScrollPickerTest {
         )
 
         assertEquals(10, categoryReads)
-    }
-
-    @Test
-    fun matchingLabelWaitsForAnUnambiguousPrefix() {
-        val labels = listOf("Day", "Daylight", "Week")
-
-        assertNull(labels.indexOfMatchingLabel("D"))
-        assertEquals(1, labels.indexOfMatchingLabel("Dayl"))
-        assertEquals(2, labels.indexOfMatchingLabel("w"))
-        assertEquals(true, labels.isAmbiguousInput("D"))
-        assertEquals(false, labels.isAmbiguousInput("Dayl"))
-        assertEquals(false, labels.isAmbiguousInput("w"))
-    }
-
-    @Test
-    fun matchingLabelAcceptsAnExactLabelThatPrefixesAnotherLabel() {
-        val labels = listOf("Day", "Daylight")
-
-        assertEquals(0, labels.indexOfMatchingLabel("day"))
-        assertNull(labels.indexOfMatchingLabel(""))
     }
 }
