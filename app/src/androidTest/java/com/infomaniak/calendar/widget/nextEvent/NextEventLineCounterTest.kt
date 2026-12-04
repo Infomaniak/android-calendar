@@ -17,17 +17,22 @@
  */
 package com.infomaniak.calendar.widget.nextEvent
 
+import android.content.res.Configuration
+import android.os.Build
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class NextEventLineCounterTest {
 
-    private val counter = measuringLineCounter(InstrumentationRegistry.getInstrumentation().targetContext)
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val counter = measuringLineCounter(context)
 
     @Test
     fun aTimingWiderThanItsTextWraps() {
@@ -49,5 +54,23 @@ class NextEventLineCounterTest {
         assertEquals(6, counter.lines("A\nB\nC\nD\nE\nF", 14.dp, 86.dp, isBold = true))
         assertEquals(1, counter.lines("All day", 24.dp, 148.dp, isBold = true))
         assertEquals(2, counter.lines("All day", 24.dp, 66.dp, isBold = true))
+    }
+
+    @Test
+    fun theBoldTextSettingMakesEveryTextBold() {
+        assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+        val configuration = Configuration(context.resources.configuration).apply { fontWeightAdjustment = 300 }
+        val boldTextCounter = measuringLineCounter(context.createConfigurationContext(configuration))
+        val text = "May 19 - May 20, 10:30"
+        val widths = (60..140).map { it.dp }
+
+        assertTrue(widths.any { counter.lines(text, 12.dp, it, isBold = false) != counter.lines(text, 12.dp, it, isBold = true) })
+        widths.forEach { width ->
+            assertEquals(
+                "$width",
+                counter.lines(text, 12.dp, width, isBold = true),
+                boldTextCounter.lines(text, 12.dp, width, isBold = false),
+            )
+        }
     }
 }
