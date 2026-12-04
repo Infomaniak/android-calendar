@@ -21,6 +21,7 @@ import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
@@ -80,6 +81,7 @@ fun NextEventWidgetContent(
     val isCompact = LocalSize.current.height < NextEventWidgetRegularHeight
     val isNarrow = LocalSize.current.width < NextEventWidgetWideWidth
     val padding = if (isCompact) EsdsTheme.spacing.sm else EsdsTheme.spacing.lg
+    val headerSpacing = if (isCompact) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.md
 
     Column(
         modifier = modifier
@@ -98,7 +100,7 @@ fun NextEventWidgetContent(
                 onDayClick = onDayClick,
                 onCreateEventClick = onCreateEventClick,
             )
-            Spacer(GlanceModifier.height(if (isCompact) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.md))
+            Spacer(GlanceModifier.height(headerSpacing))
         }
 
         val event = state?.event
@@ -107,23 +109,33 @@ fun NextEventWidgetContent(
         } else {
             val day = state.eventDate?.formatWidgetEventDay(context, locale, state.today)
             val actions = event.actions.mapNotNull { action -> onActionClick(action)?.let { action to it } }.toMap()
-            // The size's bucket is the smallest the widget can be in it, so the room is never overestimated.
+            val timing = event.formatWidgetTiming(context, locale, isNarrow)
+            val titleFontSize = NextEventTitleFontSize.toScaledDp()
+            val detailFontSize = NextEventDetailFontSize.toScaledDp()
+            // The card takes the widget's whole width and the height the header leaves.
             val textWidth = nextEventCardTextWidth(cardWidth = LocalSize.current.width - padding * 2)
+            val cardHeight = LocalSize.current.height - padding * 2 - headerHeight(isCompact) - headerSpacing
+            // The timing's widths are estimated at the font's unscaled size, so a scaled font has as much less room.
+            val unscaledTextWidth = textWidth * (NextEventDetailFontSize.value / detailFontSize.value)
+            val isTimingWrapping = event.isWidgetTimingWrapping(isNarrow, DateFormat.is24HourFormat(context), unscaledTextWidth)
             NextEventCard(
                 event = event,
                 day = day,
-                timing = event.formatWidgetTiming(context, locale, isNarrow),
+                timing = timing,
                 onClick = onEventClick(event),
                 actions = actions,
                 isCompact = isCompact,
                 timingMaxLines = 2,
                 layout = NextEventCardLayout.of(
-                    isCompact = isCompact,
-                    hasDay = day != null,
-                    isTimingWrapping = event.isWidgetTimingWrapping(isNarrow, DateFormat.is24HourFormat(context), textWidth),
-                    hasLocation = event.location != null,
+                    title = event.title,
+                    location = event.location,
+                    timingLines = if (isTimingWrapping) 2 else 1,
                     textWidth = textWidth,
+                    textHeight = nextEventCardTextHeight(cardHeight, day, isCompact),
+                    titleFontSize = titleFontSize,
+                    detailFontSize = detailFontSize,
                     actionsWidth = nextEventActionsWidth(actions.size, isCompact),
+                    actionsHeight = if (actions.isEmpty()) 0.dp else actionButtonSize(isCompact),
                 ),
                 // The card fills the rest of the widget, so its texts and actions get all the room left.
                 modifier = GlanceModifier.defaultWeight().fillMaxWidth(),
@@ -138,19 +150,25 @@ private fun Header(day: String, isCompact: Boolean, onDayClick: Action, onCreate
         Text(
             text = day,
             modifier = GlanceModifier.defaultWeight().clickable(onDayClick),
-            style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium),
+            style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = HeaderFontSize, fontWeight = FontWeight.Medium),
             maxLines = 1,
         )
-        CreateEventButton(
-            // The icon inside with an even margin around it: 20dp + 2 * 6dp, or 20dp + 2 * 2dp when compact.
-            size = if (isCompact) {
-                EsdsTheme.icon.sizeSm + EsdsTheme.spacing.twoXs * 2
-            } else {
-                EsdsTheme.icon.sizeSm + EsdsTheme.spacing.sm * 2
-            },
-            onClick = onCreateEventClick,
-        )
+        CreateEventButton(size = createEventButtonSize(isCompact), onClick = onCreateEventClick)
     }
+}
+
+private val HeaderFontSize = 16.sp
+
+// The icon inside with an even margin around it: 20dp + 2 * 6dp, or 20dp + 2 * 2dp when compact.
+@Composable
+private fun createEventButtonSize(isCompact: Boolean): Dp = when {
+    isCompact -> EsdsTheme.icon.sizeSm + EsdsTheme.spacing.twoXs * 2
+    else -> EsdsTheme.icon.sizeSm + EsdsTheme.spacing.sm * 2
+}
+
+@Composable
+private fun headerHeight(isCompact: Boolean): Dp {
+    return max(textHeight(HeaderFontSize.toScaledDp(), lines = 1), createEventButtonSize(isCompact))
 }
 
 @Composable
@@ -335,6 +353,29 @@ private fun CompactLaterMeetActionPreview() {
 private fun NarrowTomorrowBothActionsPreview() {
     val tomorrow = NextEventPreviewData.today.plus(1, DateTimeUnit.DAY)
     PreviewContent(NextEventPreviewData.state(NextEventPreviewData.eventWithActions(date = tomorrow)))
+}
+
+/** Taller, the title and the location wrap over the room left. */
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 130, heightDp = 210)
+@Composable
+private fun TallLongTextsBothActionsPreview() {
+    val event = NextEventPreviewData.eventWithActions(
+        title = "Quarterly planning with the whole product team",
+        location = "Infomaniak, Rue Eugène-Marziano 25, 1227 Les Acacias",
+    )
+    PreviewContent(NextEventPreviewData.state(event))
+}
+
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 110, heightDp = 110)
+@Composable
+private fun CompactLongTextsPreview() {
+    val event = NextEventPreviewData.event(
+        title = "Quarterly planning with the whole product team",
+        location = "Infomaniak, Rue Eugène-Marziano 25, 1227 Les Acacias",
+    )
+    PreviewContent(NextEventPreviewData.state(event))
 }
 
 @OptIn(ExperimentalGlancePreviewApi::class)

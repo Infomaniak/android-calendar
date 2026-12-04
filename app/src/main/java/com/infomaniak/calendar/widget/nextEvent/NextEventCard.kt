@@ -92,7 +92,8 @@ fun NextEventCard(
     isCompact: Boolean = false,
     timingMaxLines: Int = 2,
     layout: NextEventCardLayout = NextEventCardLayout(
-        showLocation = true,
+        titleMaxLines = 1,
+        locationMaxLines = 1,
         actionsPlacement = if (actions.isEmpty()) NextEventActionsPlacement.None else NextEventActionsPlacement.OwnRow,
     ),
 ) {
@@ -103,8 +104,12 @@ fun NextEventCard(
         day?.let {
             Text(
                 text = it,
-                modifier = GlanceModifier.padding(bottom = if (isCompact) EsdsTheme.spacing.none else EsdsTheme.spacing.xs),
-                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium),
+                modifier = GlanceModifier.padding(bottom = dayBottomPadding(isCompact)),
+                style = TextStyle(
+                    color = GlanceTheme.colors.onSurfaceVariant,
+                    fontSize = NextEventDetailFontSize,
+                    fontWeight = FontWeight.Medium,
+                ),
                 maxLines = 1,
             )
         }
@@ -138,7 +143,7 @@ private fun EventCardContent(
         day = Color(event.colors.onContainerLightColor),
         night = Color(event.colors.onContainerDarkColor),
     )
-    val detailStyle = TextStyle(color = contentColor, fontSize = 12.sp)
+    val detailStyle = TextStyle(color = contentColor, fontSize = NextEventDetailFontSize)
     // The container is translucent, laid over the surface like in the calendar views: made opaque, it covers the accent.
     val containerColor = Color(event.colors.containerColor)
     val (lightSurface, darkSurface) = LocalWidgetSurfaceColors.current
@@ -165,18 +170,23 @@ private fun EventCardContent(
         ) {
             Text(
                 text = event.title,
-                style = TextStyle(color = contentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                maxLines = 1,
+                style = TextStyle(color = contentColor, fontSize = NextEventTitleFontSize, fontWeight = FontWeight.Bold),
+                maxLines = layout.titleMaxLines,
             )
             Text(text = timing, style = detailStyle, maxLines = timingMaxLines)
             location?.let {
                 if (placement == NextEventActionsPlacement.BesideLocation) {
                     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                        Text(text = it, modifier = GlanceModifier.defaultWeight(), style = detailStyle, maxLines = 1)
+                        Text(
+                            text = it,
+                            modifier = GlanceModifier.defaultWeight(),
+                            style = detailStyle,
+                            maxLines = layout.locationMaxLines,
+                        )
                         Spacer(GlanceModifier.size(width = actionsRoom, height = buttonSize))
                     }
                 } else {
-                    Text(text = it, style = detailStyle, maxLines = 1)
+                    Text(text = it, style = detailStyle, maxLines = layout.locationMaxLines)
                 }
             }
             if (placement == NextEventActionsPlacement.OwnRow) {
@@ -246,15 +256,34 @@ private fun ActionButtons(
 // The card's horizontal padding, so the last button's touch area reaches the card's end.
 private val ActionTouchMargin @Composable get() = EsdsTheme.spacing.md
 
+internal val NextEventTitleFontSize = 14.sp
+internal val NextEventDetailFontSize = 12.sp
+
+@Composable
+private fun dayBottomPadding(isCompact: Boolean) = if (isCompact) EsdsTheme.spacing.none else EsdsTheme.spacing.xs
+
 @Composable
 private fun cardVerticalPadding(isCompact: Boolean) = if (isCompact) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.sm
 
 @Composable
-private fun actionButtonSize(isCompact: Boolean) = if (isCompact) EsdsTheme.icon.sizeXs else EsdsTheme.icon.sizeMd
+internal fun actionButtonSize(isCompact: Boolean) = if (isCompact) EsdsTheme.icon.sizeXs else EsdsTheme.icon.sizeMd
 
 /** The width the card's texts have, in a card [cardWidth] wide: all but its accent bar and padding. */
 @Composable
 fun nextEventCardTextWidth(cardWidth: Dp): Dp = cardWidth - EsdsTheme.spacing.xs - EsdsTheme.spacing.md * 2
+
+/**
+ * The height the card's texts have in a card [height] high, the [day] it happens above it included (none for today):
+ * all but the day's line and the card's padding.
+ */
+@Composable
+fun nextEventCardTextHeight(height: Dp, day: String?, isCompact: Boolean): Dp {
+    val dayHeight = when (day) {
+        null -> 0.dp
+        else -> textHeight(NextEventDetailFontSize.toScaledDp(), lines = 1) + dayBottomPadding(isCompact)
+    }
+    return height - dayHeight - cardVerticalPadding(isCompact) * 2
+}
 
 /**
  * The width [count] action buttons take from the card's texts: the buttons with the gaps between their touch areas,
@@ -301,7 +330,7 @@ private fun Preview() {
 }
 
 @OptIn(ExperimentalGlancePreviewApi::class)
-@Preview(widthDp = 160, heightDp = 100)
+@Preview(widthDp = 160, heightDp = 140)
 @Composable
 private fun LongTextsPreview() {
     CalendarWidgetTheme {
@@ -313,6 +342,11 @@ private fun LongTextsPreview() {
             day = null,
             timing = "Nov 19, 10:30 - Nov 20, 11:30",
             onClick = actionStartActivity<MainActivity>(),
+            layout = NextEventCardLayout(
+                titleMaxLines = 2,
+                locationMaxLines = 2,
+                actionsPlacement = NextEventActionsPlacement.None,
+            ),
         )
     }
 }
@@ -346,7 +380,11 @@ private fun CompactActionsBesideLocationPreview() {
             onClick = actionStartActivity<MainActivity>(),
             actions = event.actions.associateWith { actionStartActivity<MainActivity>() },
             isCompact = true,
-            layout = NextEventCardLayout(showLocation = true, actionsPlacement = NextEventActionsPlacement.BesideLocation),
+            layout = NextEventCardLayout(
+                titleMaxLines = 1,
+                locationMaxLines = 1,
+                actionsPlacement = NextEventActionsPlacement.BesideLocation,
+            ),
         )
     }
 }

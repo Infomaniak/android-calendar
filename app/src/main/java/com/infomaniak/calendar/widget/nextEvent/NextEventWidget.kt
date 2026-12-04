@@ -21,7 +21,6 @@ import android.content.Context
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
@@ -38,7 +37,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * From the declared minimum size of 2 × 2 cells (110 dp) up to this height, the widget gets a compact layout, whose
- * smaller margins fit 3 lines below the event's title at 110 dp. From this height, the regular one fits 4 of them.
+ * smaller margins leave more room to its texts.
  */
 internal val NextEventWidgetRegularHeight = 170.dp
 
@@ -48,12 +47,8 @@ internal val NextEventWidgetWideWidth = 180.dp
 /** A fixed 2×2 home screen widget showing today's date and the next event to come. */
 class NextEventWidget : GlanceAppWidget() {
 
-    // Not resizable, but its cells differ between launchers: the smallest ones get a compact layout.
-    override val sizeMode = SizeMode.Responsive(
-        setOf(110.dp, NextEventWidgetWideWidth).flatMap { width ->
-            setOf(110.dp, NextEventWidgetRegularHeight).map { height -> DpSize(width, height) }
-        }.toSet(),
-    )
+    // Not resizable, but its cells differ between launchers: laid out at its exact size, its texts get all its room.
+    override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val updater = context.appGraph.nextEventWidgetUpdater
