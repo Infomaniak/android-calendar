@@ -60,6 +60,18 @@ class LastKnownValueTest {
         assertNull(lastKnown.of("b"))
     }
 
+    @Test
+    fun `a forgotten key starts again from nothing, another key's value stays`() = runBlocking {
+        val lastKnown = LastKnownValue<String, String?>()
+
+        lastKnown.recording("a", flow { emit("removed url") }).toList()
+        lastKnown.forget("b")
+        assertEquals("removed url", lastKnown.of("a"))
+
+        lastKnown.forget("a")
+        assertNull(lastKnown.of("a"))
+    }
+
     // A read always slower than the timeout, which then keeps observing.
     private fun slowRead(value: String) = flow {
         delay(Timeout * 3)
