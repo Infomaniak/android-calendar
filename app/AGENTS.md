@@ -285,7 +285,7 @@ the former also estimating whether the timing wraps, `isWidgetTimingWrapping`):
   (app-scoped) observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone` and, for the event shown only,
   its kMeet URL (`observeOccurrence`, as a summary only tells if it has a room), restarted when the shown event changes;
   not read within 2 s, below the updater's whole-state timeout, the event is first published with the last URL observed
-  for it (`LastKnownValue`), so a URL read late still reaches the refresh it triggers. `NextEventWidgetUpdater`
+  for it (`LastKnownValue`, forgotten once its room is removed), so a URL read late still reaches the refresh it triggers. `NextEventWidgetUpdater`
   (started from `MainApplication`) owns the drawn `state` (dropped as soon as `onDisabled` reports the last widget
   removed, a run that read it before then not publishing it; the widget waits for one before `provideContent`) and
   refreshes through a single worker (`CoalescedRequests`): triggers only request a refresh, coalesced while one runs.
