@@ -17,9 +17,7 @@
  */
 package com.infomaniak.calendar.wear.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -32,18 +30,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
-import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.models.YearWeek
 import com.infomaniak.calendar.components.resources.R as ResourcesR
 import com.infomaniak.calendar.components.wear.WearEvent
 import com.infomaniak.calendar.components.wear.planning.PlanningWear
-import com.infomaniak.calendar.wear.R
 import com.infomaniak.calendar.wear.planning.PlanningWearViewModel
 import com.infomaniak.calendar.wear.sync.WearDataRepository
 import kotlinx.datetime.LocalDate
@@ -76,15 +72,20 @@ fun PlanningScreenWear(
         }
     }
 
-    when {
-        planning == null -> WaitingForPhoneWear(modifier = modifier)
-        weekEvents.isEmpty() -> NothingPlannedWear(modifier = modifier)
-        else -> PlanningWear(
-            weekEvents = { weekEvents },
-            onEventClick = { event -> repository.findEvent(event.id)?.let(onEventClick) },
-            listState = listState,
-            modifier = modifier,
-        )
+    ScreenScaffold(
+        scrollState = listState,
+        modifier = modifier,
+    ) { contentPadding ->
+        when {
+            planning == null -> WaitingForPhoneWear(modifier = Modifier.padding(contentPadding))
+            weekEvents.isEmpty() -> NothingPlannedWear(modifier = Modifier.padding(contentPadding))
+            else -> PlanningWear(
+                weekEvents = { weekEvents },
+                onEventClick = { event -> repository.findEvent(event.id)?.let(onEventClick) },
+                listState = listState,
+                contentPadding = contentPadding,
+            )
+        }
     }
 }
 
@@ -104,23 +105,6 @@ private fun Map<YearWeek, Map<LocalDate, List<EventSummaryUi>>>.indexOfToday(): 
     }
 
     return null
-}
-
-@Composable
-private fun WaitingForPhoneWear(modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            CircularProgressIndicator()
-            Text(
-                text = stringResource(R.string.planningWaitingForPhoneLabel),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-        }
-    }
 }
 
 @Composable
