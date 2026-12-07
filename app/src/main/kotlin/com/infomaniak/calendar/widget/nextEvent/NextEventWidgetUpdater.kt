@@ -19,6 +19,7 @@ package com.infomaniak.calendar.widget.nextEvent
 
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.app.UiModeManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentCallbacks
 import android.content.ComponentName
@@ -82,7 +83,7 @@ class NextEventWidgetUpdater(
 
     private val _formatting = MutableStateFlow(NextEventWidgetFormatting.of(appContext))
 
-    /** What the widgets' texts are formatted with, read again by each refresh, as a locale change redraws nothing itself. */
+    /** Settings used to draw the widgets, read again by each refresh. */
     val formatting: StateFlow<NextEventWidgetFormatting> = _formatting.asStateFlow()
 
     // The one last drawn, so a run whose redraw failed leaves it to the next, even if no fresh state comes. Set by runs only.
@@ -97,6 +98,11 @@ class NextEventWidgetUpdater(
             @Deprecated("Deprecated in Java")
             override fun onLowMemory() = Unit
         })
+        if (SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            requireNotNull(appContext.getSystemService<UiModeManager>()).addContrastChangeListener(appContext.mainExecutor) {
+                requestRefresh()
+            }
+        }
         scope.launch {
             // Observed again on a new day, as the observed range starts on the day it's observed from.
             combine(widgetChanges.map { hasWidgets() }.distinctUntilChanged(), observedDay) { hasWidgets, _ -> hasWidgets }
