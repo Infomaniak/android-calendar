@@ -91,7 +91,9 @@ fun EventForm(
     onLocationClick: () -> Unit,
     onTimeZoneClick: (isStart: Boolean) -> Unit,
     onCustomReminderClick: () -> Unit,
+    onGenerateKMeetUrl: () -> Unit,
     modifier: Modifier = Modifier,
+    isKMeetLoading: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(),
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -143,6 +145,8 @@ fun EventForm(
                 KMeetEditable(
                     state = state.kMeetUrlTextState,
                     shapes = it,
+                    isLoading = isKMeetLoading,
+                    onGenerateKMeetUrl = onGenerateKMeetUrl,
                     modifier = Modifier
                         .eventSharedElement(EventSharedElement.KMeet)
                         .animateContentSize(),
@@ -357,6 +361,7 @@ private fun Preview() {
                 onLocationClick = {},
                 onTimeZoneClick = {},
                 onCustomReminderClick = {},
+                onGenerateKMeetUrl = {},
                 contentPadding = PaddingValues(16.dp),
             )
         }

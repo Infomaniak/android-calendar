@@ -85,7 +85,8 @@ fun EventCreationScreen(
 
     EventCreationScreen(
         uiState = uiState,
-        generateKMeetUrl = { "" },
+        isKMeetLoading = eventFormViewModel.isKMeetLoading,
+        onGenerateKMeetUrl = { eventFormViewModel.generateKMeetUrl() },
         onSubmit = {
             val eventDraft = eventFormViewModel.formState?.toEventDraft() ?: return@EventCreationScreen
             if (eventCreationViewModel.submitEvent(eventDraft)) goBack()
@@ -99,11 +100,12 @@ fun EventCreationScreen(
 @Composable
 private fun EventCreationScreen(
     uiState: EventCreationScreenState,
-    generateKMeetUrl: () -> String,
+    onGenerateKMeetUrl: () -> Unit,
     onSubmit: () -> Unit,
     goBack: () -> Unit,
     navigation: EventFormNavigation,
     modifier: Modifier = Modifier,
+    isKMeetLoading: Boolean = false,
 ) {
     val scrollState = rememberScrollState()
 
@@ -132,6 +134,8 @@ private fun EventCreationScreen(
                 onLocationClick = navigation.goToLocationSearch,
                 onTimeZoneClick = navigation.goToTimeZoneSearch,
                 onCustomReminderClick = navigation.goToCustomReminder,
+                isKMeetLoading = isKMeetLoading,
+                onGenerateKMeetUrl = onGenerateKMeetUrl,
                 contentPadding = contentPadding + Dimens.EventDetailScreensHorizontalPadding,
                 modifier = Modifier.verticalScroll(scrollState),
             )
@@ -167,7 +171,7 @@ private fun EventCreationScreenPreview() {
             uiState = EventCreationScreenState.Success(state),
             onSubmit = {},
             goBack = {},
-            generateKMeetUrl = { "" },
+            onGenerateKMeetUrl = {},
             navigation = EventFormNavigation(
                 goToAttendees = {},
                 goToTimeZoneSearch = {},
@@ -186,7 +190,7 @@ private fun PreviewEmptyWritableCalendar() {
             uiState = EventCreationScreenState.NoWritableCalendar,
             onSubmit = {},
             goBack = {},
-            generateKMeetUrl = { "" },
+            onGenerateKMeetUrl = {},
             navigation = EventFormNavigation(
                 goToAttendees = {},
                 goToTimeZoneSearch = {},

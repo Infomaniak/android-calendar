@@ -53,10 +53,12 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Holds the [EventFormState] of an event form, shared with the screens it opens through its ViewModelStore.
@@ -88,6 +90,8 @@ class EventFormViewModel(
     var generatedMeetRoom: MeetRoom? = null
         private set
     private var generateKMeetJob: Job? = null
+    var isKMeetLoading by mutableStateOf(false)
+        private set
 
     fun initCreation(mode: EventCreationMode) {
         if (isInitialized) return
@@ -161,14 +165,27 @@ class EventFormViewModel(
     fun generateKMeetUrl() {
         val formState = formState ?: return
         if (generateKMeetJob?.isActive == true) return
+
         generateKMeetJob = viewModelScope.launch {
-            runCatching { calendarManager.generateMeetRoom(CalendarId(formState.calendar.id)) }
-                .cancellable()
-                .onSuccess { room ->
-                    generatedMeetRoom = room
-                    formState.kMeetUrlTextState.setTextAndPlaceCursorAtEnd(room.url)
+            val loadingJob = launch {
+                delay(600L.milliseconds)
+                isKMeetLoading = true
+            }
+
+            try {
+                runCatching {
+                    calendarManager.generateMeetRoom(CalendarId(formState.calendar.id))
                 }
-                .onFailure { SentryLog.e(TAG, "generateKMeetUrl() failed", it) }
+                    .cancellable()
+                    .onSuccess { room ->
+                        generatedMeetRoom = room
+                        formState.kMeetUrlTextState.setTextAndPlaceCursorAtEnd(room.url)
+                    }
+                    .onFailure { SentryLog.e(TAG, "generateKMeetUrl() failed", it) }
+            } finally {
+                loadingJob.cancel()
+                isKMeetLoading = false
+            }
         }
     }
 

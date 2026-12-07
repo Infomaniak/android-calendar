@@ -58,7 +58,6 @@ import com.infomaniak.calendar.ui.theme.Dimens
 import com.infomaniak.calendar.utils.withoutUiState
 import com.infomaniak.core.common.utils.today
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
-import io.sentry.Breadcrumb.navigation
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
@@ -121,7 +120,8 @@ fun EventEditScreen(
             val eventDraft = eventFormViewModel.formState?.toEventDraft() ?: return@EventEditScreen
             if (viewModel.submitEvent(occurrenceId, scope, eventDraft)) goBack()
         },
-        onGenerateKmeetUrl = { eventFormViewModel.generateKMeetUrl() },
+        onGenerateKMeetUrl = { eventFormViewModel.generateKMeetUrl() },
+        isKMeetLoading = eventFormViewModel.isKMeetLoading,
         sharedTransitionScope = LocalSharedTransitionScope.current,
         animatedVisibilityScope = LocalNavAnimatedContentScope.current,
     )
@@ -133,8 +133,9 @@ private fun EventEditScreen(
     goBack: () -> Unit,
     navigation: EventFormNavigation,
     onSubmit: (RecurrentEventScope) -> Unit,
-    onGenerateKmeetUrl: () -> Unit,
+    onGenerateKMeetUrl: () -> Unit,
     modifier: Modifier = Modifier,
+    isKMeetLoading: Boolean = false,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
@@ -164,6 +165,8 @@ private fun EventEditScreen(
                     onLocationClick = navigation.goToLocationSearch,
                     onTimeZoneClick = navigation.goToTimeZoneSearch,
                     onCustomReminderClick = navigation.goToCustomReminder,
+                    isKMeetLoading = isKMeetLoading,
+                    onGenerateKMeetUrl = onGenerateKMeetUrl,
                     modifier = Modifier.verticalScroll(scrollState),
                     contentPadding = contentPadding + Dimens.EventDetailScreensHorizontalPadding,
                     sharedTransitionScope = sharedTransitionScope,
@@ -214,7 +217,7 @@ private fun Preview() {
                     goToLocationSearch = {},
                 ),
                 onSubmit = {},
-                onGenerateKmeetUrl = {},
+                onGenerateKMeetUrl = {},
             )
         }
     }
