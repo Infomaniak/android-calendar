@@ -115,7 +115,8 @@
         <receiver
             android:name=".widget.nextEvent.NextEventWidgetReceiver"
             android:exported="true"
-            android:label="@string/nextEventWidgetName">
+            android:label="@string/nextEventWidgetName"
+            android:permission="android.permission.BIND_APPWIDGET">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.intent.action.LOCALE_CHANGED" />
