@@ -159,6 +159,7 @@ object FormInitializer {
             participants = participants,
             organizerSource = organizerSource,
             isKMeetUrlEnabled = kMeetUrl != null,
+            kMeetUrlTextState = TextFieldState(kMeetUrl.orEmpty()),
             descriptionTextState = TextFieldState(description.orEmpty()),
             reminders = reminders,
             isOccupied = isOccupied,
