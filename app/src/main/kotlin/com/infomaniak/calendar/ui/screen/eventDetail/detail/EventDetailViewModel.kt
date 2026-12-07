@@ -27,7 +27,7 @@ import com.infomaniak.calendar.components.foundation.state.AttendeesSearchState
 import com.infomaniak.calendar.manager.BackgroundEventComposer
 import com.infomaniak.calendar.ui.screen.eventDetail.EventDetailUiState
 import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventScope
-import com.infomaniak.calendar.utils.saveableAttendeesSearchState
+import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventThisOrAllEventsScope
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.ParticipationReply
 import dev.zacsweers.metro.AppScope
@@ -57,14 +57,18 @@ class EventDetailViewModel(
         return true
     }
 
-    fun updateParticipationStatus(occurrenceId: OccurrenceId, status: ParticipationStatus) {
+    fun updateParticipationStatus(
+        occurrenceId: OccurrenceId,
+        status: ParticipationStatus,
+        scope: RecurrentEventThisOrAllEventsScope,
+    ) {
         val reply = when (status) {
             ParticipationStatus.Accepted -> ParticipationReply.Accepted
             ParticipationStatus.Declined -> ParticipationReply.Declined
             ParticipationStatus.Tentative -> ParticipationReply.Tentative
             else -> return
         }
-        backgroundEventComposer.updateParticipationStatus(occurrenceId, RecurrentEventScope.ThisEvent, reply)
+        backgroundEventComposer.updateParticipationStatus(occurrenceId, scope, reply)
     }
 
     @AssistedFactory

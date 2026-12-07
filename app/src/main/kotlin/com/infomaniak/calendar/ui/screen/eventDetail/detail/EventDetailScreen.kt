@@ -55,6 +55,7 @@ import com.infomaniak.calendar.ui.screen.eventDetail.EventDetailUiState
 import com.infomaniak.calendar.ui.screen.eventDetail.delete.DeleteEventDialog
 import com.infomaniak.calendar.ui.screen.eventDetail.model.EditAttendeesConfig
 import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventScope
+import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventThisOrAllEventsScope
 import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import com.infomaniak.calendar.ui.theme.Dimens
 import com.infomaniak.calendar.utils.nestedScrollToolbar
@@ -98,7 +99,7 @@ fun EventDetailScreen(
         goToEventAttendees = { canEdit, isRecurring, calendarId ->
             goToEventAttendees(EditAttendeesConfig(occurrenceId, canEdit, isRecurring, calendarId))
         },
-        onParticipationStatusChange = { status -> viewModel.updateParticipationStatus(occurrenceId, status) },
+        onParticipationStatusChange = { status, scope -> viewModel.updateParticipationStatus(occurrenceId, status, scope) },
         modifier = modifier,
     )
 }
@@ -111,7 +112,7 @@ private fun EventDetailScreen(
     goToEventAttendees: (canEdit: Boolean, isRecurring: Boolean, calendarId: String) -> Unit,
     onDelete: (RecurrentEventScope) -> Unit,
     onLocationClick: (String) -> Unit,
-    onParticipationStatusChange: (ParticipationStatus) -> Unit,
+    onParticipationStatusChange: (ParticipationStatus, RecurrentEventThisOrAllEventsScope) -> Unit,
     onJoinKMeet: (String) -> Unit,
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -122,6 +123,10 @@ private fun EventDetailScreen(
     val scrollState = rememberScrollState()
     val floatingToolbarScrollBehavior = rememberFloatingToolbarExitScrollBehavior(scrollState.canScrollForward)
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+
+    val me = (state as? EventDetailUiState.Displayable.Success)?.eventDetail?.attendees?.me
+    var statusToConfirm by rememberSaveable { mutableStateOf<ParticipationStatus?>(null) }
+    var currentStatus by rememberSaveable(me?.status) { mutableStateOf(me?.status) }
 
     Scaffold(
         topBar = {
@@ -139,10 +144,17 @@ private fun EventDetailScreen(
             )
         },
         bottomBar = {
-            (state as? EventDetailUiState.Displayable.Success)?.eventDetail?.attendees?.me?.let { me ->
+            me?.let {
                 ParticipationStatusButtonsToolbar(
-                    participationStatus = { me.status ?: ParticipationStatus.NeedsAction }, // me.status can never be null here
-                    onParticipationStatusChange = onParticipationStatusChange,
+                    participationStatus = { statusToConfirm ?: currentStatus ?: ParticipationStatus.NeedsAction },
+                    onParticipationStatusChange = { status ->
+                        if (state.eventDetail.isRecurring) {
+                            statusToConfirm = status
+                        } else {
+                            currentStatus = status
+                            onParticipationStatusChange(status, RecurrentEventThisOrAllEventsScope.ThisEvent)
+                        }
+                    },
                     scrollBehavior = floatingToolbarScrollBehavior,
                 )
             }
@@ -170,6 +182,16 @@ private fun EventDetailScreen(
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                 )
+
+                statusToConfirm?.let { status ->
+                    ReplyRecurrentEventDialog(
+                        onReply = { scope ->
+                            currentStatus = status
+                            onParticipationStatusChange(status, scope)
+                        },
+                        onDismissRequest = { statusToConfirm = null },
+                    )
+                }
 
                 if (showDeleteDialog) {
                     DeleteEventDialog(
@@ -206,7 +228,7 @@ private fun Preview() {
                 goToEventAttendees = { _, _, _ -> },
                 onDelete = {},
                 onLocationClick = {},
-                onParticipationStatusChange = {},
+                onParticipationStatusChange = { _, _ -> },
                 onJoinKMeet = {},
             )
         }

@@ -47,14 +47,54 @@ fun RecurrentEventScopeDialog(
     onDismissRequest: () -> Unit,
     confirmTextButtonColors: ButtonColors = ButtonDefaults.textButtonColors(),
 ) {
-    var selectedScope by rememberSaveable { mutableStateOf(RecurrentEventScope.ThisEvent) }
+    ScopeDialog(
+        scopes = RecurrentEventScope.entries,
+        label = { it.labelRes },
+        title = title,
+        confirmLabel = confirmLabel,
+        onConfirm = onConfirm,
+        onDismissRequest = onDismissRequest,
+        confirmTextButtonColors = confirmTextButtonColors,
+    )
+}
+
+@Composable
+fun RecurrentEventThisOrAllEventsScopeDialog(
+    title: String,
+    confirmLabel: String,
+    onConfirm: (RecurrentEventThisOrAllEventsScope) -> Unit,
+    onDismissRequest: () -> Unit,
+    confirmTextButtonColors: ButtonColors = ButtonDefaults.textButtonColors(),
+) {
+    ScopeDialog(
+        scopes = RecurrentEventThisOrAllEventsScope.entries,
+        label = { it.labelRes },
+        title = title,
+        confirmLabel = confirmLabel,
+        onConfirm = onConfirm,
+        onDismissRequest = onDismissRequest,
+        confirmTextButtonColors = confirmTextButtonColors,
+    )
+}
+
+@Composable
+private fun <T : Enum<T>> ScopeDialog(
+    scopes: List<T>,
+    label: (T) -> Int,
+    title: String,
+    confirmLabel: String,
+    onConfirm: (T) -> Unit,
+    onDismissRequest: () -> Unit,
+    confirmTextButtonColors: ButtonColors,
+) {
+    var selectedScope by rememberSaveable { mutableStateOf(scopes.first()) }
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
         title = { Text(title) },
         text = {
             Column(Modifier.selectableGroup()) {
-                RecurrentEventScope.entries.forEach { scope ->
+                scopes.forEach { scope ->
                     val isSelected = selectedScope == scope
 
                     ListItem(
@@ -63,7 +103,7 @@ fun RecurrentEventScopeDialog(
                         leadingContent = { RadioButton(selected = isSelected, onClick = null) },
                         colors = ListItemDefaults.colors(containerColor = AlertDialogDefaults.containerColor),
                     ) {
-                        Text(stringResource(scope.labelRes))
+                        Text(stringResource(label(scope)))
                     }
                 }
             }
@@ -91,6 +131,17 @@ fun RecurrentEventScopeDialog(
 @Composable
 private fun RecurrentEventScopeDialogPreview() {
     RecurrentEventScopeDialog(
+        title = stringResource(R.string.editRecurringEventAlertTitle),
+        confirmLabel = stringResource(RCore.string.edit),
+        onConfirm = {},
+        onDismissRequest = {},
+    )
+}
+
+@Preview
+@Composable
+private fun RecurrentEventThisOrAllEventsScopeDialogPreview() {
+    RecurrentEventThisOrAllEventsScopeDialog(
         title = stringResource(R.string.editRecurringEventAlertTitle),
         confirmLabel = stringResource(RCore.string.edit),
         onConfirm = {},

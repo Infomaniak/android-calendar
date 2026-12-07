@@ -23,6 +23,7 @@ import com.infomaniak.calendar.ui.screen.eventDetail.DeleteEventResult
 import com.infomaniak.calendar.ui.screen.eventDetail.EventComposerUseCase
 import com.infomaniak.calendar.ui.screen.eventDetail.SaveEventResult
 import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventScope
+import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventThisOrAllEventsScope
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.ParticipationReply
 import dev.zacsweers.metro.AppScope
@@ -71,7 +72,7 @@ class BackgroundEventComposer @Inject constructor(private val eventComposerUseCa
         enqueue { eventComposerUseCase.updateEvent(occurrenceId, scope, eventDraft) == SaveEventResult.Success }
     }
 
-    fun updateParticipationStatus(occurrenceId: OccurrenceId, scope: RecurrentEventScope, reply: ParticipationReply) {
+    fun updateParticipationStatus(occurrenceId: OccurrenceId, scope: RecurrentEventThisOrAllEventsScope, reply: ParticipationReply) {
         enqueue { eventComposerUseCase.updateParticipationStatus(occurrenceId, scope, reply) == SaveEventResult.Success }
     }
 

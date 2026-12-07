@@ -25,3 +25,8 @@ enum class RecurrentEventScope(@StringRes val labelRes: Int) {
     ThisAndFollowingEvents(R.string.buttonThisAndFollowingEvents),
     AllEvents(R.string.buttonAllEvents),
 }
+
+enum class RecurrentEventThisOrAllEventsScope(@StringRes val labelRes: Int) {
+    ThisEvent(R.string.buttonThisEvent),
+    AllEvents(R.string.buttonAllEvents),
+}

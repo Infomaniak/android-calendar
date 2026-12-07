@@ -24,6 +24,7 @@ import com.infomaniak.calendar.data.CalendarDataValues
 import com.infomaniak.calendar.manager.CachedCalendarManager
 import com.infomaniak.calendar.manager.TimeZoneManager
 import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventScope
+import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventThisOrAllEventsScope
 import com.infomaniak.calendar.utils.account.AccountUtils
 import com.infomaniak.calendar.utils.account.accountId
 import com.infomaniak.calendar.utils.applyTo
@@ -107,7 +108,7 @@ class EventComposerUseCase @Inject constructor(
 
     suspend fun updateParticipationStatus(
         occurrenceId: OccurrenceId,
-        scope: RecurrentEventScope,
+        scope: RecurrentEventThisOrAllEventsScope,
         reply: ParticipationReply,
     ): SaveEventResult {
         return runCatching {
@@ -127,6 +128,11 @@ class EventComposerUseCase @Inject constructor(
 
     private suspend fun getOccurrence(occurrenceId: OccurrenceId): Event? {
         return calendarManager.getOccurrence(occurrenceId, timeZoneManager.timeZone.first())
+    }
+
+    private fun RecurrentEventThisOrAllEventsScope.toRecurrenceScope(): RecurrenceScope = when (this) {
+        RecurrentEventThisOrAllEventsScope.ThisEvent -> RecurrenceScope.ThisOccurrence
+        RecurrentEventThisOrAllEventsScope.AllEvents -> RecurrenceScope.AllOccurrences
     }
 
     private suspend fun CalendarId.toOrganizer(): Organizer? {
