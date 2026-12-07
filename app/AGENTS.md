@@ -277,7 +277,8 @@ app/
   removed, a run that read it before then not publishing it; the widget waits for one before `provideContent`) and
   refreshes through a single worker (`CoalescedRequests`): triggers only request a refresh, coalesced while one runs.
   They are the repository's changes, collected only while widgets exist (and again from each new day a run reads, so its
-  30 days range follows), `NextEventWidgetReceiver` (`onUpdate` / `onEnabled` / `onDisabled`), and the non-exported
+  30 days range follows), `NextEventWidgetReceiver` (`onUpdate` / `onEnabled` / `onDisabled`, exported for system widget
+  broadcasts and protected by `android.permission.BIND_APPWIDGET`), and the non-exported
   `NextEventWidgetRefreshReceiver` and `BootReceiver` (boot, time / format / time zone change; side by side with the
   reminders sync), which await it within `BroadcastRefreshTimeout`. Each run arms a 15 min inexact retry first (its own
   alarm, so the previous transition keeps its deadline), then reads the state at that time (`loadState`, bounded),
