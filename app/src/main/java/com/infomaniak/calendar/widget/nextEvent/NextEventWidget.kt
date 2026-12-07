@@ -69,7 +69,7 @@ class NextEventWidget : GlanceAppWidget() {
             // The app reads today itself when tapped, so a widget not redrawn yet since midnight can't open yesterday.
             fun open(destination: PendingDestination) = actionStartActivity(destination.toIntent(context))
 
-            // Composed again when the texts' language or time format changes, as the content reads them from the context.
+            // Composed again when formatting or theme settings change, as the content reads them from the context.
             key(formatting) {
                 CalendarWidgetTheme {
                     NextEventWidgetContent(

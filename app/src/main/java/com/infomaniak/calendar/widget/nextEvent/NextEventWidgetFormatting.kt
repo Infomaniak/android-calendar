@@ -17,17 +17,31 @@
  */
 package com.infomaniak.calendar.widget.nextEvent
 
+import android.app.UiModeManager
 import android.content.Context
+import android.content.res.Configuration
+import android.os.Build
 import android.os.LocaleList
 import android.text.format.DateFormat
 
-/** The settings the widgets' texts are formatted with, so they're drawn again in the new ones when these change. */
-data class NextEventWidgetFormatting(val locales: LocaleList, val is24Hour: Boolean) {
+/** Settings used to draw the widgets, so changes trigger a fresh composition. */
+data class NextEventWidgetFormatting(
+    val locales: LocaleList,
+    val is24Hour: Boolean,
+    val nightMode: Int,
+    val contrast: Float,
+) {
 
     companion object {
         fun of(context: Context) = NextEventWidgetFormatting(
             locales = context.resources.configuration.locales,
             is24Hour = DateFormat.is24HourFormat(context),
+            nightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK,
+            contrast = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                context.getSystemService(UiModeManager::class.java).contrast
+            } else {
+                0f
+            },
         )
     }
 }

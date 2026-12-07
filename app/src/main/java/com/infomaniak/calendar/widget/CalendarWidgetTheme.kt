@@ -20,6 +20,7 @@ package com.infomaniak.calendar.widget
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.glance.GlanceTheme
 import androidx.glance.LocalContext
 import androidx.glance.material3.ColorProviders
@@ -33,10 +34,9 @@ import com.infomaniak.designsystem.calendar.CalendarLightTheme
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import androidx.compose.ui.platform.LocalContext as PlatformLocalContext
 
-private val CalendarWidgetColors = ColorProviders(
-    light = CalendarLightTheme.materialColorScheme,
-    dark = CalendarDarkTheme.materialColorScheme,
-)
+internal val LocalWidgetSurfaceColors = staticCompositionLocalOf {
+    CalendarLightTheme.materialColorScheme.surface to CalendarDarkTheme.materialColorScheme.surface
+}
 
 /** The app's theme for home screen widgets, following the system's light or dark theme as launchers do. */
 @Composable
@@ -47,8 +47,8 @@ fun CalendarWidgetTheme(content: @Composable () -> Unit) {
 
     // Glance provides no Compose UI LocalContext, which selectSchemeForContrast reads to pick the contrast level.
     CompositionLocalProvider(PlatformLocalContext provides context) {
-        val esdsColorScheme = selectSchemeForContrast(
-            isDark = isDark,
+        val lightScheme = selectSchemeForContrast(
+            isDark = false,
             darkScheme = CalendarDarkTheme,
             lightScheme = CalendarLightTheme,
             mediumContrastDarkColorScheme = CalendarDarkMediumContrastTheme,
@@ -56,9 +56,22 @@ fun CalendarWidgetTheme(content: @Composable () -> Unit) {
             highContrastDarkColorScheme = CalendarDarkHighContrastTheme,
             highContrastLightColorScheme = CalendarLightHighContrastTheme,
         )
-
-        CompositionLocalProvider(EsdsTheme.LocalEsdsTheme provides esdsColorScheme) {
-            GlanceTheme(colors = CalendarWidgetColors, content = content)
+        val darkScheme = selectSchemeForContrast(
+            isDark = true,
+            darkScheme = CalendarDarkTheme,
+            lightScheme = CalendarLightTheme,
+            mediumContrastDarkColorScheme = CalendarDarkMediumContrastTheme,
+            mediumContrastLightColorScheme = CalendarLightMediumContrastTheme,
+            highContrastDarkColorScheme = CalendarDarkHighContrastTheme,
+            highContrastLightColorScheme = CalendarLightHighContrastTheme,
+        )
+        val lightColors = lightScheme.materialColorScheme
+        val darkColors = darkScheme.materialColorScheme
+        CompositionLocalProvider(
+            EsdsTheme.LocalEsdsTheme provides if (isDark) darkScheme else lightScheme,
+            LocalWidgetSurfaceColors provides (lightColors.surface to darkColors.surface),
+        ) {
+            GlanceTheme(colors = ColorProviders(light = lightColors, dark = darkColors), content = content)
         }
     }
 }

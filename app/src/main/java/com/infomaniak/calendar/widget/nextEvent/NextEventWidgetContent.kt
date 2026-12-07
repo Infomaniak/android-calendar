@@ -20,6 +20,7 @@ package com.infomaniak.calendar.widget.nextEvent
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
@@ -43,6 +44,7 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.preview.ExperimentalGlancePreviewApi
 import androidx.glance.preview.Preview
 import androidx.glance.text.FontWeight
@@ -142,20 +144,27 @@ private fun Header(day: String, isCompact: Boolean, onDayClick: Action, onCreate
 private fun CreateEventButton(size: Dp, onClick: Action) {
     Box(
         modifier = GlanceModifier
-            .size(size)
-            .background(
-                imageProvider = ImageProvider(R.drawable.widget_circle),
-                colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
-            )
+            .width(48.dp)
+            .height(size)
             .clickable(onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            provider = ImageProvider(R.drawable.ic_widget_plus),
-            contentDescription = LocalContext.current.getString(RComponents.string.contentDescriptionCreateEvent),
-            modifier = GlanceModifier.size(EsdsTheme.icon.sizeSm),
-            colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimary),
-        )
+        Box(
+            modifier = GlanceModifier
+                .size(size)
+                .background(
+                    imageProvider = ImageProvider(R.drawable.widget_circle),
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                provider = ImageProvider(R.drawable.ic_widget_plus),
+                contentDescription = LocalContext.current.getString(RComponents.string.contentDescriptionCreateEvent),
+                modifier = GlanceModifier.size(EsdsTheme.icon.sizeSm),
+                colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimary),
+            )
+        }
     }
 }
 

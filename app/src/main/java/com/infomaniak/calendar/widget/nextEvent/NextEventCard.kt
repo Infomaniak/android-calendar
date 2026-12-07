@@ -52,8 +52,7 @@ import androidx.glance.text.TextStyle
 import com.infomaniak.calendar.MainActivity
 import com.infomaniak.calendar.R
 import com.infomaniak.calendar.widget.CalendarWidgetTheme
-import com.infomaniak.designsystem.calendar.CalendarDarkTheme
-import com.infomaniak.designsystem.calendar.CalendarLightTheme
+import com.infomaniak.calendar.widget.LocalWidgetSurfaceColors
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import androidx.glance.unit.ColorProvider as FixedColorProvider
 
@@ -126,9 +125,10 @@ private fun EventCardContent(
     val detailStyle = TextStyle(color = contentColor, fontSize = 12.sp)
     // The container is translucent, laid over the surface like in the calendar views: made opaque, it covers the accent.
     val containerColor = Color(event.colors.containerColor)
+    val (lightSurface, darkSurface) = LocalWidgetSurfaceColors.current
     val opaqueContainerColor = ColorProvider(
-        day = containerColor.compositeOver(CalendarLightTheme.materialColorScheme.surface),
-        night = containerColor.compositeOver(CalendarDarkTheme.materialColorScheme.surface),
+        day = containerColor.compositeOver(lightSurface),
+        night = containerColor.compositeOver(darkSurface),
     )
 
     Column(
