@@ -29,10 +29,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -49,6 +54,7 @@ import com.infomaniak.scrollpicker.ScrollPickerState
 import com.infomaniak.scrollpicker.ScrollPickerUnitLabelProvider
 import com.infomaniak.scrollpicker.allPluralForms
 import com.infomaniak.scrollpicker.rememberWidestTextWidth
+import kotlinx.coroutines.flow.filter
 import kotlinx.parcelize.Parcelize
 import kotlin.enums.enumEntries
 
@@ -59,6 +65,8 @@ fun <T : DurationScrollPickerUnit> DurationScrollPicker(
     state: DurationScrollPickerState<T>,
     modifier: Modifier = Modifier,
 ) {
+    LaunchedEffect(state) { state.keepQuantityAcrossUnits() }
+
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         QuantityPicker(
             state = state,
@@ -80,7 +88,7 @@ private fun <T : DurationScrollPickerUnit> QuantityPicker(
     state: DurationScrollPickerState<T>,
     modifier: Modifier = Modifier,
 ) {
-    val values = remember(state.unit) { state.unit.quantityRange.toList() }
+    val values = remember(state.quantityRange) { state.quantityRange.toList() }
 
     ScrollPicker(
         items = values,
@@ -101,11 +109,7 @@ private fun <T : DurationScrollPickerUnit> UnitPicker(
     val resources = LocalResources.current
     val locale = resources.configuration.locales[0]
 
-    val allUnitLabels = remember(resources, locale, state.units) {
-        state.units.flatMap { unit ->
-            resources.allPluralForms(listOf(unit), unit.quantityRange, locale)
-        }
-    }
+    val allUnitLabels = remember(resources, locale, state.units) { resources.allPluralForms(state.units) }
     val unitWidth = rememberWidestTextWidth(
         texts = allUnitLabels,
         textStyle = ScrollPickerDefaults.textStyle,
@@ -156,8 +160,23 @@ class DurationScrollPickerState<T>(
     )
     internal val unitScrollPickerState = ScrollPickerState(initialIndex = units.indexOf(initialUnit), group = group)
 
-    val quantity: Int get() = unit.quantityRange.first + quantityScrollPickerState.selectedIndex
+    /** Range of the quantities on the quantity wheel, which [quantityScrollPickerState]'s index counts from. */
+    internal var quantityRange by mutableStateOf(initialUnit.quantityRange)
+        private set
+
+    val quantity: Int get() = quantityRange.first + quantityScrollPickerState.selectedIndex
     val unit: T get() = units[unitScrollPickerState.selectedIndex]
+
+    /** Keeps the selected quantity when the unit changes and when not all unit ranges start on the same value. */
+    internal suspend fun keepQuantityAcrossUnits() {
+        snapshotFlow { unit.quantityRange }
+            .filter { it != quantityRange }
+            .collect { range ->
+                val quantity = quantity.coerceIn(range)
+                quantityRange = range
+                quantityScrollPickerState.selectedIndex = quantity - range.first
+            }
+    }
 
     companion object {
         fun <T : DurationScrollPickerUnit> Saver(
@@ -175,7 +194,6 @@ class DurationScrollPickerState<T>(
 interface DurationScrollPickerUnit : ScrollPickerUnitLabelProvider {
     @get:PluralsRes
     val labelRes: Int
-    val quantityRange: IntRange
 
     override fun getLabel(resources: Resources, unitQuantity: Int): String {
         return resources.getQuantityString(labelRes, unitQuantity)
