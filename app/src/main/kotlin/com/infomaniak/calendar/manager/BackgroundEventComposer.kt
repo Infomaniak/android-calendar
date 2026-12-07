@@ -29,6 +29,7 @@ import com.infomaniak.multiplatform_calendar.core.domain.model.event.Participati
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -72,8 +73,17 @@ class BackgroundEventComposer @Inject constructor(private val eventComposerUseCa
         enqueue { eventComposerUseCase.updateEvent(occurrenceId, scope, eventDraft) == SaveEventResult.Success }
     }
 
-    fun updateParticipationStatus(occurrenceId: OccurrenceId, scope: RecurrentEventThisOrAllEventsScope, reply: ParticipationReply) {
-        enqueue { eventComposerUseCase.updateParticipationStatus(occurrenceId, scope, reply) == SaveEventResult.Success }
+    fun updateParticipationStatus(
+        occurrenceId: OccurrenceId,
+        scope: RecurrentEventThisOrAllEventsScope,
+        reply: ParticipationReply,
+    ): CompletableDeferred<Boolean> {
+        val result = CompletableDeferred<Boolean>()
+        enqueue {
+            (eventComposerUseCase.updateParticipationStatus(occurrenceId, scope, reply) == SaveEventResult.Success)
+                .also(result::complete)
+        }
+        return result
     }
 
     fun deleteEvent(occurrenceId: OccurrenceId, scope: RecurrentEventScope) {

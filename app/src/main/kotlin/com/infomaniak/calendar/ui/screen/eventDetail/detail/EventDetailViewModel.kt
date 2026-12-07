@@ -20,6 +20,7 @@ package com.infomaniak.calendar.ui.screen.eventDetail.detail
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.infomaniak.calendar.components.foundation.models.OrganizerSource
 import com.infomaniak.calendar.components.foundation.models.ParticipationStatus
@@ -37,8 +38,11 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.launch
 
 @AssistedInject
 class EventDetailViewModel(
@@ -46,6 +50,9 @@ class EventDetailViewModel(
     private val backgroundEventComposer: BackgroundEventComposer,
 ) : ViewModel() {
     private var isDeleteRequested = false
+
+    private val _participationUpdateFailures = Channel<Unit>(Channel.CONFLATED)
+    val participationUpdateFailures: ReceiveChannel<Unit> = _participationUpdateFailures
 
     /** `false` when the deletion was already requested: the request is ignored. */
     fun deleteEvent(occurrenceId: OccurrenceId, scope: RecurrentEventScope): Boolean {
@@ -68,7 +75,8 @@ class EventDetailViewModel(
             ParticipationStatus.Tentative -> ParticipationReply.Tentative
             else -> return
         }
-        backgroundEventComposer.updateParticipationStatus(occurrenceId, scope, reply)
+        val result = backgroundEventComposer.updateParticipationStatus(occurrenceId, scope, reply)
+        viewModelScope.launch { if (!result.await()) _participationUpdateFailures.send(Unit) }
     }
 
     @AssistedFactory

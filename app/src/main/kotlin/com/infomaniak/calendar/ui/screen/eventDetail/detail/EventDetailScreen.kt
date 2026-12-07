@@ -64,6 +64,8 @@ import com.infomaniak.core.common.extensions.safeStartActivity
 import com.infomaniak.core.ui.compose.basics.rememberClipboardCopyManager
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
 import com.infomaniak.core.common.R as RCommon
 
 @Composable
@@ -100,6 +102,7 @@ fun EventDetailScreen(
             goToEventAttendees(EditAttendeesConfig(occurrenceId, canEdit, isRecurring, calendarId))
         },
         onParticipationStatusChange = { status, scope -> viewModel.updateParticipationStatus(occurrenceId, status, scope) },
+        participationUpdateFailures = viewModel.participationUpdateFailures,
         modifier = modifier,
     )
 }
@@ -113,6 +116,7 @@ private fun EventDetailScreen(
     onDelete: (RecurrentEventScope) -> Unit,
     onLocationClick: (String) -> Unit,
     onParticipationStatusChange: (ParticipationStatus, RecurrentEventThisOrAllEventsScope) -> Unit,
+    participationUpdateFailures: ReceiveChannel<Unit>,
     onJoinKMeet: (String) -> Unit,
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -127,6 +131,10 @@ private fun EventDetailScreen(
     val me = (state as? EventDetailUiState.Displayable.Success)?.eventDetail?.attendees?.me
     var statusToConfirm by rememberSaveable { mutableStateOf<ParticipationStatus?>(null) }
     var currentStatus by rememberSaveable(me?.status) { mutableStateOf(me?.status) }
+
+    LaunchedEffect(participationUpdateFailures, me?.status) {
+        for (failure in participationUpdateFailures) currentStatus = me?.status
+    }
 
     Scaffold(
         topBar = {
@@ -229,6 +237,7 @@ private fun Preview() {
                 onDelete = {},
                 onLocationClick = {},
                 onParticipationStatusChange = { _, _ -> },
+                participationUpdateFailures = Channel(Channel.CONFLATED),
                 onJoinKMeet = {},
             )
         }
