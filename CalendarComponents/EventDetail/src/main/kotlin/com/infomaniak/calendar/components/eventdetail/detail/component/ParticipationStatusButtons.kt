@@ -112,8 +112,8 @@ private enum class ParticipationStatusButton(
     @StringRes val label: Int,
 ) {
     Yes(ParticipationStatus.Accepted, EsdsIcons.CircleCheck, RCore.string.buttonYes),
-    No(ParticipationStatus.Declined, EsdsIcons.CircleCross, RCore.string.buttonNo),
     Maybe(ParticipationStatus.Tentative, EsdsIcons.CircleQuestion, RCore.string.buttonMaybe),
+    No(ParticipationStatus.Declined, EsdsIcons.CircleCross, RCore.string.buttonNo),
 }
 
 @Composable
