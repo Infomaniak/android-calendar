@@ -22,25 +22,33 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
-/** The reminders options offered when adding one. For a timed event it's calculated before its start, for an all-day event
- * before midnight the day of the event. */
-internal enum class ReminderPreset(val offset: Duration?, val isForAllDay: Boolean) {
-    None(offset = null, isForAllDay = false),
-    AtStart(Duration.ZERO, isForAllDay = false),
-    FiveMinutesBefore((-5).minutes, isForAllDay = false),
-    TenMinutesBefore((-10).minutes, isForAllDay = false),
-    FifteenMinutesBefore((-15).minutes, isForAllDay = false),
-    ThirtyMinutesBefore((-30).minutes, isForAllDay = false),
-    OneHourBefore((-1).hours, isForAllDay = false),
-    OneDayBefore((-1).days, isForAllDay = false),
 
-    // All day event options
-    SameDayAtNine(9.hours, isForAllDay = true),
-    OneDayBeforeAtNine((-1).days + 9.hours, isForAllDay = true),
-    TwoDaysBeforeAtNine((-2).days + 9.hours, isForAllDay = true),
-    OneWeekBeforeAtNine((-7).days + 9.hours, isForAllDay = true);
+/** A reminder option offered when adding one, [offset] from the event's start. */
+internal sealed interface ReminderPreset {
+    val offset: Duration
 
     companion object {
-        fun presetsFor(isAllDay: Boolean): List<ReminderPreset> = entries.filter { it.isForAllDay == isAllDay }
+        fun presetsFor(isAllDay: Boolean): List<ReminderPreset> {
+            return if (isAllDay) AllDayReminderPreset.entries else TimedReminderPreset.entries
+        }
     }
+}
+
+/** A timed event's reminder options, before its start. */
+internal enum class TimedReminderPreset(override val offset: Duration) : ReminderPreset {
+    AtStart(Duration.ZERO),
+    FiveMinutesBefore((-5).minutes),
+    TenMinutesBefore((-10).minutes),
+    FifteenMinutesBefore((-15).minutes),
+    ThirtyMinutesBefore((-30).minutes),
+    OneHourBefore((-1).hours),
+    OneDayBefore((-1).days),
+}
+
+/** An all-day event's reminder options, counted from its start at midnight. */
+internal enum class AllDayReminderPreset(override val offset: Duration) : ReminderPreset {
+    SameDayAtNine(9.hours),
+    OneDayBeforeAtNine((-1).days + 9.hours),
+    TwoDaysBeforeAtNine((-2).days + 9.hours),
+    OneWeekBeforeAtNine((-7).days + 9.hours),
 }

@@ -17,7 +17,6 @@
   -->
 <resources>
     <string name="addEventLabel">Προσθήκη</string>
-    <string name="alarmOffsetNone">Καμία</string>
     <string name="allDayLabel">Όλη την ημέρα</string>
     <string name="attendeeIncompleteEmailMessage">Συμπληρώστε τη διεύθυνση email για να την προσθέσετε</string>
     <string name="attendees">Συμμετέχοντες</string>

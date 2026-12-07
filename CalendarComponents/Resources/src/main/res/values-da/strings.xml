@@ -17,7 +17,6 @@
   -->
 <resources>
     <string name="addEventLabel">Tilføj</string>
-    <string name="alarmOffsetNone">Ingen</string>
     <string name="allDayLabel">Hele dagen</string>
     <string name="attendeeIncompleteEmailMessage">Udfyld e-mailadressen for at tilføje den</string>
     <string name="attendees">Deltagere</string>

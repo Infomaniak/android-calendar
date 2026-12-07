@@ -17,11 +17,10 @@
  */
 package com.infomaniak.calendar.components.eventdetail.component
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.plus
+import androidx.compose.material3.ComposeMaterial3Flags
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
@@ -31,27 +30,22 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.eventdetail.component.items.ItemIcon
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.models.ReminderTime
 import com.infomaniak.calendar.components.eventdetail.modifier.reminderSharedBounds
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
-import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatAllDayOffset
 import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDateTime
-import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDurationOffset
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.reminderOffsetText
 import com.infomaniak.core.common.utils.today
-import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Cross
 import kotlin.time.Clock
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -70,15 +64,18 @@ internal fun ReminderItem(
     SegmentedListItem(
         shapes = shapes,
         colors = CustomColors.EventFormItemColors,
-        content = { Text(stringResource(reminder.type.label)) },
+        overlineContent = {
+            Text(
+                text = stringResource(reminder.type.label),
+                style = MaterialTheme.typography.labelMedium,
+            )
+        },
         leadingContent = { ItemIcon(reminder.type.icon) },
         contentPadding = contentPadding + ListItemDefaults.ContentPadding,
-        trailingContent = {
+        content = {
             Text(
                 text = reminderTimeText(reminder.time, isAnAllDayEvent),
-                style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.End,
-                modifier = Modifier.fillMaxWidth(0.5f),
+                style = MaterialTheme.typography.bodyLarge,
             )
         },
         modifier = modifier.reminderSharedBounds(reminder),
@@ -98,6 +95,7 @@ internal fun reminderTimeText(time: ReminderTime, isAllDay: Boolean): String {
 }
 
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReminderItemEditable(
     reminder: EventDetailUi.Reminder,
@@ -106,24 +104,31 @@ internal fun ReminderItemEditable(
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
 ) {
-    SegmentedListItem(
-        modifier = modifier,
-        shapes = shapes,
-        colors = CustomColors.EventFormItemColors,
-        leadingContent = { ItemIcon(reminder.type.icon) },
-        trailingContent = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.md),
-            ) {
-                Text(reminderTimeText(reminder.time, isAllDay = isAnAllDayEvent), style = MaterialTheme.typography.labelLarge)
+    CompositionLocalProvider() {
+        SegmentedListItem(
+            modifier = modifier,
+            shapes = shapes,
+            colors = CustomColors.EventFormItemColors,
+            overlineContent = {
+                Text(
+                    text = stringResource(reminder.type.label),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            },
+            leadingContent = { ItemIcon(reminder.type.icon) },
+            content = {
+                Text(
+                    text = reminderTimeText(reminder.time, isAnAllDayEvent),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            },
+            trailingContent = {
                 IconButton(onClick = onRemoveClick) {
                     Icon(EsdsIcons.Cross.Small, contentDescription = stringResource(RCommon.string.deleteButton))
                 }
-            }
-        },
-        content = { Text(stringResource(reminder.type.label)) },
-    )
+            },
+        )
+    }
 }
 
 @Preview

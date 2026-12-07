@@ -72,7 +72,7 @@ internal fun ReminderOffsetDialog(
                         trailingContent = { RadioButton(selected = isSelected, onClick = null) },
                         colors = colors,
                     ) {
-                        preset.offset?.let { Text(reminderOffsetText(it, isAllDay)) } ?: Text(stringResource(R.string.alarmOffsetNone))
+                        Text(reminderOffsetText(preset.offset, isAllDay))
                     }
                 }
 

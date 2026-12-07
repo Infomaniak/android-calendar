@@ -17,7 +17,6 @@
   -->
 <resources>
     <string name="addEventLabel">Añadir</string>
-    <string name="alarmOffsetNone">Ninguna</string>
     <string name="allDayLabel">Todo el día</string>
     <string name="attendeeIncompleteEmailMessage">Completa la dirección de correo electrónico para añadirla</string>
     <string name="attendees">Invitados</string>

@@ -17,7 +17,6 @@
   -->
 <resources>
     <string name="addEventLabel">Hinzufügen</string>
-    <string name="alarmOffsetNone">Keine</string>
     <string name="allDayLabel">Den ganzen Tag</string>
     <string name="attendeeIncompleteEmailMessage">E-Mail-Adresse vervollständigen, um sie hinzuzufügen</string>
     <string name="attendees">Teilnehmer</string>
