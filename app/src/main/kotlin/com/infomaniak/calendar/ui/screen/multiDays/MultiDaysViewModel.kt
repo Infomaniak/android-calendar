@@ -48,7 +48,7 @@ class MultiDaysViewModel(
 ) : ViewModel() {
     val isLoadingEvents: Flow<Boolean> = syncEventsManager.isLoadingEvents
 
-    val uiState: StateFlow<TimelineUiState> = dayEventsLoader.observeEventsByDate
+    val uiState: StateFlow<TimelineUiState> = dayEventsLoader.observeEventsByDateWithGroupedAllDay
 
     val eventDots = visibleMonthManager.eventDots
         .stateIn(scope = viewModelScope, started = SharingStarted.Lazily, initialValue = emptyMap())

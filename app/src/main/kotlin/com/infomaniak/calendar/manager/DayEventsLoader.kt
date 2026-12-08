@@ -19,6 +19,7 @@ package com.infomaniak.calendar.manager
 
 import com.infomaniak.calendar.ui.model.TimelineUiState
 import com.infomaniak.calendar.utils.toDayEventsByDate
+import com.infomaniak.calendar.utils.toDayEventsByDateWithGroupedAllDay
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -45,6 +46,21 @@ class DayEventsLoader(visibleEventsManager: VisibleEventsManager) {
         .filterNotNull()
         .mapLatest { loadedEvents ->
             TimelineUiState.Success(loadedEvents.slicesByDay.toDayEventsByDate(loadedEvents.timeZone))
+        }
+        .stateIn(
+            scope = useCaseScope,
+            started = SharingStarted.WhileSubscribed(5.seconds),
+            initialValue = TimelineUiState.Loading,
+        )
+
+    /** The events of the 3 days and week views, an all-day event over several days being in each day it covers. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val observeEventsByDateWithGroupedAllDay: StateFlow<TimelineUiState> = visibleEventsManager.loadedEventsWithGroupedAllDay
+        .filterNotNull()
+        .mapLatest { loadedEvents ->
+            TimelineUiState.Success(
+                loadedEvents.slicesByDay.toDayEventsByDateWithGroupedAllDay(loadedEvents.days, loadedEvents.timeZone),
+            )
         }
         .stateIn(
             scope = useCaseScope,
