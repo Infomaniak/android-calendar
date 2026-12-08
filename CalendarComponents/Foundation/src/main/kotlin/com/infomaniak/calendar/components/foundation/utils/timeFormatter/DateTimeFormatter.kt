@@ -36,6 +36,7 @@ import kotlin.time.Instant
 private const val SHORT_NUMERIC_DATE_SKELETON = "dM"
 private const val SHORT_NUMERIC_DATE_WITH_YEAR_SKELETON = "yMd"
 
+//region Exposed formatting methods
 /** `9/17, 05:30PM`, showing the year as well if it's not the current year. */
 @Composable
 fun Instant.formatDateTime(
@@ -49,16 +50,6 @@ fun Instant.formatDateTime(
     val formattedTime = dateTime.time.formatTime(locale, use24HourFormat)
 
     return joinDateAndTime(formattedDate, formattedTime, locale)
-}
-
-internal fun LocalDate.formatShortNumericDate(locale: Locale, currentYear: Int): String {
-    val skeleton = if (year == currentYear) {
-        SHORT_NUMERIC_DATE_SKELETON
-    } else {
-        SHORT_NUMERIC_DATE_WITH_YEAR_SKELETON
-    }
-
-    return format(skeleton, locale)
 }
 
 /**
@@ -100,6 +91,7 @@ fun Duration.formatDuration(): String {
     }
 }
 
+//region Underlying testable logic
 /**
  * An all-day event's reminder [this] long before/after its start, midnight. How many days/weeks before or after,
  * and at what time.
@@ -107,9 +99,9 @@ fun Duration.formatDuration(): String {
  * `1 day before at 9:00 AM`, `1 week before at 9:00 AM`, `On the day at 9:00 AM`, `2 days after at 9:00 AM`.
  */
 @Composable
-fun Duration.formatAllDayOffset(): String {
-    val dayOffset = inWholeSeconds.floorDiv(SECONDS_IN_A_DAY).toInt()
+internal fun Duration.formatAllDayOffset(): String {
     val time = LocalTime.fromSecondOfDay(inWholeSeconds.mod(SECONDS_IN_A_DAY).toInt()).formatExplicitTimeLabel()
+    val dayOffset = inWholeSeconds.floorDiv(SECONDS_IN_A_DAY).toInt()
     if (dayOffset == 0) return stringResource(R.string.notificationOnTheDayAt, time)
 
     val days = dayOffset.absoluteValue
@@ -121,6 +113,16 @@ fun Duration.formatAllDayOffset(): String {
     }
     val format = if (dayOffset < 0) R.string.notificationBeforeAt else R.string.notificationAfterAt
     return stringResource(format, amount, time)
+}
+
+internal fun LocalDate.formatShortNumericDate(locale: Locale, currentYear: Int): String {
+    val skeleton = if (year == currentYear) {
+        SHORT_NUMERIC_DATE_SKELETON
+    } else {
+        SHORT_NUMERIC_DATE_WITH_YEAR_SKELETON
+    }
+
+    return format(skeleton, locale)
 }
 
 @Composable
