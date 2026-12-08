@@ -26,7 +26,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.infomaniak.calendar.R
-import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatFullDayName
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatFullDayStandaloneName
 import com.infomaniak.calendar.ui.screen.settings.components.SettingChoices
 import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import kotlinx.coroutines.launch
@@ -65,7 +65,7 @@ private fun SettingFirstDayOfWeekScreen(
         title = stringResource(R.string.generalSettingsStartOfWeekLabel),
         items = DayOfWeek.entries,
         selectedItem = { firstDayOfWeek },
-        itemLabel = { it.formatFullDayName() },
+        itemLabel = { it.formatFullDayStandaloneName() },
         onItemClick = {
             onItemClick(it)
             goBack?.invoke()

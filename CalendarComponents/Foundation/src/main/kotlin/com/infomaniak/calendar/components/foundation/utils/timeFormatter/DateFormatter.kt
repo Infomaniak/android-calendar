@@ -37,11 +37,21 @@ private const val SHORT_DATE_WITH_YEAR_PATTERN = "d MMM y"
 //region Exposed formatting methods
 /** `W` */
 @Composable
-fun DayOfWeek.formatNarrowDayName(): String = toJavaDayOfWeek().getDisplayName(TextStyle.NARROW_STANDALONE, currentLocale())
+fun DayOfWeek.formatNarrowDayName(): String = formatNarrowDayName(currentLocale())
+
+/** `W` */
+fun DayOfWeek.formatNarrowDayName(locale: Locale): String = toJavaDayOfWeek().getDisplayName(TextStyle.NARROW_STANDALONE, locale)
+
+/** `wednesday` */
+@Composable
+fun DayOfWeek.formatFullDayName(): String {
+    val locale = currentLocale()
+    return toJavaDayOfWeek().getDisplayName(TextStyle.FULL_STANDALONE, locale)
+}
 
 /** `Wednesday` */
 @Composable
-fun DayOfWeek.formatFullDayName(): String {
+fun DayOfWeek.formatFullDayStandaloneName(): String {
     val locale = currentLocale()
     return toJavaDayOfWeek().getDisplayName(TextStyle.FULL_STANDALONE, locale).titlecaseFirstChar(locale)
 }

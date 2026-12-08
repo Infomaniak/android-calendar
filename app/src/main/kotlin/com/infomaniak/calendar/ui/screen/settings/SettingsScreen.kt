@@ -33,7 +33,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.infomaniak.calendar.R
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatCityAndCountry
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDuration
-import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatFullDayName
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatFullDayStandaloneName
 import com.infomaniak.calendar.model.settings.SettingThemeOption
 import com.infomaniak.calendar.model.settings.SettingTimeZone
 import com.infomaniak.calendar.model.settings.toTimeZone
@@ -127,7 +127,7 @@ private fun SettingsScreen(
                 text = stringResource(R.string.generalSettingsStartOfWeekLabel),
                 onClick = goToFirstDayOfWeek,
                 symbol = EsdsIcons.CalendarDots,
-                supportingText = firstDayOfWeek()?.formatFullDayName(),
+                supportingText = firstDayOfWeek()?.formatFullDayStandaloneName(),
             )
         }
 
