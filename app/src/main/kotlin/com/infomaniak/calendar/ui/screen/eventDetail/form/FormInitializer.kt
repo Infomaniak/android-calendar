@@ -24,7 +24,7 @@ import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailTiming
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.models.ReminderTime
-import com.infomaniak.calendar.components.eventdetail.state.allDayBoundsToTimedEvent
+import com.infomaniak.calendar.components.eventdetail.state.getDefaultTimes
 import com.infomaniak.calendar.components.foundation.models.AttendeeUi
 import com.infomaniak.calendar.components.foundation.models.AvatarStrategy
 import com.infomaniak.calendar.components.foundation.models.LocationUi
@@ -63,14 +63,14 @@ object FormInitializer {
     )
 
     /** @param defaultTimeZone The time zone of the event's start and end when they have none, e.g. all-day. */
-    fun editForm(event: EventDetailUi, defaultTimeZone: TimeZone, eventDuration: Duration): EventFormState {
+    fun editForm(event: EventDetailUi, defaultTimeZone: TimeZone, defaultEventDuration: Duration): EventFormState {
         val bounds = adaptTimeBounds(event, defaultTimeZone)
 
         return event.toFormState(
             start = bounds.start,
             end = bounds.endDate.atTime(bounds.endTime),
             defaultTimeZone = defaultTimeZone,
-            eventDefaultDuration = eventDuration,
+            defaultEventDuration = defaultEventDuration,
             calendar = event.calendar,
             calendars = event.calendars,
             location = event.location,
@@ -84,9 +84,9 @@ object FormInitializer {
     suspend fun duplicateForm(
         date: LocalDate,
         eventState: EventDetailUiState.Displayable.Success,
-        eventDefaultDuration: Duration,
         creationCalendars: EventCreationCalendars,
         defaultTimeZone: TimeZone,
+        defaultEventDuration: Duration,
         getBookableResources: suspend (calendarId: String) -> List<BookableResource>?,
     ): EventFormState {
         val event = eventState.eventDetail
@@ -114,7 +114,7 @@ object FormInitializer {
             start = safeBounds.start,
             end = safeBounds.endDate.atTime(safeBounds.endTime),
             defaultTimeZone = defaultTimeZone,
-            eventDefaultDuration = eventDefaultDuration,
+            defaultEventDuration = defaultEventDuration,
             calendar = eventCalendar,
             calendars = creationCalendars.calendars,
             location = location,
@@ -129,7 +129,7 @@ object FormInitializer {
         start: LocalDateTime,
         end: LocalDateTime,
         defaultTimeZone: TimeZone,
-        eventDefaultDuration: Duration,
+        defaultEventDuration: Duration,
         calendar: EventDetailCalendar,
         calendars: List<EventDetailCalendarGroup>,
         location: LocationUi?,
@@ -138,7 +138,7 @@ object FormInitializer {
         reminders: List<EventDetailUi.Reminder>,
     ): EventFormState {
         val (start, end) = if (isAllDay) {
-            val (startTime, endTime) = allDayBoundsToTimedEvent(start.date, defaultTimeZone, eventDefaultDuration)
+            val (startTime, endTime) = getDefaultTimes(start.date, defaultTimeZone, defaultEventDuration)
             start.date.atTime(startTime) to end.date.atTime(endTime)
         } else {
             start to end
