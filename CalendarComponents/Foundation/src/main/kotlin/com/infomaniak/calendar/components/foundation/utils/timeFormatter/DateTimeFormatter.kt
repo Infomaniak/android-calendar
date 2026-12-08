@@ -100,7 +100,12 @@ fun Duration.formatDuration(): String {
     }
 }
 
-/** An all-day event's reminder [this] long after its start, midnight: the day it rings on and at what time. */
+/**
+ * An all-day event's reminder [this] long before/after its start, midnight. How many days/weeks before or after,
+ * and at what time.
+ *
+ * `1 day before at 9:00 AM`, `1 week before at 9:00 AM`, `On the day at 9:00 AM`, `2 days after at 9:00 AM`.
+ */
 @Composable
 fun Duration.formatAllDayOffset(): String {
     val dayOffset = inWholeSeconds.floorDiv(SECONDS_IN_A_DAY).toInt()
