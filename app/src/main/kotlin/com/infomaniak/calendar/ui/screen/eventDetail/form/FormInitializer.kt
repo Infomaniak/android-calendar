@@ -138,7 +138,8 @@ object FormInitializer {
         reminders: List<EventDetailUi.Reminder>,
     ): EventFormState {
         val (start, end) = if (isAllDay) {
-            allDayBoundsToTimedEvent(start.date, end.date, defaultTimeZone, eventDefaultDuration)
+            val (startTime, endTime) = allDayBoundsToTimedEvent(start.date, defaultTimeZone, eventDefaultDuration)
+            start.date.atTime(startTime) to end.date.atTime(endTime)
         } else {
             start to end
         }

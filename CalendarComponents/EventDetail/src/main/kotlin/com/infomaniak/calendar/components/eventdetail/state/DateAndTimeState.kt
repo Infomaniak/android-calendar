@@ -194,17 +194,20 @@ fun rememberDateAndTimeState(
     )
 }
 
-/** Keeps the first and last days, with the start at the default new event time and the end an hour later. */
+/**
+ * The start and end times of a timed event replacing an all-day one: the default ones of a new event on [startDate],
+ * or 8:00 and [eventDuration] later when they pass midnight.
+ */
 fun allDayBoundsToTimedEvent(
     startDate: LocalDate,
-    endDate: LocalDate,
     timeZone: TimeZone,
     eventDuration: Duration,
-): Pair<LocalDateTime, LocalDateTime> {
+): Pair<LocalTime, LocalTime> {
     val (defaultStart, defaultEnd) = computeDefaultValues(startDate, timeZone, eventDuration)
-    val end = endDate.atTime(defaultEnd.time)
-    // A start at 23:00 ends at 00:00, which is before the start on a single-day event
-    return defaultStart to if (end > defaultStart) end else defaultEnd
+    val passesMidnight = defaultStart.date != startDate || defaultEnd.date != defaultStart.date
+
+    val (start, end) = if (passesMidnight) startDate.atEightInTheMorning(timeZone, eventDuration) else defaultStart to defaultEnd
+    return start.time to end.time
 }
 
 /**
@@ -223,7 +226,7 @@ internal fun computeDefaultValues(
     val (start, end) = if (isToday) {
         Clock.System.now().nextWholeHour(timeZone, eventDuration)
     } else {
-        date.atHeightInTheMorning(timeZone, eventDuration)
+        date.atEightInTheMorning(timeZone, eventDuration)
     }
 
     return start to end
@@ -239,7 +242,7 @@ private fun Instant.nextWholeHour(timeZone: TimeZone, eventDuration: Duration): 
     return start to end
 }
 
-private fun LocalDate.atHeightInTheMorning(timeZone: TimeZone, eventDuration: Duration): Pair<LocalDateTime, LocalDateTime> {
+private fun LocalDate.atEightInTheMorning(timeZone: TimeZone, eventDuration: Duration): Pair<LocalDateTime, LocalDateTime> {
     val start = atTime(8, 0)
     val end = start.toInstant(timeZone).plus(eventDuration).toLocalDateTime(timeZone)
 
