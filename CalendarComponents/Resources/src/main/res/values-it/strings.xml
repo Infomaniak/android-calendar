@@ -84,6 +84,7 @@
         <item quantity="other">%d minuti</item>
     </plurals>
     <string name="noAttendeesLabel">Nessuno</string>
+    <string name="notificationAfterAt">%1$s dopo le %2$s</string>
     <string name="notificationAllDay">Tutto il giorno</string>
     <string name="notificationBeforeAt">%1$s prima alle %2$s</string>
     <string name="notificationOnTheDayAt">Lo stesso giorno alle %1$s</string>

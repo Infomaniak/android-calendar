@@ -84,6 +84,7 @@
         <item quantity="other">%d λεπτά</item>
     </plurals>
     <string name="noAttendeesLabel">Κανένας</string>
+    <string name="notificationAfterAt">%1$s μετά από %2$s</string>
     <string name="notificationAllDay">Όλη την ημέρα</string>
     <string name="notificationBeforeAt">%1$s πριν στις %2$s</string>
     <string name="notificationOnTheDayAt">Την ίδια ημέρα στις %1$s</string>

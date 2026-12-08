@@ -102,6 +102,7 @@
         <item quantity="other">%d minuta</item>
     </plurals>
     <string name="noAttendeesLabel">Brak</string>
+    <string name="notificationAfterAt">%1$s po godz. %2$s</string>
     <string name="notificationAllDay">Cały dzień</string>
     <string name="notificationBeforeAt">%1$s wcześniej o %2$s</string>
     <string name="notificationOnTheDayAt">Tego samego dnia o %1$s</string>

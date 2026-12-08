@@ -22,15 +22,15 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.infomaniak.calendar.components.resources.R
+import com.infomaniak.core.common.utils.SECONDS_IN_A_DAY
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import java.util.Locale
-import kotlin.math.ceil
+import kotlin.math.absoluteValue
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 private const val SHORT_NUMERIC_DATE_SKELETON = "dM"
@@ -97,17 +97,19 @@ fun Duration.formatDuration(): String {
 /** An all-day event's reminder [this] long after its start, midnight: the day it rings on and at what time. */
 @Composable
 fun Duration.formatAllDayOffset(): String {
-    val daysBefore = ceil(-this / 1.days).toInt().coerceAtLeast(0)
-    val time = (this + daysBefore.days).let { LocalTime.fromSecondOfDay(it.inWholeSeconds.toInt()) }.formatExplicitTimeLabel()
-    if (daysBefore == 0) return stringResource(R.string.notificationOnTheDayAt, time)
+    val dayOffset = inWholeSeconds.floorDiv(SECONDS_IN_A_DAY).toInt()
+    val time = LocalTime.fromSecondOfDay(inWholeSeconds.mod(SECONDS_IN_A_DAY).toInt()).formatExplicitTimeLabel()
+    if (dayOffset == 0) return stringResource(R.string.notificationOnTheDayAt, time)
 
-    val weeks = daysBefore / DateTimeUnit.WEEK.days
-    val amount = if (daysBefore % DateTimeUnit.WEEK.days == 0) {
+    val days = dayOffset.absoluteValue
+    val weeks = days / DateTimeUnit.WEEK.days
+    val amount = if (days % DateTimeUnit.WEEK.days == 0) {
         pluralStringResource(R.plurals.weekAmount, weeks, weeks)
     } else {
-        pluralStringResource(R.plurals.dayAmount, daysBefore, daysBefore)
+        pluralStringResource(R.plurals.dayAmount, days, days)
     }
-    return stringResource(R.string.notificationBeforeAt, amount, time)
+    val format = if (dayOffset < 0) R.string.notificationBeforeAt else R.string.notificationAfterAt
+    return stringResource(format, amount, time)
 }
 
 @Composable

@@ -84,6 +84,7 @@
         <item quantity="other">%d minuuttia</item>
     </plurals>
     <string name="noAttendeesLabel">Ei yhtään</string>
+    <string name="notificationAfterAt">%1$s jälkeen klo %2$s</string>
     <string name="notificationAllDay">Koko päivä</string>
     <string name="notificationBeforeAt">%1$s ennen klo %2$s</string>
     <string name="notificationOnTheDayAt">Samana päivänä klo %1$s</string>

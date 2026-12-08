@@ -84,6 +84,7 @@
         <item quantity="other">%d minutter</item>
     </plurals>
     <string name="noAttendeesLabel">Ingen</string>
+    <string name="notificationAfterAt">%1$s efter kl. %2$s</string>
     <string name="notificationAllDay">Hele dagen</string>
     <string name="notificationBeforeAt">%1$s før kl. %2$s</string>
     <string name="notificationOnTheDayAt">På selve dagen kl. %1$s</string>

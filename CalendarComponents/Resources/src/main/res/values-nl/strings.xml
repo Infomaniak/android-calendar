@@ -84,6 +84,7 @@
         <item quantity="other">%d minuten</item>
     </plurals>
     <string name="noAttendeesLabel">Geen</string>
+    <string name="notificationAfterAt">%1$s na om %2$s</string>
     <string name="notificationAllDay">De hele dag</string>
     <string name="notificationBeforeAt">%1$s vooraf om %2$s</string>
     <string name="notificationOnTheDayAt">Op dezelfde dag om %1$s</string>
