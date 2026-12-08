@@ -35,7 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.eventdetail.models.ReminderPreset
-import com.infomaniak.calendar.components.foundation.utils.timeFormatter.reminderOffsetText
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatReminderOffset
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import kotlin.time.Duration
@@ -72,7 +72,7 @@ internal fun ReminderOffsetDialog(
                         trailingContent = { RadioButton(selected = isSelected, onClick = null) },
                         colors = colors,
                     ) {
-                        Text(reminderOffsetText(preset.offset, isAllDay))
+                        Text(preset.offset.formatReminderOffset(isAllDay))
                     }
                 }
 

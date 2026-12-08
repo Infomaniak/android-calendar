@@ -53,15 +53,15 @@ fun Instant.formatDateTime(
 }
 
 /**
- * The text of a reminder [offset] before or after the event's start.
+ * The text of a reminder offset before or after the event's start.
  *
  * An all-day event, which starts at midnight, reads it as a day (or on the same day) and a time of day (`1 day before at 9:00 AM`,
  * see [formatAllDayOffset]); a timed event reads it as a duration from its start (`15 minutes before`,
  * see [formatDurationOffset]).
  */
 @Composable
-fun reminderOffsetText(offset: Duration, isAllDay: Boolean): String {
-    return if (isAllDay) offset.formatAllDayOffset() else offset.formatDurationOffset()
+fun Duration.formatReminderOffset(isAllDay: Boolean): String {
+    return if (isAllDay) formatAllDayOffset() else formatDurationOffset()
 }
 
 /** `1 hour, 30 minutes before`, `At the event time`, `2 days after`, weeks being the largest unit of duration we display. */

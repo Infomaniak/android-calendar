@@ -39,7 +39,7 @@ import com.infomaniak.calendar.components.eventdetail.modifier.reminderSharedBou
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDateTime
-import com.infomaniak.calendar.components.foundation.utils.timeFormatter.reminderOffsetText
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatReminderOffset
 import com.infomaniak.core.common.utils.today
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Cross
@@ -82,7 +82,7 @@ internal fun ReminderItem(
 @Composable
 internal fun reminderTimeText(time: ReminderTime, isAllDay: Boolean): String {
     return when (time) {
-        is ReminderTime.Offset -> reminderOffsetText(time.duration, isAllDay)
+        is ReminderTime.Offset -> time.duration.formatReminderOffset(isAllDay)
         is ReminderTime.Absolute -> {
             val timeZone = LocalTimeZone.current
             val currentYear = Clock.today(timeZone).year

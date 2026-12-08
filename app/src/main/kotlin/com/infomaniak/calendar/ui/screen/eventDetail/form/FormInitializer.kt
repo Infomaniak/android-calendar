@@ -26,7 +26,6 @@ import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.models.ReminderTime
 import com.infomaniak.calendar.components.eventdetail.state.atEightInTheMorning
 import com.infomaniak.calendar.components.eventdetail.state.computeDefaultValues
-import com.infomaniak.calendar.components.eventdetail.state.getDefaultTimesForAllDay
 import com.infomaniak.calendar.components.foundation.models.AttendeeUi
 import com.infomaniak.calendar.components.foundation.models.AvatarStrategy
 import com.infomaniak.calendar.components.foundation.models.LocationUi
@@ -167,7 +166,7 @@ object FormInitializer {
             calendars = calendars,
         )
     }
-    
+
     /**
      * The start and end times of a timed event replacing an all-day one: the default ones of a new event on [startDate],
      * or 8:00 and [eventDuration] later when they pass midnight.
@@ -180,7 +179,10 @@ object FormInitializer {
         val (defaultStart, defaultEnd) = computeDefaultValues(startDate, timeZone, eventDuration)
         val passesMidnight = defaultStart.date != startDate || defaultEnd.date != defaultStart.date
 
-        val (start, end) = if (passesMidnight) startDate.atEightInTheMorning(timeZone, eventDuration) else defaultStart to defaultEnd
+        val (start, end) = if (passesMidnight) startDate.atEightInTheMorning(
+            timeZone,
+            eventDuration,
+        ) else defaultStart to defaultEnd
         return start.time to end.time
     }
 
