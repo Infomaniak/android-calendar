@@ -24,7 +24,7 @@ import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailTiming
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.models.ReminderTime
-import com.infomaniak.calendar.components.eventdetail.state.getDefaultTimes
+import com.infomaniak.calendar.components.eventdetail.state.getDefaultTimesForAllDay
 import com.infomaniak.calendar.components.foundation.models.AttendeeUi
 import com.infomaniak.calendar.components.foundation.models.AvatarStrategy
 import com.infomaniak.calendar.components.foundation.models.LocationUi
@@ -138,7 +138,7 @@ object FormInitializer {
         reminders: List<EventDetailUi.Reminder>,
     ): EventFormState {
         val (start, end) = if (isAllDay) {
-            val (startTime, endTime) = getDefaultTimes(start.date, defaultTimeZone, defaultEventDuration)
+            val (startTime, endTime) = getDefaultTimesForAllDay(start.date, defaultTimeZone, defaultEventDuration)
             start.date.atTime(startTime) to end.date.atTime(endTime)
         } else {
             start to end

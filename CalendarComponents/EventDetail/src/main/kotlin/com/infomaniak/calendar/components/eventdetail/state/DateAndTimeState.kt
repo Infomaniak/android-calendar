@@ -198,7 +198,7 @@ fun rememberDateAndTimeState(
  * The start and end times of a timed event replacing an all-day one: the default ones of a new event on [startDate],
  * or 8:00 and [eventDuration] later when they pass midnight.
  */
-fun getDefaultTimes(
+fun getDefaultTimesForAllDay(
     startDate: LocalDate,
     timeZone: TimeZone,
     eventDuration: Duration,
