@@ -195,28 +195,12 @@ fun rememberDateAndTimeState(
 }
 
 /**
- * The start and end times of a timed event replacing an all-day one: the default ones of a new event on [startDate],
- * or 8:00 and [eventDuration] later when they pass midnight.
- */
-fun getDefaultTimesForAllDay(
-    startDate: LocalDate,
-    timeZone: TimeZone,
-    eventDuration: Duration,
-): Pair<LocalTime, LocalTime> {
-    val (defaultStart, defaultEnd) = computeDefaultValues(startDate, timeZone, eventDuration)
-    val passesMidnight = defaultStart.date != startDate || defaultEnd.date != defaultStart.date
-
-    val (start, end) = if (passesMidnight) startDate.atEightInTheMorning(timeZone, eventDuration) else defaultStart to defaultEnd
-    return start.time to end.time
-}
-
-/**
  * Computes default start and end values for a new event.
  *
  * The start is the next full hour if the date is today, and the end is [eventDuration] after the start.
  * Otherwise, the start is 8:00 AM on the given date, and the end is [eventDuration] after the start.
  */
-internal fun computeDefaultValues(
+fun computeDefaultValues(
     date: LocalDate,
     timeZone: TimeZone,
     eventDuration: Duration,
@@ -242,7 +226,7 @@ private fun Instant.nextWholeHour(timeZone: TimeZone, eventDuration: Duration): 
     return start to end
 }
 
-private fun LocalDate.atEightInTheMorning(timeZone: TimeZone, eventDuration: Duration): Pair<LocalDateTime, LocalDateTime> {
+fun LocalDate.atEightInTheMorning(timeZone: TimeZone, eventDuration: Duration): Pair<LocalDateTime, LocalDateTime> {
     val start = atTime(8, 0)
     val end = start.toInstant(timeZone).plus(eventDuration).toLocalDateTime(timeZone)
 
