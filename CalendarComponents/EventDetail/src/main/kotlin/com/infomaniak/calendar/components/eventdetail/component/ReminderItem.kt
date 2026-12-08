@@ -61,20 +61,10 @@ internal fun ReminderItem(
     SegmentedListItem(
         shapes = shapes,
         colors = CustomColors.EventFormItemColors,
-        overlineContent = {
-            Text(
-                text = stringResource(reminder.type.label),
-                style = MaterialTheme.typography.labelMedium,
-            )
-        },
+        overlineContent = { Text(text = stringResource(reminder.type.label)) },
         leadingContent = { ItemIcon(reminder.type.icon) },
         contentPadding = contentPadding + ListItemDefaults.ContentPadding,
-        content = {
-            Text(
-                text = reminderTimeText(reminder.time, isAnAllDayEvent),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        },
+        content = { Text(text = reminderTimeText(reminder.time, isAnAllDayEvent)) },
         modifier = modifier.reminderSharedBounds(reminder),
     )
 }
@@ -104,19 +94,9 @@ internal fun ReminderItemEditable(
             modifier = modifier,
             shapes = shapes,
             colors = CustomColors.EventFormItemColors,
-            overlineContent = {
-                Text(
-                    text = stringResource(reminder.type.label),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-            },
+            overlineContent = { Text(text = stringResource(reminder.type.label)) },
             leadingContent = { ItemIcon(reminder.type.icon) },
-            content = {
-                Text(
-                    text = reminderTimeText(reminder.time, isAnAllDayEvent),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            },
+            content = { Text(text = reminderTimeText(reminder.time, isAnAllDayEvent)) },
             trailingContent = {
                 IconButton(onClick = onRemoveClick) {
                     Icon(EsdsIcons.Cross.Small, contentDescription = stringResource(RCommon.string.deleteButton))
