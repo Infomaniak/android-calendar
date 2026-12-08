@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +37,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.Layout
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -48,6 +57,7 @@ import com.infomaniak.calendar.components.days.preview.previewDayEvents
 import com.infomaniak.calendar.components.event.hold.EventHoldState
 import com.infomaniak.calendar.components.event.hold.eventDropTarget
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
+import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
 import com.infomaniak.core.common.utils.today
 import kotlin.time.Clock
 import kotlinx.datetime.DateTimeUnit
@@ -83,22 +93,17 @@ internal fun MultiDayAllDayBand(
                 DropTargets(pagerState, pages, holdState = it, modifier = Modifier.matchParentSize())
             }
 
-            PagerAlignedPages(
+            AllDayStrip(
                 pagerState = pagerState,
+                pages = pages,
+                eventsOf = eventsOf,
+                onEventClick = onEventClick,
+                textOverflow = textOverflow,
+                holdState = holdState,
                 modifier = Modifier
                     .heightIn(max = AllDayBandMaxHeight)
                     .verticalScroll(rememberScrollState(), enabled = holdState?.isHeld != true),
-            ) { page ->
-                DaysRow(dates = pages.datesOf(page)) { date ->
-                    AllDayColumn(
-                        date = date,
-                        events = eventsOf(date).allDay,
-                        onEventClick = onEventClick,
-                        textOverflow = textOverflow,
-                        holdState = holdState,
-                    )
-                }
-            }
+            )
         }
     }
 }
@@ -121,33 +126,103 @@ private fun DropTargets(
     }
 }
 
+/**
+ * The all-day events of the days in view, each one a single chip over all the days it covers, packed in lanes
+ * and scrolling with the pager. The label of a chip stays at the start edge for as long as the chip is in view.
+ */
 @Composable
-private fun AllDayColumn(
-    date: LocalDate,
-    events: List<EventSummaryUi.Normal>,
+private fun AllDayStrip(
+    pagerState: PagerState,
+    pages: DayPages,
+    eventsOf: (LocalDate) -> DayEvents,
+    onEventClick: (EventSummaryUi.Normal) -> Unit,
+    textOverflow: TextOverflow,
+    holdState: EventHoldState?,
+    modifier: Modifier = Modifier,
+) {
+    val timeZone = LocalTimeZone.current
+    val firstPage by remember(pagerState) {
+        derivedStateOf { pagerState.layoutInfo.visiblePagesInfo.firstOrNull()?.index ?: pagerState.currentPage }
+    }
+    val lastPage by remember(pagerState) {
+        derivedStateOf { pagerState.layoutInfo.visiblePagesInfo.lastOrNull()?.index ?: pagerState.currentPage }
+    }
+    val dates = remember(pages, firstPage, lastPage) { (firstPage..lastPage).flatMap { pages.datesOf(it) } }
+    val lanes = remember(dates, eventsOf, timeZone) {
+        packAllDaySpans(dates.flatMap { eventsOf(it).allDay }.distinctBy { it.id }, dates, timeZone)
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(AllDayEventSpacing), modifier = modifier.fillMaxWidth().clipToBounds()) {
+        lanes.forEach { lane ->
+            AllDayLane(
+                lane = lane,
+                pagerState = pagerState,
+                daysPerPage = pages.daysPerPage,
+                firstPage = firstPage,
+                onEventClick = onEventClick,
+                textOverflow = textOverflow,
+                holdState = holdState,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AllDayLane(
+    lane: List<AllDaySpan>,
+    pagerState: PagerState,
+    daysPerPage: Int,
+    firstPage: Int,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     textOverflow: TextOverflow,
     holdState: EventHoldState?,
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(AllDayEventSpacing),
-        // The same gap between the days' chips as between their timed events.
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 1.dp),
-    ) {
-        events.forEach { event ->
-            key(event.id) {
-                AllDayEvent(
-                    event = event,
-                    onClick = { onEventClick(event) },
-                    holdState = holdState,
-                    textOverflow = textOverflow,
-                    // An event over several days has a chip in each of them, alike but for their day.
-                    holdKey = date to event,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+    val density = LocalDensity.current
+    // How far a chip that runs on is drawn out of sight, so no rounded end shows at the edge.
+    val overflow = with(density) { 10.dp.roundToPx() }
+    val gap = with(density) { 1.dp.roundToPx() }
+
+    // The chip's start in the band, read as the pager scrolls.
+    fun leftOf(span: AllDaySpan): Int {
+        val layoutInfo = pagerState.layoutInfo
+        val first = layoutInfo.visiblePagesInfo.firstOrNull() ?: return 0
+        val columnWidth = layoutInfo.pageSize / daysPerPage
+        val stripStart = first.offset + (first.index - firstPage) * daysPerPage * columnWidth
+        val start = stripStart + span.startColumn * columnWidth
+        // Where the chip runs on, it starts out of sight and has no rounded end there.
+        return if (span.continuesBefore) start - overflow else start + gap
+    }
+
+    fun widthOf(span: AllDaySpan): Int {
+        val columnWidth = pagerState.layoutInfo.pageSize / daysPerPage
+        val end = span.columnCount * columnWidth
+        val start = if (span.continuesBefore) -overflow else gap
+        val finish = if (span.continuesAfter) end + overflow else end - gap
+        return (finish - start).coerceAtLeast(0)
+    }
+
+    Layout(
+        modifier = Modifier.fillMaxWidth(),
+        content = {
+            lane.forEach { span ->
+                key(span.event.id) {
+                    AllDayEvent(
+                        event = span.event,
+                        onClick = { onEventClick(span.event) },
+                        holdState = holdState,
+                        textOverflow = textOverflow,
+                        labelOffset = { -leftOf(span) },
+                    )
+                }
             }
+        },
+    ) { measurables, constraints ->
+        val placeables = measurables.mapIndexed { index, measurable ->
+            val width = widthOf(lane[index])
+            measurable.measure(Constraints(minWidth = width, maxWidth = width))
+        }
+        layout(constraints.maxWidth, placeables.maxOfOrNull { it.height } ?: 0) {
+            placeables.forEachIndexed { index, placeable -> placeable.place(leftOf(lane[index]), 0) }
         }
     }
 }

@@ -60,9 +60,11 @@ fun EventItem(
     event: EventSummaryUi.Normal,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    allDayContentModifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     allDayTextOverflow: TextOverflow = TextOverflow.Ellipsis,
     allDayTrailingContent: @Composable () -> Unit = {},
+    accentBarOffset: (() -> Int)? = null,
 ) {
     EventItem(
         start = event.start,
@@ -77,6 +79,8 @@ fun EventItem(
         onLongClick = onLongClick,
         allDayTextOverflow = allDayTextOverflow,
         allDayTrailingContent = allDayTrailingContent,
+        allDayContentModifier = allDayContentModifier,
+        accentBarOffset = accentBarOffset,
     )
 }
 
@@ -91,17 +95,26 @@ internal fun EventItem(
     isAllDay: Boolean,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    allDayContentModifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     allDayTextOverflow: TextOverflow = TextOverflow.Ellipsis,
     allDayTrailingContent: @Composable () -> Unit = {},
+    accentBarOffset: (() -> Int)? = null,
 ) {
-    EventItemCard(status, onClick = onClick, modifier = modifier, onLongClick = onLongClick) {
+    EventItemCard(
+        status,
+        onClick = onClick,
+        modifier = modifier,
+        onLongClick = onLongClick,
+        accentBarOffset = accentBarOffset,
+    ) {
         if (isAllDay) {
             AllDayContent(
                 title = title,
                 textDecoration = status.textDecoration,
                 textOverflow = allDayTextOverflow,
                 trailingContent = allDayTrailingContent,
+                modifier = allDayContentModifier,
             )
         } else {
             PartialDayContent(start, end, title, location, trailingIcons, status.textDecoration)
@@ -119,7 +132,7 @@ private fun AllDayContent(
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.xs),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -128,7 +141,7 @@ private fun AllDayContent(
             textDecoration = textDecoration,
             maxLines = 1,
             overflow = textOverflow,
-            modifier = modifier.weight(1f),
+            modifier = Modifier.weight(1f),
         )
         trailingContent()
     }
