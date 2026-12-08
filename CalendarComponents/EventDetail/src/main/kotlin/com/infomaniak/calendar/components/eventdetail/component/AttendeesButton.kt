@@ -145,7 +145,7 @@ private fun ExtraCountIndicator(extraCount: Int, border: BorderStroke, modifier:
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .background(MaterialTheme.extendedColorScheme.datavizGray, CircleShape)
+            .background(MaterialTheme.extendedColorScheme.datavizGray.copy(alpha = EsdsTheme.opacity.medium), CircleShape)
             .border(border, CircleShape),
     ) {
         val textColor = MaterialTheme.extendedColorScheme.onDatavizGray
