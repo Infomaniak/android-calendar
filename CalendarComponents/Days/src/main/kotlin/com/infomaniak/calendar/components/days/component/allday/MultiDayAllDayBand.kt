@@ -148,9 +148,9 @@ private fun AllDayStrip(
         derivedStateOf { pagerState.layoutInfo.visiblePagesInfo.lastOrNull()?.index ?: pagerState.currentPage }
     }
     val dates = remember(pages, firstPage, lastPage) { (firstPage..lastPage).flatMap { pages.datesOf(it) } }
-    val lanes = remember(dates, eventsOf, timeZone) {
-        packAllDaySpans(dates.flatMap { eventsOf(it).allDay }.distinctBy { it.id }, dates, timeZone)
-    }
+    // Read here, as `eventsOf` is stable and reads state: the lanes follow the events it gives.
+    val events = dates.flatMap { eventsOf(it).allDay }.distinctBy { it.id }
+    val lanes = remember(events, dates, timeZone) { packAllDaySpans(events, dates, timeZone) }
 
     Column(verticalArrangement = Arrangement.spacedBy(AllDayEventSpacing), modifier = modifier.fillMaxWidth().clipToBounds()) {
         lanes.forEach { lane ->
@@ -222,7 +222,7 @@ private fun AllDayLane(
             measurable.measure(Constraints(minWidth = width, maxWidth = width))
         }
         layout(constraints.maxWidth, placeables.maxOfOrNull { it.height } ?: 0) {
-            placeables.forEachIndexed { index, placeable -> placeable.place(leftOf(lane[index]), 0) }
+            placeables.forEachIndexed { index, placeable -> placeable.placeRelative(leftOf(lane[index]), 0) }
         }
     }
 }
