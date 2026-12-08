@@ -76,8 +76,10 @@ internal fun ReminderOffsetDialog(
                     }
                 }
 
-                ListItem(onClick = onCustomClick, colors = colors) {
-                    Text(stringResource(R.string.customAlarmLabel))
+                if (!isAllDay) {
+                    ListItem(onClick = onCustomClick, colors = colors) {
+                        Text(stringResource(R.string.customAlarmLabel))
+                    }
                 }
             }
         }
