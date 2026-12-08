@@ -194,6 +194,19 @@ fun rememberDateAndTimeState(
     )
 }
 
+/** Keeps the first and last days, with the start at the default new event time and the end an hour later. */
+fun allDayBoundsToTimedEvent(
+    startDate: LocalDate,
+    endDate: LocalDate,
+    timeZone: TimeZone,
+    eventDuration: Duration,
+): Pair<LocalDateTime, LocalDateTime> {
+    val (defaultStart, defaultEnd) = computeDefaultValues(startDate, timeZone, eventDuration)
+    val end = endDate.atTime(defaultEnd.time)
+    // A start at 23:00 ends at 00:00, which is before the start on a single-day event
+    return defaultStart to if (end > defaultStart) end else defaultEnd
+}
+
 /**
  * Computes default start and end values for a new event.
  *

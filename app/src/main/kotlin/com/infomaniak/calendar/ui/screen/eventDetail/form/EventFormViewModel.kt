@@ -99,6 +99,7 @@ class EventFormViewModel(
         ): EventFormState = FormInitializer.duplicateForm(
             date = mode.date,
             eventState = eventState,
+            eventDefaultDuration = settingsDataValues.defaultEventDuration.flow.first(),
             creationCalendars = creationCalendars,
             defaultTimeZone = timeZone,
             getBookableResources = { calendarId ->
@@ -130,7 +131,11 @@ class EventFormViewModel(
         isInitialized = true
 
         viewModelScope.launch {
-            formState = FormInitializer.editForm(event, defaultTimeZone = timeZoneManager.timeZone.first())
+            formState = FormInitializer.editForm(
+                event,
+                defaultTimeZone = timeZoneManager.timeZone.first(),
+                eventDuration = settingsDataValues.defaultEventDuration.flow.first(),
+            )
         }
     }
 

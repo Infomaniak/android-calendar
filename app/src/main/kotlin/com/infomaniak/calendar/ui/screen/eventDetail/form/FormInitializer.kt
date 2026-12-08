@@ -24,6 +24,7 @@ import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailTiming
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.models.ReminderTime
+import com.infomaniak.calendar.components.eventdetail.state.allDayBoundsToTimedEvent
 import com.infomaniak.calendar.components.foundation.models.AttendeeUi
 import com.infomaniak.calendar.components.foundation.models.AvatarStrategy
 import com.infomaniak.calendar.components.foundation.models.LocationUi
@@ -62,13 +63,14 @@ object FormInitializer {
     )
 
     /** @param defaultTimeZone The time zone of the event's start and end when they have none, e.g. all-day. */
-    fun editForm(event: EventDetailUi, defaultTimeZone: TimeZone): EventFormState {
+    fun editForm(event: EventDetailUi, defaultTimeZone: TimeZone, eventDuration: Duration): EventFormState {
         val bounds = adaptTimeBounds(event, defaultTimeZone)
 
         return event.toFormState(
             start = bounds.start,
             end = bounds.endDate.atTime(bounds.endTime),
             defaultTimeZone = defaultTimeZone,
+            eventDefaultDuration = eventDuration,
             calendar = event.calendar,
             calendars = event.calendars,
             location = event.location,
@@ -82,6 +84,7 @@ object FormInitializer {
     suspend fun duplicateForm(
         date: LocalDate,
         eventState: EventDetailUiState.Displayable.Success,
+        eventDefaultDuration: Duration,
         creationCalendars: EventCreationCalendars,
         defaultTimeZone: TimeZone,
         getBookableResources: suspend (calendarId: String) -> List<BookableResource>?,
@@ -111,6 +114,7 @@ object FormInitializer {
             start = safeBounds.start,
             end = safeBounds.endDate.atTime(safeBounds.endTime),
             defaultTimeZone = defaultTimeZone,
+            eventDefaultDuration = eventDefaultDuration,
             calendar = eventCalendar,
             calendars = creationCalendars.calendars,
             location = location,
@@ -125,32 +129,41 @@ object FormInitializer {
         start: LocalDateTime,
         end: LocalDateTime,
         defaultTimeZone: TimeZone,
+        eventDefaultDuration: Duration,
         calendar: EventDetailCalendar,
         calendars: List<EventDetailCalendarGroup>,
         location: LocationUi?,
         participants: Set<ParticipantUi>,
         organizerSource: OrganizerSource?,
         reminders: List<EventDetailUi.Reminder>,
-    ): EventFormState = EventFormState(
-        titleTextState = TextFieldState(title),
-        calendar = calendar,
-        eventColor = eventColorChoice,
-        isAllDay = isAllDay,
-        start = start,
-        startTimeZone = this.start.timeZoneOr(defaultTimeZone),
-        end = end,
-        endTimeZone = this.end.timeZoneOr(defaultTimeZone),
-        hasEndEverBeenTouched = false,
-        location = location,
-        participants = participants,
-        organizerSource = organizerSource,
-        isKMeetUrlEnabled = kMeetUrl != null,
-        descriptionTextState = TextFieldState(description.orEmpty()),
-        reminders = reminders,
-        isOccupied = isOccupied,
-        isPublic = classification == EventDetailUi.Classification.Public,
-        calendars = calendars,
-    )
+    ): EventFormState {
+        val (start, end) = if (isAllDay) {
+            allDayBoundsToTimedEvent(start.date, end.date, defaultTimeZone, eventDefaultDuration)
+        } else {
+            start to end
+        }
+
+        return EventFormState(
+            titleTextState = TextFieldState(title),
+            calendar = calendar,
+            eventColor = eventColorChoice,
+            isAllDay = isAllDay,
+            start = start,
+            startTimeZone = this.start.timeZoneOr(defaultTimeZone),
+            end = end,
+            endTimeZone = this.end.timeZoneOr(defaultTimeZone),
+            hasEndEverBeenTouched = false,
+            location = location,
+            participants = participants,
+            organizerSource = organizerSource,
+            isKMeetUrlEnabled = kMeetUrl != null,
+            descriptionTextState = TextFieldState(description.orEmpty()),
+            reminders = reminders,
+            isOccupied = isOccupied,
+            isPublic = classification == EventDetailUi.Classification.Public,
+            calendars = calendars,
+        )
+    }
 
     /** The attendees of the event, led by its organizer when the attendees leave the organizer out. */
     private fun EventDetailUi.invitees(): List<AttendeeUi> {
