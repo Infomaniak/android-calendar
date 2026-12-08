@@ -17,7 +17,6 @@
  */
 package com.infomaniak.calendar.components.eventdetail.form
 
-import android.R.attr.value
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
@@ -169,14 +168,14 @@ fun EventForm(
 
         ReminderItemsSection(
             reminders = state.reminders,
-            isAllDay = state.isAllDay,
+            isAllDay = state::isAllDay,
             onRemove = { reminder -> state.reminders.remove(reminder) },
             onAddClick = { isReminderOffsetDialogVisible = true },
         )
 
         ReminderDialog(
             reminders = state.reminders,
-            isAllDay = state.isAllDay,
+            isAllDay = state::isAllDay,
             onCustomReminderClick = onCustomReminderClick,
             isReminderOffsetDialogVisible = isReminderOffsetDialogVisible,
             setIsReminderOffsetDialogVisible = { isReminderOffsetDialogVisible = it },
@@ -217,14 +216,14 @@ fun EventForm(
 @Composable
 private fun ReminderDialog(
     reminders: SnapshotStateList<EventDetailUi.Reminder>,
-    isAllDay: Boolean,
+    isAllDay: () -> Boolean,
     onCustomReminderClick: () -> Unit,
     isReminderOffsetDialogVisible: Boolean,
     setIsReminderOffsetDialogVisible: (Boolean) -> Unit,
 ) {
     if (isReminderOffsetDialogVisible) {
         ReminderOffsetDialog(
-            isAllDay = isAllDay,
+            isAllDay = isAllDay(),
             selectedOffset = null,
             onOffsetSelect = { offset ->
                 if (offset != null) {
@@ -249,7 +248,7 @@ private fun ReminderDialog(
 @Composable
 private fun ReminderItemsSection(
     reminders: SnapshotStateList<EventDetailUi.Reminder>,
-    isAllDay: Boolean,
+    isAllDay: () -> Boolean,
     onRemove: (EventDetailUi.Reminder) -> Unit,
     onAddClick: () -> Unit,
 ) {
@@ -258,6 +257,8 @@ private fun ReminderItemsSection(
     // Removed reminders leave the state at once, but stay rendered until they've animated out
     var lastRenderedReminders by remember { mutableStateOf(reminders.toList()) }
     val renderedReminders = reminders.plusExitingFrom(lastRenderedReminders)
+    // An exiting reminder keeps the mode it was made for, as the toggle clears the reminders
+    val isAnAllDayReminder = remember { isAllDay() }
     SideEffect { lastRenderedReminders = renderedReminders }
 
     Section(Modifier.animateContentSize()) {
@@ -266,7 +267,7 @@ private fun ReminderItemsSection(
                 key(reminder) { // Required for proper appearance/disappearance animation
                     AnimatedReminderItem(
                         reminder = reminder,
-                        isAllDay = isAllDay,
+                        isAllDay = isAnAllDayReminder,
                         isVisible = reminder in reminders,
                         onRemoveClick = { onRemove(reminder) },
                         onExitFinish = { lastRenderedReminders -= reminder },
