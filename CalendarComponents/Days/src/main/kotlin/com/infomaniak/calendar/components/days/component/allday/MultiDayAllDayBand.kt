@@ -42,6 +42,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.Layout
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import kotlin.math.absoluteValue
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sign
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
@@ -151,7 +155,14 @@ private fun AllDayStrip(
     val dates = remember(pages, firstPage, lastPage) { (firstPage..lastPage).flatMap { pages.datesOf(it) } }
     // Read here, as `eventsOf` is stable and reads state: the lanes follow the events it gives.
     val events = dates.flatMap { eventsOf(it).allDay }.distinctBy { it.id }
-    val lanes = remember(events, dates, timeZone) { packAllDaySpans(events, dates, timeZone) }
+    // Each event's lane as last packed, kept while days enter or leave the view.
+    val laneOfEvent = remember { mutableMapOf<String, Int>() }
+    val lanes = remember(events, dates, timeZone) {
+        packAllDaySpans(events, dates, timeZone, previousLanes = laneOfEvent).also { packed ->
+            laneOfEvent.clear()
+            packed.forEachIndexed { index, lane -> lane.forEach { laneOfEvent[it.event.id] = index } }
+        }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(AllDayEventSpacing), modifier = modifier.fillMaxWidth().clipToBounds()) {
         lanes.forEach { lane ->
@@ -183,26 +194,27 @@ private fun AllDayLane(
     val overflow = with(density) { 10.dp.roundToPx() }
     val gap = with(density) { 1.dp.roundToPx() }
 
-    // Where the chip's first day starts in the band, read as the pager scrolls.
-    fun startOf(span: AllDaySpan): Int {
+    // Where the given column of the strip starts in the band, read as the pager scrolls. Columns are rounded as `DaysRow`'s
+    // weighted ones are, so chips line up with the day columns.
+    fun columnStart(column: Int): Int {
         val layoutInfo = pagerState.layoutInfo
         val first = layoutInfo.visiblePagesInfo.firstOrNull() ?: return 0
-        val columnWidth = layoutInfo.pageSize / daysPerPage
-        val stripStart = first.offset + (first.index - firstPage) * daysPerPage * columnWidth
-        return stripStart + span.startColumn * columnWidth
+        val pageSize = layoutInfo.pageSize
+        val page = firstPage + column / daysPerPage
+        val pageStart = first.offset + (page - first.index) * (pageSize + layoutInfo.pageSpacing)
+        return pageStart + columnStartInPage(column % daysPerPage, pageSize, daysPerPage)
     }
 
     // Kept at the band's start edge, so that the chip's rounded start stays in sight as it slides out, until only its last day
     // is left, which then slides out with it.
     fun leftOf(span: AllDaySpan): Int {
-        val start = startOf(span)
-        val lastDayStart = start + (span.columnCount - 1) * (pagerState.layoutInfo.pageSize / daysPerPage)
+        val start = columnStart(span.startColumn)
+        val lastDayStart = columnStart(span.endColumn)
         return (start + gap).coerceAtLeast(0).coerceAtMost(lastDayStart + gap)
     }
 
     fun widthOf(span: AllDaySpan): Int {
-        val columnWidth = pagerState.layoutInfo.pageSize / daysPerPage
-        val end = startOf(span) + span.columnCount * columnWidth
+        val end = columnStart(span.endColumn + 1)
         val finish = if (span.continuesAfter) end + overflow else end - gap
         return (finish - leftOf(span)).coerceAtLeast(0)
     }
@@ -230,6 +242,14 @@ private fun AllDayLane(
             placeables.forEachIndexed { index, placeable -> placeable.placeRelative(leftOf(lane[index]), 0) }
         }
     }
+}
+
+/** Where the [column]-th of [count] columns starts in a page [pageSize] wide, rounded as a `Row` of equally weighted children. */
+private fun columnStartInPage(column: Int, pageSize: Int, count: Int): Int {
+    val columnWidth = (pageSize.toFloat() / count).roundToInt()
+    // The pixels the rounding gains or loses, taken back one per column from the first ones.
+    val remainder = pageSize - columnWidth * count
+    return column * columnWidth + remainder.sign * min(column, remainder.absoluteValue)
 }
 
 @Preview

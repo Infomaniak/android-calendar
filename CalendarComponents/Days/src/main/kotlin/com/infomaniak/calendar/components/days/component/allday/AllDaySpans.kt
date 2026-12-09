@@ -31,18 +31,19 @@ internal class AllDaySpan(
     val startColumn: Int,
     val endColumn: Int,
     val continuesAfter: Boolean,
-) {
-    val columnCount: Int get() = endColumn - startColumn + 1
-}
+)
 
 /**
  * Packs the all-day [events] seen over [dates] into lanes, one continuous [AllDaySpan] per event, cut to the page.
- * An event goes in the first lane where it overlaps no other, the longest and earliest ones first.
+ * An event keeps its lane from [previousLanes] (event id to lane) while it overlaps no other there, so the bars don't
+ * swap rows as days enter or leave the view. The others go in the first lane where they overlap no other, the earliest
+ * and longest ones first, on their whole dates rather than the cut ones. Lanes left empty are dropped.
  */
 internal fun packAllDaySpans(
     events: List<EventSummaryUi.Normal>,
     dates: List<LocalDate>,
     timeZone: TimeZone,
+    previousLanes: Map<String, Int> = emptyMap(),
 ): List<List<AllDaySpan>> {
     val firstDate = dates.first()
     val lastColumn = dates.lastIndex
@@ -53,20 +54,38 @@ internal fun packAllDaySpans(
         val endDate = event.end.toLocalDateTime(timeZone).date.minus(1, DateTimeUnit.DAY).coerceAtLeast(startDate)
         val startColumn = firstDate.daysUntil(startDate).coerceAtLeast(0)
         val endColumn = firstDate.daysUntil(endDate).coerceAtMost(lastColumn)
-        if (startColumn > endColumn) null else AllDaySpan(
-            event = event,
-            startColumn = startColumn,
-            endColumn = endColumn,
-            continuesAfter = endDate > dates.last(),
+        if (startColumn > endColumn) null else DatedSpan(
+            span = AllDaySpan(
+                event = event,
+                startColumn = startColumn,
+                endColumn = endColumn,
+                continuesAfter = endDate > dates.last(),
+            ),
+            startDate = startDate,
+            endDate = endDate,
         )
-    }.sortedWith(compareBy<AllDaySpan> { it.startColumn }.thenByDescending { it.columnCount })
+    }.sortedWith(compareBy<DatedSpan> { it.startDate }.thenByDescending { it.endDate }).map { it.span }
 
     val lanes = mutableListOf<MutableList<AllDaySpan>>()
+    fun MutableList<AllDaySpan>.fits(span: AllDaySpan) = none { it.startColumn <= span.endColumn && span.startColumn <= it.endColumn }
+
+    val others = mutableListOf<AllDaySpan>()
     spans.forEach { span ->
-        val lane = lanes.firstOrNull { it.last().endColumn < span.startColumn }
+        val index = previousLanes[span.event.id]
+        if (index == null) {
+            others.add(span)
+            return@forEach
+        }
+        while (lanes.size <= index) lanes.add(mutableListOf())
+        if (lanes[index].fits(span)) lanes[index].add(span) else others.add(span)
+    }
+    others.forEach { span ->
+        val lane = lanes.firstOrNull { it.fits(span) }
         if (lane != null) lane.add(span) else lanes.add(mutableListOf(span))
     }
-    return lanes
+    return lanes.filter { it.isNotEmpty() }.map { lane -> lane.sortedBy { it.startColumn } }
 }
+
+private class DatedSpan(val span: AllDaySpan, val startDate: LocalDate, val endDate: LocalDate)
 
 private fun LocalDate.coerceAtLeast(other: LocalDate): LocalDate = if (this < other) other else this
