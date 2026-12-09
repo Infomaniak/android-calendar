@@ -67,9 +67,12 @@ import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.eventdetail.component.DateSelectionDialog
 import com.infomaniak.calendar.components.eventdetail.component.reminder.SectionTitle
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayAndFullMonth
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayAndFullMonthWithYear
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatFullDayName
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatFullMonthName
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatNarrowDayName
-import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortDateWithYear
+import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Check
@@ -107,7 +110,7 @@ fun CustomRecurrence(
 @Composable
 private fun RecurrenceSection(recurrenceState: RecurrenceState, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        Header(text = "Tous les TODO")
+        Header(stringResource(R.string.recurrenceEvery))
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = CustomColors.EventFormItemContainerColor),
@@ -194,19 +197,19 @@ private fun DayOfMonthPicker(
             checked = { selectedMonthDay.value == DayRecurrenceType.OnTheDay },
             onCheckedChange = { selectedMonthDay.value = DayRecurrenceType.OnTheDay },
             shapes = ListItemDefaults.segmentedShapes(0, 3),
-            text = "Le $dayOfMonth TODO",
+            text = stringResource(R.string.recurrencePatternDayOfMonth, dayOfMonth),
         )
         Item(
             checked = { selectedMonthDay.value == DayRecurrenceType.FirstOccurrence },
             onCheckedChange = { selectedMonthDay.value = DayRecurrenceType.FirstOccurrence },
             shapes = ListItemDefaults.segmentedShapes(1, 3),
-            text = "Le premier ${dayOfWeek.formatFullDayName()} TODO",
+            text = stringResource(R.string.recurrencePatternFirstWeekday, dayOfWeek.formatFullDayName()),
         )
         Item(
             checked = { selectedMonthDay.value == DayRecurrenceType.LastOccurrence },
             onCheckedChange = { selectedMonthDay.value = DayRecurrenceType.LastOccurrence },
             shapes = ListItemDefaults.segmentedShapes(2, 3),
-            text = "Le dernier ${dayOfWeek.formatFullDayName()} TODO",
+            text = stringResource(R.string.recurrencePatternLastWeekday, dayOfWeek.formatFullDayName()),
         )
     }
 }
@@ -218,30 +221,35 @@ private fun DayOfYearPicker(
     selectedYearDay: MutableState<DayRecurrenceType>,
     modifier: Modifier = Modifier,
 ) {
-    val dayOfMonth = date.day
-    val monthOfYear = date.month // TODO: Format as string
-    val dayOfWeek = date.dayOfWeek
+    val monthOfYear = date.month.formatFullMonthName()
+    val dayOfWeek = date.dayOfWeek.formatFullDayName()
 
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap), modifier = modifier) {
         Item(
             checked = { selectedYearDay.value == DayRecurrenceType.OnTheDay },
             onCheckedChange = { selectedYearDay.value = DayRecurrenceType.OnTheDay },
             shapes = ListItemDefaults.segmentedShapes(0, 3),
-            text = "Le $dayOfMonth $monthOfYear TODO",
+            text = stringResource(R.string.recurrencePatternDate, date.formatDayAndFullMonth()),
         )
         Item(
             checked = { selectedYearDay.value == DayRecurrenceType.FirstOccurrence },
             onCheckedChange = { selectedYearDay.value = DayRecurrenceType.FirstOccurrence },
             shapes = ListItemDefaults.segmentedShapes(1, 3),
-            text = "En $monthOfYear, le premier ${dayOfWeek.formatFullDayName()} TODO",
+            text = inMonth(monthOfYear, stringResource(R.string.recurrencePatternFirstWeekday, dayOfWeek)),
         )
         Item(
             checked = { selectedYearDay.value == DayRecurrenceType.LastOccurrence },
             onCheckedChange = { selectedYearDay.value = DayRecurrenceType.LastOccurrence },
             shapes = ListItemDefaults.segmentedShapes(2, 3),
-            text = "En $monthOfYear, le dernier ${dayOfWeek.formatFullDayName()} TODO",
+            text = inMonth(monthOfYear, stringResource(R.string.recurrencePatternLastWeekday, dayOfWeek)),
         )
     }
+}
+
+@Composable
+private fun inMonth(month: String, pattern: String): String {
+    val locale = LocalLocale.current.platformLocale
+    return stringResource(R.string.recurrencePatternInMonth, month, pattern.replaceFirstChar { it.lowercase(locale) })
 }
 
 @Composable
@@ -249,17 +257,17 @@ private fun RecurrenceEndSection(recurrenceState: RecurrenceState, modifier: Mod
     Column(modifier = modifier) {
         var isDatePickerVisible by rememberSaveable { mutableStateOf(false) }
 
-        Header("Se termine TODO")
+        Header(stringResource(R.string.recurrenceEnd))
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             Item(
-                text = "Jamais TODO",
+                text = stringResource(R.string.recurrenceEndNever),
                 checked = { recurrenceState.selectedEnd == RecurrenceEnd.Never },
                 onCheckedChange = { recurrenceState.selectedEnd = RecurrenceEnd.Never },
                 shapes = ListItemDefaults.segmentedShapes(0, 4),
             )
 
             Item(
-                text = "Après un nombre de fois TODO",
+                text = stringResource(R.string.recurrenceEndAfter),
                 checked = { recurrenceState.selectedEnd == RecurrenceEnd.AfterNumberOfTime },
                 onCheckedChange = { recurrenceState.selectedEnd = RecurrenceEnd.AfterNumberOfTime },
                 shapes = ListItemDefaults.segmentedShapes(1, 4),
@@ -278,9 +286,12 @@ private fun RecurrenceEndSection(recurrenceState: RecurrenceState, modifier: Mod
             }
 
             val isUntilDateSelected by remember { derivedStateOf { recurrenceState.selectedEnd is RecurrenceEnd.UntilDate } }
-            val string = (recurrenceState.selectedEnd as? RecurrenceEnd.UntilDate)?.date?.formatShortDateWithYear() ?: "une date"
+            val date = (recurrenceState.selectedEnd as? RecurrenceEnd.UntilDate)?.date?.formatDayAndFullMonthWithYear()
+            val untilDateLabel = date
+                ?.let { stringResource(R.string.recurrenceEndUntilTemplate, it) }
+                ?: stringResource(R.string.recurrenceEndUntil)
             Item(
-                text = "Jusqu'à $string TODO",
+                text = untilDateLabel,
                 checked = { isUntilDateSelected },
                 onCheckedChange = {
                     if (recurrenceState.selectedEnd !is RecurrenceEnd.UntilDate) {
@@ -324,7 +335,7 @@ private fun OccurrenceLimitPicker(
             onInput = String::toIntOrNull,
         )
 
-        Text("fois TODO", style = ScrollPickerDefaults.textStyle)
+        Text(stringResource(R.string.recurrenceEndOccurrences), style = ScrollPickerDefaults.textStyle)
     }
 }
 
@@ -458,7 +469,7 @@ private fun Preview() {
                     RecurrenceState(
                         eventStartDate = LocalDate(2026, 1, 1),
                         initialDurationQuantity = 2,
-                        initialDurationUnit = BigDurationScrollPickerUnit.Week,
+                        initialDurationUnit = BigDurationScrollPickerUnit.Year,
                         initialEnd = RecurrenceEnd.AfterNumberOfTime,
                         initialOccurrenceLimitIndex = 0,
                     )
