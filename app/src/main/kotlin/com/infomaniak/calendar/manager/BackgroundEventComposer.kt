@@ -73,17 +73,17 @@ class BackgroundEventComposer @Inject constructor(private val eventComposerUseCa
         enqueue { eventComposerUseCase.updateEvent(occurrenceId, scope, eventDraft) == SaveEventResult.Success }
     }
 
-    fun updateParticipationStatus(
+    suspend fun updateParticipationStatus(
         occurrenceId: OccurrenceId,
         scope: RecurrentEventThisOrAllEventsScope,
         reply: ParticipationReply,
-    ): CompletableDeferred<Boolean> {
+    ): Boolean {
         val result = CompletableDeferred<Boolean>()
         enqueue {
             (eventComposerUseCase.updateParticipationStatus(occurrenceId, scope, reply) == SaveEventResult.Success)
                 .also(result::complete)
         }
-        return result
+        return result.await()
     }
 
     fun deleteEvent(occurrenceId: OccurrenceId, scope: RecurrentEventScope) {

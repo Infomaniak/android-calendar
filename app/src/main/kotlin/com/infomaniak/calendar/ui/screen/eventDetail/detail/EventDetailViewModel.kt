@@ -75,8 +75,12 @@ class EventDetailViewModel(
             ParticipationStatus.Tentative -> ParticipationReply.Tentative
             else -> return
         }
-        val result = backgroundEventComposer.updateParticipationStatus(occurrenceId, scope, reply)
-        viewModelScope.launch { if (!result.await()) _participationUpdateFailures.send(Unit) }
+        
+        viewModelScope.launch {
+            if (!backgroundEventComposer.updateParticipationStatus(occurrenceId, scope, reply)) {
+                _participationUpdateFailures.send(Unit)
+            }
+        }
     }
 
     @AssistedFactory
