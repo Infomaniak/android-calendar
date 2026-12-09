@@ -67,12 +67,13 @@ fun EventDraft.withoutUiState(): EventDraft = copy(
 /**
  * Writes the form's fields for both creation and edition: a field added to the form only needs its line here.
  * [defaultOrganizer] organizes the event when it gets attendees without having an organizer yet.
+ * [meetRoom] is the room of [EventDraft.kMeetUrl], see [EventDraft.resolveMeetRoom].
  */
 fun EventDraft.applyTo(
     editData: EventEditData,
     storedAlarms: List<EventAlarm>,
-    generatedMeetRoom: MeetRoom?,
     defaultOrganizer: Organizer?,
+    meetRoom: MeetRoom?,
 ): EventEditData = editData.copy(
     title = title,
     timing = editData.timing.copy(bounds = bounds()),
@@ -83,12 +84,7 @@ fun EventDraft.applyTo(
     eventColor = color?.let { EventSourceColor(it.toArgb()) },
     attendees = attendees.toAttendeeEdit(),
     description = description,
-    meetRoom = when (kMeetUrl) {
-        null -> null
-        editData.meetRoom?.url -> editData.meetRoom
-        generatedMeetRoom?.url -> generatedMeetRoom
-        else -> null // need kmp to accept an url not MeetRoom
-    },
+    meetRoom = meetRoom,
     organizer = (initialOrganizer?.toOrganizer() ?: defaultOrganizer).takeIf { attendees.isNotEmpty() },
     // Stored alarms KMP can't read are missing from storedAlarms, replacing the list would delete them
     alarms = if (reminders.withoutUiId() == storedAlarms.mapNotNull { it.toNotification() }.withoutUiId()) {
@@ -109,10 +105,16 @@ fun EventEditData.updateWithAttendeesAndOrganizer(
     )
 }
 
-fun EventDraft.toNewEventEditData(defaultOrganizer: Organizer?, generatedMeetRoom: MeetRoom?): EventEditData = applyTo(
+/** Keeps the [existing] room when it is for [EventDraft.kMeetUrl], otherwise asks [meetRoomOf] for a room on that URL. */
+suspend fun EventDraft.resolveMeetRoom(existing: MeetRoom?, meetRoomOf: suspend (String) -> MeetRoom): MeetRoom? {
+    val url = kMeetUrl ?: return null
+    return existing?.takeIf { it.url == url } ?: meetRoomOf(url)
+}
+
+fun EventDraft.toNewEventEditData(defaultOrganizer: Organizer?, meetRoom: MeetRoom?): EventEditData = applyTo(
     storedAlarms = emptyList(),
     defaultOrganizer = defaultOrganizer,
-    generatedMeetRoom = generatedMeetRoom,
+    meetRoom = meetRoom,
     editData = EventEditData(
         title = "",
         timing = EventTiming(bounds = bounds()),

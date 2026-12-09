@@ -42,7 +42,6 @@ import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
 import com.infomaniak.core.common.cancellable
 import com.infomaniak.core.sentry.SentryLog
 import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
-import com.infomaniak.multiplatform_calendar.core.domain.model.event.MeetRoom
 import com.infomaniak.multiplatform_calendar.core.managers.CalendarBookableResourcesManager
 import com.infomaniak.multiplatform_calendar.core.managers.CalendarManager
 import dev.zacsweers.metro.AppScope
@@ -86,9 +85,6 @@ class EventFormViewModel(
 
     private var isInitialized = false
 
-    /** In memory only: after process death, a generated URL is saved like a typed one, without its description block. */
-    var generatedMeetRoom: MeetRoom? = null
-        private set
     private var generateKMeetJob: Job? = null
     var isKMeetLoading by mutableStateOf(false)
         private set
@@ -178,7 +174,6 @@ class EventFormViewModel(
                 }
                     .cancellable()
                     .onSuccess { room ->
-                        generatedMeetRoom = room
                         formState.kMeetUrlTextState.setTextAndPlaceCursorAtEnd(room.url)
                     }
                     .onFailure { SentryLog.e(TAG, "generateKMeetUrl() failed", it) }
