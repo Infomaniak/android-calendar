@@ -146,7 +146,7 @@ class EventFormState(
             attendees = attendees,
             initialOrganizer = (organizerSource as? OrganizerSource.Static)?.organizer,
             isKMeetUrlEnabled = isKMeetUrlEnabled.value,
-            kMeetUrl = kMeetUrlTextState.text.toString().ifEmpty { null },
+            kMeetUrl = kMeetUrlTextState.text.toString().trim().ifEmpty { null },
             description = descriptionTextState.text.toString().ifEmpty { null },
             reminders = reminders.toList(),
             isOccupied = isOccupied.value,

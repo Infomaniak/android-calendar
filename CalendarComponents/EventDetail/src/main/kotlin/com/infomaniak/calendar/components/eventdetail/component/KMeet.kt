@@ -219,10 +219,9 @@ private fun KMeetIcon() {
 }
 
 fun isKMeetUrl(text: String): Boolean {
-    val link = text.trim()
-    val withScheme = if (link.contains("://")) link else "https://$link"
-    val host = runCatching { URI(withScheme).host }.getOrNull() ?: return false
-    return host.contains("kmeet", ignoreCase = true)
+    val uri = runCatching { URI(text.trim()) }.getOrNull() ?: return false
+    val host = uri.host ?: return false
+    return uri.scheme.equals("https", ignoreCase = true) && host.split('.').any { it.equals("kmeet", ignoreCase = true) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -285,7 +284,7 @@ private fun PreviewKMeetTextFieldWithUrl() {
     MaterialTheme {
         Surface {
             KMeetEditable(
-                state = TextFieldState("kmeet.infomaniak.com/uid"),
+                state = TextFieldState("https://kmeet.infomaniak.com/uid"),
                 isLoading = false,
                 onGenerateKMeetUrl = {},
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
