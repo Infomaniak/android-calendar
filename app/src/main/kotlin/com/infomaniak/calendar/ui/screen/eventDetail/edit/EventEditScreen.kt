@@ -77,6 +77,7 @@ fun EventEditScreen(
     locationSearchViewModel: LocationSearchViewModel = viewModel(),
 ) {
     val eventDetailUiState = eventDetailSharedDataViewModel.eventDetailUi.collectAsStateWithLifecycle().value
+    val isKMeetLoading by eventFormViewModel.isKMeetLoading.collectAsStateWithLifecycle(initialValue = false)
 
     LaunchedEffect(Unit) {
         val event = eventDetailSharedDataViewModel.eventDetailUi.filterIsInstance<EventDetailUiState.Displayable.Success>().first()
@@ -121,7 +122,7 @@ fun EventEditScreen(
             if (viewModel.submitEvent(occurrenceId, scope, eventDraft)) goBack()
         },
         onGenerateKMeetUrl = { eventFormViewModel.generateKMeetUrl() },
-        isKMeetLoading = eventFormViewModel.isKMeetLoading,
+        isKMeetLoading = isKMeetLoading,
         sharedTransitionScope = LocalSharedTransitionScope.current,
         animatedVisibilityScope = LocalNavAnimatedContentScope.current,
     )

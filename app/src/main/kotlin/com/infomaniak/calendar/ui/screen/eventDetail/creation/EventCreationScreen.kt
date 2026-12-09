@@ -65,6 +65,7 @@ fun EventCreationScreen(
     locationSearchViewModel: LocationSearchViewModel = viewModel(),
 ) {
     val calendarsUiState by eventCreationViewModel.uiState.collectAsStateWithLifecycle()
+    val isKMeetLoading by eventFormViewModel.isKMeetLoading.collectAsStateWithLifecycle(initialValue = false)
 
     LaunchedEffect(Unit) {
         eventFormViewModel.initCreation(mode)
@@ -85,7 +86,7 @@ fun EventCreationScreen(
 
     EventCreationScreen(
         uiState = uiState,
-        isKMeetLoading = eventFormViewModel.isKMeetLoading,
+        isKMeetLoading = isKMeetLoading,
         onGenerateKMeetUrl = { eventFormViewModel.generateKMeetUrl() },
         onSubmit = {
             val eventDraft = eventFormViewModel.formState?.toEventDraft() ?: return@EventCreationScreen

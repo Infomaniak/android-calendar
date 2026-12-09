@@ -51,11 +51,15 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -86,8 +90,14 @@ class EventFormViewModel(
     private var isInitialized = false
 
     private var generateKMeetJob: Job? = null
-    var isKMeetLoading by mutableStateOf(false)
-        private set
+    private val isGeneratingKMeet = MutableStateFlow(false)
+
+    /** Only true once generating lasts longer than [LOADING_INDICATOR_DELAY], like the events loading indicator. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val isKMeetLoading: Flow<Boolean> = isGeneratingKMeet.mapLatest { isGenerating ->
+        if (isGenerating) delay(LOADING_INDICATOR_DELAY)
+        isGenerating
+    }
 
     fun initCreation(mode: EventCreationMode) {
         if (isInitialized) return
@@ -163,10 +173,7 @@ class EventFormViewModel(
         if (generateKMeetJob?.isActive == true) return
 
         generateKMeetJob = viewModelScope.launch {
-            val loadingJob = launch {
-                delay(600L.milliseconds)
-                isKMeetLoading = true
-            }
+            isGeneratingKMeet.value = true
 
             try {
                 runCatching {
@@ -178,8 +185,7 @@ class EventFormViewModel(
                     }
                     .onFailure { SentryLog.e(TAG, "generateKMeetUrl() failed", it) }
             } finally {
-                loadingJob.cancel()
-                isKMeetLoading = false
+                isGeneratingKMeet.value = false
             }
         }
     }
@@ -197,6 +203,7 @@ class EventFormViewModel(
         private const val FORM_KEY = "form"
         private const val INITIAL_DRAFT_KEY = "initialDraft"
         private const val TAG = "EventFormViewModel"
+        private val LOADING_INDICATOR_DELAY = 600.milliseconds
 
         private val NullableFormSaver = Saver<EventFormState?, Any>(
             save = { formState -> formState?.let { with(EventFormState.Saver) { save(it) } } },

@@ -21,11 +21,12 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import com.infomaniak.calendar.components.foundation.theme.ComponentColors
+import com.infomaniak.designsystem.core.theme.EsdsTheme
 
 internal object CustomColors {
     val EventFormItemContainerColor @Composable get() = ComponentColors.SegmentedItemColor
 
     val EventFormItemColors @Composable get() = ListItemDefaults.segmentedColors(containerColor = EventFormItemContainerColor)
 
-    val PlaceholderColor @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+    val PlaceholderColor @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = EsdsTheme.opacity.strong)
 }
