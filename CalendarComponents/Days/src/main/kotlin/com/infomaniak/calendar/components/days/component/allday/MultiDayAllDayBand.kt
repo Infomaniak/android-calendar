@@ -128,7 +128,8 @@ private fun DropTargets(
 
 /**
  * The all-day events of the days in view, each one a single chip over all the days it covers, packed in lanes
- * and scrolling with the pager. A chip that slides out shrinks against the start edge, keeping its rounded start and label in view.
+ * and scrolling with the pager. A chip that slides out shrinks against the start edge, keeping its rounded start and label
+ * in view, down to its last day.
  */
 @Composable
 private fun AllDayStrip(
@@ -191,8 +192,13 @@ private fun AllDayLane(
         return stripStart + span.startColumn * columnWidth
     }
 
-    // Kept at the band's start edge, so that the chip's rounded start stays in sight as it slides out.
-    fun leftOf(span: AllDaySpan): Int = (startOf(span) + gap).coerceAtLeast(0)
+    // Kept at the band's start edge, so that the chip's rounded start stays in sight as it slides out, until only its last day
+    // is left, which then slides out with it.
+    fun leftOf(span: AllDaySpan): Int {
+        val start = startOf(span)
+        val lastDayStart = start + (span.columnCount - 1) * (pagerState.layoutInfo.pageSize / daysPerPage)
+        return (start + gap).coerceAtLeast(0).coerceAtMost(lastDayStart + gap)
+    }
 
     fun widthOf(span: AllDaySpan): Int {
         val columnWidth = pagerState.layoutInfo.pageSize / daysPerPage
