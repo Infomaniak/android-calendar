@@ -28,7 +28,6 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -89,21 +88,19 @@ internal fun ReminderItemEditable(
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
 ) {
-    CompositionLocalProvider() {
-        SegmentedListItem(
-            modifier = modifier,
-            shapes = shapes,
-            colors = CustomColors.EventFormItemColors,
-            overlineContent = { Text(text = stringResource(reminder.type.label)) },
-            leadingContent = { ItemIcon(reminder.type.icon) },
-            content = { Text(text = reminderTimeText(reminder.time, isAnAllDayEvent)) },
-            trailingContent = {
-                IconButton(onClick = onRemoveClick) {
-                    Icon(EsdsIcons.Cross.Small, contentDescription = stringResource(RCommon.string.deleteButton))
-                }
-            },
-        )
-    }
+    SegmentedListItem(
+        modifier = modifier,
+        shapes = shapes,
+        colors = CustomColors.EventFormItemColors,
+        overlineContent = { Text(text = stringResource(reminder.type.label)) },
+        leadingContent = { ItemIcon(reminder.type.icon) },
+        content = { Text(text = reminderTimeText(reminder.time, isAnAllDayEvent)) },
+        trailingContent = {
+            IconButton(onClick = onRemoveClick) {
+                Icon(EsdsIcons.Cross.Small, contentDescription = stringResource(RCommon.string.deleteButton))
+            }
+        },
+    )
 }
 
 @Preview
