@@ -19,7 +19,6 @@ package com.infomaniak.calendar.components.days.component.allday
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextOverflow
 import com.infomaniak.calendar.components.event.EventItem
 import com.infomaniak.calendar.components.event.hold.EventHoldState
@@ -27,8 +26,8 @@ import com.infomaniak.calendar.components.event.hold.holdable
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 
 /**
- * An all-day event's chip, its label [labelOffset] pixels from the start edge if given. With a [holdState], a long
- * press holds it up to drag it, [holdKey] telling apart the chips of an event shown more than once.
+ * An all-day event's chip. With a [holdState], a long press holds it up to drag it, [holdKey]
+ * telling apart the chips of an event shown more than once.
  */
 @Composable
 internal fun AllDayEvent(
@@ -38,14 +37,11 @@ internal fun AllDayEvent(
     modifier: Modifier = Modifier,
     textOverflow: TextOverflow = TextOverflow.Ellipsis,
     holdKey: Any = event,
-    labelOffset: (() -> Int)? = null,
 ) {
     EventItem(
         event = event,
         onClick = onClick,
         allDayTextOverflow = textOverflow,
-        accentBarOffset = labelOffset?.let { { it().coerceAtLeast(0) } },
-        allDayContentModifier = labelOffset?.let { Modifier.shiftedLabel(it) } ?: Modifier,
         modifier = modifier.then(
             holdState?.let {
                 Modifier.holdable(it, event, key = holdKey) { draggedModifier ->
@@ -54,15 +50,4 @@ internal fun AllDayEvent(
             } ?: Modifier,
         ),
     )
-}
-
-/**
- * Places the content [offset] pixels from the start, read as it is placed so that it follows the chip in the same frame.
- * What goes past the end is cut by the chip.
- */
-private fun Modifier.shiftedLabel(offset: () -> Int): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints)
-    layout(constraints.maxWidth, placeable.height) {
-        placeable.placeRelative(offset().coerceIn(0, constraints.maxWidth), 0)
-    }
 }
