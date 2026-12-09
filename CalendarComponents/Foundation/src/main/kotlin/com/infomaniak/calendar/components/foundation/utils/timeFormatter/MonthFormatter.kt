@@ -23,12 +23,17 @@ import kotlinx.datetime.YearMonth
 import kotlinx.datetime.number
 import java.time.Month
 import java.time.format.TextStyle
+import kotlinx.datetime.Month as KotlinMonth
 
-/** `May` */
+/** `Sep` */
 @Composable
 fun YearMonth.formatShortMonth(): String = javaMonth().getDisplayName(TextStyle.SHORT, currentLocale())
 
-/** `May` or `May 2024`, gaining the year when the month leaves [currentYear]. */
+/** `September`, in the form a month takes within a sentence (e.g. genitive in Polish or Greek). */
+@Composable
+fun KotlinMonth.formatFullMonthName(): String = Month.of(number).getDisplayName(TextStyle.FULL, currentLocale())
+
+/** `September` or `September 2024`, gaining the year when the month leaves [currentYear]. */
 @Composable
 fun YearMonth.formatMonthAndOptionalYear(currentYear: Int = rememberCurrentYear().value): String {
     val locale = currentLocale()
