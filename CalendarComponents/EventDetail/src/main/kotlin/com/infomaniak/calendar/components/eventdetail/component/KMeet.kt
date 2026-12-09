@@ -62,7 +62,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.eventdetail.component.items.ItemIcon
 import com.infomaniak.calendar.components.eventdetail.detail.component.CompactTextField
-import com.infomaniak.calendar.components.eventdetail.form.EventFormState.Companion.MEET_MAX_CHARACTERS
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.designsystem.core.theme.EsdsTheme
@@ -70,6 +69,7 @@ import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Cross
 import com.infomaniak.designsystem.icons.symbols.ProductKmeet
 import com.infomaniak.designsystem.icons.symbols.SquaresStacked
+import java.net.URI
 import com.infomaniak.core.common.R as RCommon
 
 @Composable
@@ -115,7 +115,9 @@ internal fun KMeetEditable(
     SegmentedListItem(
         colors = CustomColors.EventFormItemColors,
         onClick = {
-            if (!isManualEntry) { onGenerateKMeetUrl() }
+            if (!isManualEntry) {
+                onGenerateKMeetUrl()
+            }
         },
         content = {
             if (isManualEntry || state.text.isNotEmpty()) {
@@ -193,11 +195,7 @@ internal fun KMeetTextField(
     state: TextFieldState,
     modifier: Modifier = Modifier,
 ) {
-    val isTooLong = state.text.length > MEET_MAX_CHARACTERS
-    val extraCharacters = MEET_MAX_CHARACTERS - state.text.length
-    val errorMessage = stringResource(R.string.eventValidationCharacterLimitExceeded) +
-            " $extraCharacters / $MEET_MAX_CHARACTERS"
-    var wasFocused by remember { mutableStateOf(false) }
+    val isInvalidLink = state.text.isNotEmpty() && !isKMeetUrl(state.text.toString())
 
     CompactTextField(
         state = state,
@@ -205,11 +203,11 @@ internal fun KMeetTextField(
         placeholder = {
             Text(text = stringResource(R.string.kMeetMeeting), maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
-        isError = isTooLong,
+        isError = isInvalidLink,
         lineLimits = TextFieldLineLimits.SingleLine,
         errorText = {
-            if (isTooLong) {
-                Text(text = errorMessage, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (isInvalidLink) {
+                Text(text = stringResource(R.string.invalidLinkError), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         },
     )
@@ -218,6 +216,13 @@ internal fun KMeetTextField(
 @Composable
 private fun KMeetIcon() {
     ItemIcon(EsdsIcons.ProductKmeet)
+}
+
+fun isKMeetUrl(text: String): Boolean {
+    val link = text.trim()
+    val withScheme = if (link.contains("://")) link else "https://$link"
+    val host = runCatching { URI(withScheme).host }.getOrNull() ?: return false
+    return host.contains("kmeet", ignoreCase = true)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

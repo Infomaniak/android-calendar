@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.setValue
+import com.infomaniak.calendar.components.eventdetail.component.isKMeetUrl
 import com.infomaniak.calendar.components.eventdetail.models.EventColorChoice
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendarGroup
@@ -107,8 +108,12 @@ class EventFormState(
     internal val end get() = dateAndTimeState.end.date.atTime(dateAndTimeState.end.time)
 
     fun isValid(): Boolean = descriptionTextState.text.length <= DESCRIPTION_MAX_CHARACTERS &&
-            titleTextState.text.length <= TITLE_MAX_CHARACTERS &&
-            kMeetUrlTextState.text.length <= MEET_MAX_CHARACTERS
+            titleTextState.text.length <= TITLE_MAX_CHARACTERS && isKMeetUrlValid()
+
+    private fun isKMeetUrlValid(): Boolean {
+        val text = kMeetUrlTextState.text.toString()
+        return text.isEmpty() || isKMeetUrl(text)
+    }
 
     /** Organizing a new event as the owner of [calendar], who must then not also be one of its attendees. */
     fun selectCalendar(calendar: EventDetailCalendar) {
@@ -153,7 +158,6 @@ class EventFormState(
         const val DESCRIPTION_MAX_CHARACTERS = 10_000
         const val TITLE_MAX_CHARACTERS = 150
         const val MAX_REMINDERS = 5
-        const val MEET_MAX_CHARACTERS = 1_000
 
         /** A new event on [date] in [calendar], lasting [eventDuration]. */
         fun default(

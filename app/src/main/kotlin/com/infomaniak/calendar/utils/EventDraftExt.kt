@@ -83,7 +83,7 @@ fun EventDraft.applyTo(
     eventColor = color?.let { EventSourceColor(it.toArgb()) },
     attendees = attendees.toAttendeeEdit(),
     description = description,
-   meetRoom = when (kMeetUrl) {
+    meetRoom = when (kMeetUrl) {
         null -> null
         editData.meetRoom?.url -> editData.meetRoom
         generatedMeetRoom?.url -> generatedMeetRoom

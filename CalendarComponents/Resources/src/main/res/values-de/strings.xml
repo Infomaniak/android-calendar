@@ -76,6 +76,7 @@
         <item quantity="one">%d Stunde</item>
         <item quantity="other">%d Stunden</item>
     </plurals>
+    <string name="invalidLinkError">Ungültiger Link, überprüfen Sie die Adresse</string>
     <string name="kMeetMeeting">kMeet-Meeting</string>
     <string name="locationOrRoomLabel">Ort oder Raum</string>
     <string name="locationSearchPlaceholder">Ort hinzufügen</string>

@@ -76,6 +76,7 @@
         <item quantity="one">%d timme</item>
         <item quantity="other">%d timmar</item>
     </plurals>
+    <string name="invalidLinkError">Ogiltig länk, kontrollera adressen</string>
     <string name="kMeetMeeting">kMeet-möte</string>
     <string name="locationOrRoomLabel">Plats eller rum</string>
     <string name="locationSearchPlaceholder">Lägg till en plats</string>
