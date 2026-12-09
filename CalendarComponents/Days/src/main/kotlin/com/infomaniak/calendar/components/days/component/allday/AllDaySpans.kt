@@ -25,12 +25,11 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 
-/** An all-day [event] over the columns [startColumn] to [endColumn] (inclusive) of a page, running on past either side if told. */
+/** An all-day [event] over the columns [startColumn] to [endColumn] (inclusive) of a page, running on past the page's end if told. */
 internal class AllDaySpan(
     val event: EventSummaryUi.Normal,
     val startColumn: Int,
     val endColumn: Int,
-    val continuesBefore: Boolean,
     val continuesAfter: Boolean,
 ) {
     val columnCount: Int get() = endColumn - startColumn + 1
@@ -58,7 +57,6 @@ internal fun packAllDaySpans(
             event = event,
             startColumn = startColumn,
             endColumn = endColumn,
-            continuesBefore = startDate < firstDate,
             continuesAfter = endDate > dates.last(),
         )
     }.sortedWith(compareBy<AllDaySpan> { it.startColumn }.thenByDescending { it.columnCount })

@@ -51,7 +51,6 @@ fun EventItemCard(
     onClickLabel: String? = null,
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null,
-    accentBarOffset: (() -> Int)? = null,
     contentPadding: PaddingValues = EventItemCardDefaults.ContentPadding,
     shape: EventItemCardShape = EventItemCardDefaults.Shape,
     content: @Composable ColumnScope.() -> Unit,
@@ -96,7 +95,6 @@ fun EventItemCard(
             color = status.eventColors.calendarSourceColor,
             shape = cardShape,
             modifier = Modifier.fillMaxWidth(),
-            offset = accentBarOffset,
         )
     }
 }

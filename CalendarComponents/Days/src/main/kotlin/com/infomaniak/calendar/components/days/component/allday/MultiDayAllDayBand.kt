@@ -128,7 +128,7 @@ private fun DropTargets(
 
 /**
  * The all-day events of the days in view, each one a single chip over all the days it covers, packed in lanes
- * and scrolling with the pager. The label of a chip stays at the start edge for as long as the chip is in view.
+ * and scrolling with the pager. A chip that slides out shrinks against the start edge, keeping its rounded start and label in view.
  */
 @Composable
 private fun AllDayStrip(
@@ -178,27 +178,27 @@ private fun AllDayLane(
     holdState: EventHoldState?,
 ) {
     val density = LocalDensity.current
-    // How far a chip that runs on is drawn out of sight, so no rounded end shows at the edge.
+    // How far a chip that runs on past the end is drawn out of sight, so no rounded end shows at the edge.
     val overflow = with(density) { 10.dp.roundToPx() }
     val gap = with(density) { 1.dp.roundToPx() }
 
-    // The chip's start in the band, read as the pager scrolls.
-    fun leftOf(span: AllDaySpan): Int {
+    // Where the chip's first day starts in the band, read as the pager scrolls.
+    fun startOf(span: AllDaySpan): Int {
         val layoutInfo = pagerState.layoutInfo
         val first = layoutInfo.visiblePagesInfo.firstOrNull() ?: return 0
         val columnWidth = layoutInfo.pageSize / daysPerPage
         val stripStart = first.offset + (first.index - firstPage) * daysPerPage * columnWidth
-        val start = stripStart + span.startColumn * columnWidth
-        // Where the chip runs on, it starts out of sight and has no rounded end there.
-        return if (span.continuesBefore) start - overflow else start + gap
+        return stripStart + span.startColumn * columnWidth
     }
+
+    // Kept at the band's start edge, so that the chip's rounded start stays in sight as it slides out.
+    fun leftOf(span: AllDaySpan): Int = (startOf(span) + gap).coerceAtLeast(0)
 
     fun widthOf(span: AllDaySpan): Int {
         val columnWidth = pagerState.layoutInfo.pageSize / daysPerPage
-        val end = span.columnCount * columnWidth
-        val start = if (span.continuesBefore) -overflow else gap
+        val end = startOf(span) + span.columnCount * columnWidth
         val finish = if (span.continuesAfter) end + overflow else end - gap
-        return (finish - start).coerceAtLeast(0)
+        return (finish - leftOf(span)).coerceAtLeast(0)
     }
 
     Layout(
@@ -211,7 +211,6 @@ private fun AllDayLane(
                         onClick = { onEventClick(span.event) },
                         holdState = holdState,
                         textOverflow = textOverflow,
-                        labelOffset = { -leftOf(span) },
                     )
                 }
             }
