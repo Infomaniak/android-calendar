@@ -108,6 +108,7 @@
     </plurals>
     <string name="sectionCalendarHeader">Kalender</string>
     <string name="sectionOrganizerHeader">Arrangör</string>
+    <string name="shareLabel">Dela</string>
     <string name="startLabel">Början</string>
     <string name="statusAcceptedLabel">Godkänt</string>
     <string name="statusDeclinedLabel">Avvisat</string>

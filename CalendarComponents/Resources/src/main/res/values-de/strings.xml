@@ -108,6 +108,7 @@
     </plurals>
     <string name="sectionCalendarHeader">Kalender</string>
     <string name="sectionOrganizerHeader">Veranstalter</string>
+    <string name="shareLabel">Teilen</string>
     <string name="startLabel">Anfang</string>
     <string name="statusAcceptedLabel">Angenommen</string>
     <string name="statusDeclinedLabel">Abgelehnt</string>

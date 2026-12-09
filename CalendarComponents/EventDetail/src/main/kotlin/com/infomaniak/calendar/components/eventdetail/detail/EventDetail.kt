@@ -63,7 +63,7 @@ import com.infomaniak.designsystem.core.theme.EsdsTheme
 fun EventDetail(
     eventDetail: EventDetailUi,
     onJoinKMeet: () -> Unit,
-    onCopyKMeet: () -> Unit,
+    onShareKMeet: () -> Unit,
     onLocationClick: () -> Unit,
     goToEventAttendees: () -> Unit,
     modifier: Modifier = Modifier,
@@ -117,7 +117,7 @@ fun EventDetail(
                         KMeet(
                             shapes = it,
                             onJoin = onJoinKMeet,
-                            onCopy = onCopyKMeet,
+                            onShare = onShareKMeet,
                             modifier = Modifier.eventSharedBounds(EventSharedElement.KMeet),
                         )
                     }
@@ -202,7 +202,7 @@ private fun PreviewEventDetail() {
                     EventDetail(
                         eventDetail = previewEventDetailUi,
                         onJoinKMeet = {},
-                        onCopyKMeet = {},
+                        onShareKMeet = {},
                         onLocationClick = {},
                         goToEventAttendees = {},
                         contentPadding = PaddingValues(horizontal = EsdsTheme.spacing.lg) + it,

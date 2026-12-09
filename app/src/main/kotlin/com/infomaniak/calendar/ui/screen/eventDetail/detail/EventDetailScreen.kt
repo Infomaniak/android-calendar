@@ -41,7 +41,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,10 +63,8 @@ import com.infomaniak.calendar.ui.theme.Dimens
 import com.infomaniak.calendar.utils.nestedScrollToolbar
 import com.infomaniak.calendar.utils.rememberFloatingToolbarExitScrollBehavior
 import com.infomaniak.core.common.extensions.safeStartActivity
-import com.infomaniak.core.ui.compose.basics.rememberClipboardCopyManager
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
-import com.infomaniak.core.common.R as RCommon
 
 @Composable
 fun EventDetailScreen(
@@ -124,7 +121,7 @@ private fun EventDetailScreen(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
-    val clipboardManager = rememberClipboardCopyManager()
+    val context = LocalContext.current
     val state = uiState()
     val scrollState = rememberScrollState()
     val floatingToolbarScrollBehavior = rememberFloatingToolbarExitScrollBehavior(scrollState.canScrollForward)
@@ -178,12 +175,10 @@ private fun EventDetailScreen(
             // Loaded locally, always fast, no need for a specific progress indicator UI
             EventDetailUiState.Displayable.Loading -> Unit
             is EventDetailUiState.Displayable.Success -> {
-                val copyFeedbackMessage = stringResource(RCommon.string.linkCopied)
-
                 EventDetail(
                     eventDetail = state.eventDetail,
                     onJoinKMeet = { state.eventDetail.kMeetUrl?.let(onJoinKMeet) },
-                    onCopyKMeet = { state.eventDetail.kMeetUrl?.let { clipboardManager.copy(it, copyFeedbackMessage) } },
+                    onShareKMeet = { state.eventDetail.kMeetUrl?.let { shareLink(context, it) } },
                     onLocationClick = { state.eventDetail.location?.mapsQuery?.let(onLocationClick) },
                     goToEventAttendees = {
                         with(state.eventDetail) {
@@ -224,6 +219,14 @@ private fun openLocationInMapApp(context: Context, location: String) {
 
 private fun openUrl(context: Context, url: String) {
     context.safeStartActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+}
+
+private fun shareLink(context: Context, text: String) {
+    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    context.safeStartActivity(Intent.createChooser(sendIntent, null))
 }
 
 @Preview

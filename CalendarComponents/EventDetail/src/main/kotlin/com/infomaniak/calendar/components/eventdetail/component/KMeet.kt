@@ -68,14 +68,14 @@ import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Cross
 import com.infomaniak.designsystem.icons.symbols.ProductKmeet
-import com.infomaniak.designsystem.icons.symbols.SquaresStacked
+import com.infomaniak.designsystem.icons.symbols.Share
 import java.net.URI
 import com.infomaniak.core.common.R as RCommon
 
 @Composable
 internal fun KMeet(
     onJoin: () -> Unit,
-    onCopy: () -> Unit,
+    onShare: () -> Unit,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
 ) {
@@ -93,7 +93,7 @@ internal fun KMeet(
                     Text(stringResource(R.string.buttonJoin))
                 }
 
-                CopyButton(onClick = onCopy)
+                ShareButton(onClick = onShare)
             }
         },
         modifier = modifier,
@@ -226,15 +226,15 @@ fun isKMeetUrl(text: String): Boolean {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CopyButton(onClick: () -> Unit) {
-    val contentDescription = stringResource(RCommon.string.buttonCopy)
+private fun ShareButton(onClick: () -> Unit) {
+    val contentDescription = stringResource(R.string.shareLabel)
 
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         state = rememberTooltipState(),
         tooltip = { PlainTooltip { Text(contentDescription) } },
     ) {
-        TrailingButtonIcon(EsdsIcons.SquaresStacked.Small, contentDescription = contentDescription, onClick = onClick)
+        TrailingButtonIcon(EsdsIcons.Share.Small, contentDescription = contentDescription, onClick = onClick)
     }
 }
 
@@ -243,7 +243,7 @@ private fun CopyButton(onClick: () -> Unit) {
 private fun PreviewKMeet() {
     MaterialTheme {
         Surface {
-            KMeet(onJoin = {}, onCopy = {}, shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1))
+            KMeet(onJoin = {}, onShare = {}, shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1))
         }
     }
 }
