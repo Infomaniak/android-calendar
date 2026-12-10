@@ -52,6 +52,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.eventdetail.component.items.ItemIcon
 import com.infomaniak.calendar.components.eventdetail.detail.component.CompactTextField
+import com.infomaniak.calendar.components.eventdetail.form.EventFormState.Companion.isKMeetUrl
 import com.infomaniak.calendar.components.eventdetail.form.KMeetUrlState
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.resources.R
@@ -192,12 +193,6 @@ internal fun KMeetTextField(
 @Composable
 private fun KMeetIcon() {
     ItemIcon(EsdsIcons.ProductKmeet)
-}
-
-fun isKMeetUrl(text: String): Boolean {
-    val uri = runCatching { URI(text.trim()) }.getOrNull() ?: return false
-    val host = uri.host ?: return false
-    return uri.scheme.equals("https", ignoreCase = true) && host.split('.').any { it.equals("kmeet", ignoreCase = true) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -42,6 +42,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
+import java.net.URI
 import kotlin.time.Duration
 
 /**
@@ -109,8 +110,9 @@ class EventFormState(
     internal val start get() = dateAndTimeState.start.date.atTime(dateAndTimeState.start.time)
     internal val end get() = dateAndTimeState.end.date.atTime(dateAndTimeState.end.time)
 
-    fun isValid(): Boolean = descriptionTextState.text.length <= DESCRIPTION_MAX_CHARACTERS &&
-            titleTextState.text.length <= TITLE_MAX_CHARACTERS && isKMeetUrlValid()
+    fun isValid(): Boolean = descriptionTextState.text.length <= DESCRIPTION_MAX_CHARACTERS
+            && titleTextState.text.length <= TITLE_MAX_CHARACTERS
+            && isKMeetUrlValid()
 
     private fun isKMeetUrlValid(): Boolean {
         val text = kMeetUrlState.text
@@ -183,6 +185,12 @@ class EventFormState(
         const val DESCRIPTION_MAX_CHARACTERS = 10_000
         const val TITLE_MAX_CHARACTERS = 150
         const val MAX_REMINDERS = 5
+
+        fun isKMeetUrl(text: String): Boolean {
+            val uri = runCatching { URI(text.trim()) }.getOrNull() ?: return false
+            val host = uri.host ?: return false
+            return uri.scheme.equals("https", ignoreCase = true) && host.split('.').any { it.equals("kmeet", ignoreCase = true) }
+        }
 
         /** A new event on [date] in [calendar], lasting [eventDuration]. */
         fun default(
