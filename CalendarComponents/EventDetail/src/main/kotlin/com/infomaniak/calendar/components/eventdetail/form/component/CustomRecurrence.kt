@@ -331,7 +331,7 @@ private fun OccurrenceLimitPicker(
         modifier = modifier,
     ) {
         ScrollPicker(
-            items = (1..999).toList(),
+            items = RecurrenceState.OccurrenceLimitRange.toList(),
             contentDescription = stringResource(RPicker.string.contentDescriptionAmount),
             state = state,
             modifier = Modifier.width(ScrollPickerDefaults.MinWheelWidth),
@@ -416,6 +416,8 @@ class RecurrenceState(
     val selectedYearDay = mutableStateOf(initialSelectedYearDay)
 
     companion object {
+        val OccurrenceLimitRange = 1..999
+
         val Saver = listSaver<RecurrenceState, Any?>(
             save = {
                 listOf(
