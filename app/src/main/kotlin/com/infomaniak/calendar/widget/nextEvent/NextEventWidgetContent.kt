@@ -39,6 +39,7 @@ import com.infomaniak.calendar.MainActivity
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatWidgetDay
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatWidgetShortDay
 import com.infomaniak.calendar.widget.CalendarWidgetTheme
+import com.infomaniak.calendar.widget.CalendarWidgetsState
 import com.infomaniak.calendar.widget.EmptyState
 import com.infomaniak.calendar.widget.Header
 import com.infomaniak.calendar.widget.calendarWidgetBackground
@@ -58,7 +59,7 @@ import kotlin.time.Duration.Companion.hours
  */
 @Composable
 fun NextEventWidgetContent(
-    state: NextEventWidgetState?,
+    state: CalendarWidgetsState?,
     onDayClick: Action,
     onCreateEventClick: Action,
     onEventClick: (NextEventUi) -> Action,
@@ -145,7 +146,7 @@ private val TimingWidthMargin = 1.dp
 
 //region Previews
 @Composable
-private fun PreviewContent(state: NextEventWidgetState?) {
+private fun PreviewContent(state: CalendarWidgetsState?) {
     CalendarWidgetTheme {
         NextEventWidgetContent(
             state = state,

@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.widget.nextEvent
 
+import com.infomaniak.calendar.widget.CalendarWidgetsState
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventId
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import kotlinx.datetime.DateTimeUnit
@@ -69,5 +70,5 @@ internal object NextEventPreviewData {
         date: LocalDate = today,
     ) = event(title = title, location = location, date = date, meetUrl = MEET_URL, mapsQuery = location)
 
-    fun state(event: NextEventUi?) = NextEventWidgetState(today = today, event = event, nextRefresh = Instant.DISTANT_FUTURE)
+    fun state(event: NextEventUi?) = CalendarWidgetsState(today = today, event = event, nextRefresh = Instant.DISTANT_FUTURE)
 }
