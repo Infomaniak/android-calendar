@@ -49,7 +49,8 @@ data class NextEventCardLayout(
          * Lays the card's texts out in [textWidth] by [textHeight], with [actionsWidth] by [actionsHeight] of actions
          * (none at zero), all measured like [NextEventCard] lays them out, its font sizes scaled to dp, the lines its
          * title and location need counted by [lineCounter]. When [isLocationInActions], an action opening it, the
-         * location is left out to give its room to the actions and the title, unless the actions still don't fit.
+         * location is left out to give its room to the actions and the title, unless it still fits above the actions
+         * without costing the title a line.
          */
         fun of(
             title: String,
@@ -69,6 +70,14 @@ data class NextEventCardLayout(
                     title, null, timingLines, textWidth, textHeight, titleFontSize, detailFontSize,
                     actionsWidth, actionsHeight, lineCounter,
                 )
+                val withLocation = of(
+                    title, location, timingLines, textWidth, textHeight, titleFontSize, detailFontSize,
+                    actionsWidth, actionsHeight, lineCounter,
+                )
+                val isRoomForLocation = withLocation.showLocation &&
+                    withLocation.actionsPlacement == NextEventActionsPlacement.OwnRow &&
+                    withLocation.titleMaxLines >= withoutLocation.titleMaxLines
+                if (isRoomForLocation) return withLocation
                 if (withoutLocation.actionsPlacement != NextEventActionsPlacement.None) return withoutLocation
             }
 
