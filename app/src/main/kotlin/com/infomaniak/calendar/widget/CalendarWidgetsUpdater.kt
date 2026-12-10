@@ -40,6 +40,8 @@ import com.infomaniak.calendar.widget.date.DateWidget
 import com.infomaniak.calendar.widget.date.DateWidgetReceiver
 import com.infomaniak.calendar.widget.nextEvent.NextEventWidget
 import com.infomaniak.calendar.widget.nextEvent.NextEventWidgetReceiver
+import com.infomaniak.calendar.widget.planning.PlanningWidget
+import com.infomaniak.calendar.widget.planning.PlanningWidgetReceiver
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -91,6 +93,7 @@ class CalendarWidgetsUpdater(
     private val widgetKinds = listOf(
         WidgetKind(NextEventWidgetReceiver::class.java, NextEventWidget()),
         WidgetKind(DateWidgetReceiver::class.java, DateWidget()),
+        WidgetKind(PlanningWidgetReceiver::class.java, PlanningWidget()),
     )
     private val alarmManager by lazy { appContext.getSystemService<AlarmManager>() }
     private val widgetChanges = MutableStateFlow(0)
