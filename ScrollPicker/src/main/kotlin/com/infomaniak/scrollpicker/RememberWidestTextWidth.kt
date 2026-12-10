@@ -41,6 +41,7 @@ fun rememberWidestTextWidth(
     return remember(texts, textStyle, secondaryTextStyle, density, textMeasurer) {
         with(density) {
             texts.maxOfOrNull { text ->
+                // Cache is never hit so we can disable it to optimize it
                 val width = textMeasurer.measure(text, textStyle, skipCache = true).size.width
                 if (secondaryTextStyle == textStyle) {
                     width
