@@ -46,6 +46,8 @@
     <string name="nextEventWidgetEmpty">Nenhum evento</string>
     <string name="nextEventWidgetName">Próximo evento</string>
     <string name="nextEventWidgetTomorrow">Amanhã</string>
+    <string name="planningWidgetName">Planeamento</string>
+    <string name="planningWidgetDescription">Os seus próximos 7 dias num relance</string>
     <string name="noWritableCalendar">Não foi encontrado nenhum calendário editável</string>
     <string name="notificationActionOpenMap">Abrir mapa</string>
     <plurals name="notificationActionSnooze">

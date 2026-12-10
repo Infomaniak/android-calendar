@@ -38,6 +38,10 @@ sealed interface PendingDestination {
     @Serializable
     data object Today : PendingDestination
 
+    /** The planning calendar view on today, read in the settings time zone once navigating to it. */
+    @Serializable
+    data object Planning : PendingDestination
+
     /** The event creation on today, read in the settings time zone once navigating to it. */
     @Serializable
     data object EventCreation : PendingDestination
@@ -56,6 +60,10 @@ sealed interface PendingDestination {
                 data = "calendar://today".toUri()
                 putExtra(EXTRA_DESTINATION, DESTINATION_TODAY)
             }
+            Planning -> {
+                data = "calendar://planning".toUri()
+                putExtra(EXTRA_DESTINATION, DESTINATION_PLANNING)
+            }
             EventCreation -> {
                 data = "calendar://eventCreation".toUri()
                 putExtra(EXTRA_DESTINATION, DESTINATION_EVENT_CREATION)
@@ -71,6 +79,7 @@ sealed interface PendingDestination {
     companion object {
         private const val EXTRA_DESTINATION = "com.infomaniak.calendar.EXTRA_DESTINATION"
         private const val DESTINATION_TODAY = "today"
+        private const val DESTINATION_PLANNING = "planning"
         private const val DESTINATION_EVENT_CREATION = "eventCreation"
 
         fun fromJson(json: String): PendingDestination? = runCatching { Json.decodeFromString(serializer(), json) }.getOrNull()
@@ -82,6 +91,7 @@ sealed interface PendingDestination {
             }
             return when (intent.getStringExtra(EXTRA_DESTINATION)) {
                 DESTINATION_TODAY -> Today
+                DESTINATION_PLANNING -> Planning
                 DESTINATION_EVENT_CREATION -> EventCreation
                 else -> null
             }

@@ -21,49 +21,34 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.max
-import androidx.compose.ui.unit.sp
-import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
-import androidx.glance.GlanceTheme
-import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.appWidgetBackground
-import androidx.glance.background
-import androidx.glance.layout.Alignment
-import androidx.glance.layout.Box
 import androidx.glance.layout.Column
-import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
-import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
-import androidx.glance.layout.size
-import androidx.glance.layout.width
 import androidx.glance.preview.ExperimentalGlancePreviewApi
 import androidx.glance.preview.Preview
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextAlign
-import androidx.glance.text.TextStyle
-import com.infomaniak.calendar.widget.toScaledDp
-import com.infomaniak.calendar.widget.textHeight
 import com.infomaniak.calendar.widget.fontWeightAdjustmentCompat
 import com.infomaniak.calendar.MainActivity
-import com.infomaniak.calendar.R
 import com.infomaniak.calendar.widget.CalendarWidgetTheme
-import com.infomaniak.designsystem.core.theme.EsdsTheme
+import com.infomaniak.calendar.widget.CalendarWidgetsState
+import com.infomaniak.calendar.widget.EmptyState
+import com.infomaniak.calendar.widget.Header
+import com.infomaniak.calendar.widget.calendarWidgetBackground
+import com.infomaniak.calendar.widget.calendarWidgetHeaderSpacing
+import com.infomaniak.calendar.widget.calendarWidgetPadding
+import com.infomaniak.calendar.widget.headerHeight
+import com.infomaniak.calendar.widget.toScaledDp
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.plus
 import kotlin.time.Duration.Companion.hours
-import com.infomaniak.calendar.components.resources.R as RComponents
 
 /**
  * The next event widget: today's date with a button creating an event, over the next event to come, or an empty state.
@@ -72,7 +57,7 @@ import com.infomaniak.calendar.components.resources.R as RComponents
  */
 @Composable
 fun NextEventWidgetContent(
-    state: NextEventWidgetState?,
+    state: CalendarWidgetsState?,
     onDayClick: Action,
     onCreateEventClick: Action,
     onEventClick: (NextEventUi) -> Action,
@@ -83,17 +68,12 @@ fun NextEventWidgetContent(
     val locale = context.resources.configuration.locales[0]
     val isCompact = LocalSize.current.height < NextEventWidgetRegularHeight
     val isNarrow = LocalSize.current.width < NextEventWidgetWideWidth
-    val padding = if (isCompact) EsdsTheme.spacing.sm else EsdsTheme.spacing.lg
-    val headerSpacing = if (isCompact) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.md
+    val padding = calendarWidgetPadding(isCompact)
+    val headerSpacing = calendarWidgetHeaderSpacing(isCompact)
 
     Column(
         modifier = modifier
-            .fillMaxSize()
-            .appWidgetBackground()
-            .background(
-                imageProvider = ImageProvider(R.drawable.widget_background),
-                colorFilter = ColorFilter.tint(GlanceTheme.colors.surface),
-            )
+            .calendarWidgetBackground()
             .padding(padding),
     ) {
         if (state != null) {
@@ -160,86 +140,11 @@ fun NextEventWidgetContent(
     }
 }
 
-@Composable
-private fun Header(day: String, isCompact: Boolean, onDayClick: Action, onCreateEventClick: Action) {
-    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = day,
-            modifier = GlanceModifier.defaultWeight().clickable(onDayClick),
-            style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = HeaderFontSize, fontWeight = FontWeight.Medium),
-            maxLines = 1,
-        )
-        CreateEventButton(size = createEventButtonSize(isCompact), isCompact = isCompact, onClick = onCreateEventClick)
-    }
-}
-
-private val HeaderFontSize = 16.sp
 private val TimingWidthMargin = 1.dp
-
-// The touch area reaches this far beyond each side of the "+" button's circle.
-private val CreateEventTouchMargin @Composable get() = EsdsTheme.spacing.xs
-
-// The icon inside with an even margin around it: 24dp + 2 * 8dp, or 20dp + 2 * 2dp when compact.
-@Composable
-private fun createEventButtonSize(isCompact: Boolean): Dp = when {
-    isCompact -> EsdsTheme.icon.sizeSm + EsdsTheme.spacing.twoXs * 2
-    else -> EsdsTheme.icon.sizeMd + EsdsTheme.spacing.md * 2
-}
-
-@Composable
-private fun headerHeight(isCompact: Boolean): Dp {
-    return max(textHeight(HeaderFontSize.toScaledDp(), lines = 1), createEventButtonSize(isCompact))
-}
-
-@Composable
-private fun CreateEventButton(size: Dp, isCompact: Boolean, onClick: Action) {
-    Box(
-        modifier = GlanceModifier
-            .width(size + CreateEventTouchMargin * 2)
-            .height(size)
-            // Its touch area is wider than the button: the button draws its own round ripple instead.
-            .clickable(onClick, rippleOverride = R.drawable.widget_no_ripple),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = GlanceModifier
-                .size(size)
-                .background(
-                    imageProvider = ImageProvider(R.drawable.widget_circle),
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                provider = ImageProvider(R.drawable.ic_widget_plus),
-                contentDescription = LocalContext.current.getString(RComponents.string.contentDescriptionCreateEvent),
-                modifier = GlanceModifier.size(if (isCompact) EsdsTheme.icon.sizeSm else EsdsTheme.icon.sizeMd),
-                colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimary),
-            )
-            // Not clickable, so it's pressed with the touch area around it.
-            Image(
-                provider = ImageProvider(R.drawable.widget_circle_ripple),
-                contentDescription = null,
-                modifier = GlanceModifier.fillMaxSize(),
-            )
-        }
-    }
-}
-
-@Composable
-private fun EmptyState(modifier: GlanceModifier = GlanceModifier) {
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Text(
-            text = LocalContext.current.getString(R.string.nextEventWidgetEmpty),
-            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp, textAlign = TextAlign.Center),
-            maxLines = 2,
-        )
-    }
-}
 
 //region Previews
 @Composable
-private fun PreviewContent(state: NextEventWidgetState?) {
+private fun PreviewContent(state: CalendarWidgetsState?) {
     CalendarWidgetTheme {
         NextEventWidgetContent(
             state = state,

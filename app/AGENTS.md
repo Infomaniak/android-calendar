@@ -31,8 +31,9 @@ app/src/main/java/com/infomaniak/calendar/
 │   │                               # what they share: CalendarWidgetsUpdater (state and refresh of every widget), CalendarWidgetsRefreshReceiver, CalendarWidgetReceiver,
 │   │                               # CalendarWidgetFormatting, CoalescedRequests, WidgetTextMeasures
 │   ├── date/                       # "Date" widget (resizable, 2×2 by default): DateWidget + its receiver, Glance UI and text sizes
-│   └── nextEvent/                  # "Next event" 2×2 widget: NextEventFinder (pure selection), NextEventRepository (its state),
-│                                   # NextEventWidget + its receiver, Glance UI and formatters
+│   ├── nextEvent/                  # "Next event" 2×2 widget: NextEventFinder (pure selection), CalendarWidgetsRepository (its state),
+│   │                               # NextEventWidget + its receiver, Glance UI and formatters
+│   └── planning/                   # Resizable 2×2 to 4×4+ "Planning" widget: 7-day lazy list, status cards and previews
 ├── di/
 │   ├── AppGraph.kt                 # Metro @DependencyGraph (AppScope) — inherits CalendarCoreGraph, ViewModelGraph (metrox) + worker support
 │   └── metroAndroidExtensions/     # Portable Metro↔Android glue (no :app coupling)
@@ -256,8 +257,9 @@ app/
   `MainActivity` keeps it (saved across recreation, ignored when launched from recents since the task replays it) until
   the user is connected and no `NavDestination.Onboarding` screen is left in the back stack (login, account import,
   permissions), then navigates: `Today` sets the shared visible date to today and replaces the root with the day
-  view, `EventCreation` (on today) and `EventDetail` are pushed. `Today` and `EventCreation` carry no date: today is read in
-  the settings time zone when navigating, so a widget not redrawn since midnight can't open yesterday. The activity is
+  view, `Planning` does the same for the planning view, and `EventCreation` (on today) and `EventDetail` are pushed.
+  `Today`, `Planning` and `EventCreation` carry no date: today is read in the settings time zone when navigating, so a
+  widget not redrawn since midnight can't open yesterday. The activity is
   exported: unreadable extras are ignored.
 - **Next event widget** (`widget/nextEvent/`, Jetpack Glance): a fixed 2×2 widget (`resizeMode="none"`;
   `SizeMode.Exact`, drawn at the size the launcher gives its cells: an abbreviated weekday below `NextEventWidgetWideWidth`,
@@ -300,7 +302,7 @@ app/
   the timing, which always shows in full. The title, two lines at most (`NextEventCardLayout.TitleMaxLines`) so the
   buttons keep their room, and the location then wrap over the lines still free, one at a time
   while they need some (a text needing fewer leaves its lines to the other), then in case the launcher lays them out longer
-  (`titleMaxLines`, `locationMaxLines`), ellipsized only past them. `NextEventRepository`
+  (`titleMaxLines`, `locationMaxLines`), ellipsized only past them. `CalendarWidgetsRepository`
   (app-scoped) observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone` and, for the event shown only,
   its kMeet URL (`observeOccurrence`, as a summary only tells if it has a room), restarted when the shown event changes;
   not read within 2 s, below the updater's whole-state timeout, the event is first published with the last URL observed
@@ -319,7 +321,7 @@ app/
   replaces the transition alarm with the one it calls for, draws it (`updateAll` of every kind) and only then cancels the
   retry, if every kind was drawn and the transition alarm was registered, so a timeout or failure never loses an alarm. The transition alarm is non-wakeup,
   exact when `AlarmScheduler.canScheduleExactAlarms()` allows it (inexact if that fails, doubled by an inexact one on
-  API 31–32, where revoking the access silently cancels exact alarms), at `NextEventWidgetState.nextRefresh`
+  API 31–32, where revoking the access silently cancels exact alarms), at `CalendarWidgetsState.nextRefresh`
   (`NextEventFinder.nextRefresh`: the shown event's start, or its end once started, or midnight if sooner; data changes
   come through the observed flow). The updater's `today` is published by every run before the events are read, `null`
   until the settings time zone is read, so a failed events read never leaves the date stale: that run still redraws it
@@ -332,7 +334,9 @@ app/
   palettes and event-card surfaces use the selected contrast. The create button has a 48 dp wide touch area as tall as
   its circle, preserving the card's space in the compact layout. Glance can't round corners before API 31:
   backgrounds are tinted drawables (`widget_*`). Event colors come from the KMP event colors, like `EventItem`'s.
-  Previews use Glance's `@Preview`.
+  `WidgetHeader.kt` shares the date and create-event header, its compact padding and spacing, and the empty state with
+  every event widget. `WidgetEventCard.kt` shares their rounded accent frame, opaque container colors and pre-API-31
+  drawable fallback. Previews use Glance's `@Preview`.
 - **Date widget** (`widget/date/`, Jetpack Glance): today's abbreviated weekday (accent color) and month over its
   day of the month, in the settings time zone (`TimeZoneManager.timeZone`), the whole widget opening the day view on
   today (`PendingDestination.Today`); its ripple (`widget_background_ripple`) is masked by the rounded background, as
@@ -350,6 +354,21 @@ app/
   falls back to the automatic zone; a run whose events read fails still redraws it and arms the next midnight), and `DateWidgetReceiver` (a `CalendarWidgetReceiver`) makes it
   count among the updater's widget kinds. The content is keyed on the formatting (night mode and contrast included) and drawn with
   `CalendarWidgetTheme`'s contrast-aware palettes.
+- **Planning widget** (`widget/planning/`, Jetpack Glance): resizable from 2×2 to 4×4 and beyond (4×2 by default,
+  `SizeMode.Exact`), with a Glance `LazyColumn` filling the height below the shared header. `CalendarWidgetsState.planning`
+  comes from the same 31-day `CalendarManager.observeDaySlices` observation as the next-event widget in
+  `CalendarWidgetsRepository`; the app's `groupByDay` maps the selected 7 days through `EventDaySlice.toEventUi`, so
+  their events, order and statuses match the planning screen. `planningWidgetDays` removes placeholders and timed
+  events on today once they end, keeps all-day events through the day, and `toRows` leaves today's events unlabelled
+  while adding a "Tomorrow" or formatted day label for later dates. Taps open `PendingDestination.Planning` on today,
+  event creation, or an event's detail. Every card is two lines: its title and its time or the shared all-day label;
+  `formatTimeRange` uses `CalendarWidgetsState.timeZone`. Statuses are translated from `toEventItemStatus`: a tentative
+  card gets a shared-geometry `ALPHA_8` hatch (`CardStripes.forEachLine`), with rounded corners cleared below API 31;
+  unanswered events use the variant container inside a 1 dp source-color frame, and declined/cancelled events are
+  struck through. Cards at least 250 dp wide add the same non-clickable room/location and attendee icons as the app.
+  The fixed card height follows the scaled title and detail text heights and recomputes with widget formatting. The
+  updater refreshes at the first shown timed event's end or the next-event refresh, whichever comes first (and never
+  past midnight), so ended rows disappear and the 7-day range rolls forward.
 - **Shared logic**: Prefer reusing models / logic from `com.infomaniak.multiplatform_calendar.*` instead of duplicating
   Android-only equivalents.
   KMP's `EventDaySlice` spans `startDate` through `endDate`; the app identifies each slice by its occurrence and

@@ -46,6 +46,8 @@
     <string name="nextEventWidgetEmpty">Καμία εκδήλωση</string>
     <string name="nextEventWidgetName">Επόμενη εκδήλωση</string>
     <string name="nextEventWidgetTomorrow">Αύριο</string>
+    <string name="planningWidgetName">Προγραμματισμός</string>
+    <string name="planningWidgetDescription">Οι επόμενες 7 ημέρες σας με μια ματιά</string>
     <string name="noWritableCalendar">Δεν βρέθηκε επεξεργάσιμο ημερολόγιο</string>
     <string name="notificationActionOpenMap">Άνοιγμα χάρτη</string>
     <plurals name="notificationActionSnooze">

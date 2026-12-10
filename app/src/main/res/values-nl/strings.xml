@@ -46,6 +46,8 @@
     <string name="nextEventWidgetEmpty">Geen evenement</string>
     <string name="nextEventWidgetName">Volgend evenement</string>
     <string name="nextEventWidgetTomorrow">Morgen</string>
+    <string name="planningWidgetName">Planning</string>
+    <string name="planningWidgetDescription">Je komende 7 dagen in één oogopslag</string>
     <string name="noWritableCalendar">Geen bewerkbare kalender gevonden</string>
     <string name="notificationActionOpenMap">Kaart openen</string>
     <plurals name="notificationActionSnooze">

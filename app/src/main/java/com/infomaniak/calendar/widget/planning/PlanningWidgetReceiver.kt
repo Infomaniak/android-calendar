@@ -15,22 +15,13 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-package com.infomaniak.calendar.widget.nextEvent
+package com.infomaniak.calendar.widget.planning
 
-import androidx.compose.runtime.Immutable
-import kotlinx.datetime.LocalDate
-import kotlin.time.Instant
+import androidx.glance.appwidget.GlanceAppWidget
+import com.infomaniak.calendar.widget.CalendarWidgetReceiver
 
-/**
- * What the next event widget shows: [today] in the settings time zone and the [event] to come, if any. It must be
- * refreshed at [nextRefresh], when the event or the day changes.
- */
-@Immutable
-data class NextEventWidgetState(
-    val today: LocalDate,
-    val event: NextEventUi?,
-    val nextRefresh: Instant,
-) {
-    /** The day the event is shown on: today for an event already started, its first day otherwise. */
-    val eventDate: LocalDate? get() = event?.let { maxOf(it.start.date, today) }
+/** Provides the planning widget to the launcher. */
+class PlanningWidgetReceiver : CalendarWidgetReceiver() {
+
+    override val glanceAppWidget: GlanceAppWidget = PlanningWidget()
 }

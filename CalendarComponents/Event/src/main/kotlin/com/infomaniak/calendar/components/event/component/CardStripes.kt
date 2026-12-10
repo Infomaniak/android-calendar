@@ -26,14 +26,47 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.event.EventItemStatus
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 
-private val STRIPE_WIDTH = 8.dp
-private val STRIPE_SPACING = 4.dp
+/** The hatching of a tentative event's card, shared by the calendar views and widgets, which draw it themselves. */
+object CardStripes {
+    val StripeWidth: Dp = 8.dp
+    val StripeSpacing: Dp = 4.dp
+    const val RotationDegrees: Float = 45f
+
+    /** Calls [line] with both ends of every stripe crossing a [width] × [height] area. */
+    fun forEachLine(
+        width: Float,
+        height: Float,
+        stripeWidth: Float,
+        spacing: Float,
+        rotationDegrees: Float = RotationDegrees,
+        line: (startX: Float, startY: Float, endX: Float, endY: Float) -> Unit,
+    ) {
+        val step = stripeWidth + spacing
+        if (step <= 0f) return
+        val angle = Math.toRadians(rotationDegrees.toDouble())
+        val directionX = cos(angle).toFloat()
+        val directionY = sin(angle).toFloat()
+        val halfLength = hypot(width, height)
+        var offset = -halfLength
+        while (offset <= halfLength) {
+            // Each stripe goes through the centre moved along its perpendicular (-sin, cos).
+            val baseX = width / 2f - directionY * offset
+            val baseY = height / 2f + directionX * offset
+            line(
+                baseX - directionX * halfLength, baseY - directionY * halfLength,
+                baseX + directionX * halfLength, baseY + directionY * halfLength,
+            )
+            offset += step
+        }
+    }
+}
 
 @Composable
 fun Modifier.cardStripes(status: EventItemStatus): Modifier {
@@ -45,27 +78,15 @@ fun Modifier.cardStripes(status: EventItemStatus): Modifier {
  * Draws diagonal stripes on top of the existing background, behind the content.
  */
 private fun Modifier.diagonalStripes(color: Color, rotationDegrees: Float = 45f): Modifier = drawWithContent {
-    val stripeWidthPx = STRIPE_WIDTH.toPx()
-    val step = stripeWidthPx + STRIPE_SPACING.toPx()
-
-    if (step > 0f) {
-        val angle = Math.toRadians(rotationDegrees.toDouble())
-        val direction = Offset(cos(angle).toFloat(), sin(angle).toFloat())
-        val perpendicular = Offset(-sin(angle).toFloat(), cos(angle).toFloat())
-        val center = Offset(size.width / 2f, size.height / 2f)
-        val halfLength = hypot(size.width, size.height)
-
-        var offset = -halfLength
-        while (offset <= halfLength) {
-            val base = center + perpendicular * offset
-            drawLine(
-                color = color,
-                start = base - direction * halfLength,
-                end = base + direction * halfLength,
-                strokeWidth = stripeWidthPx,
-            )
-            offset += step
-        }
+    val stripeWidth = CardStripes.StripeWidth.toPx()
+    CardStripes.forEachLine(
+        size.width,
+        size.height,
+        stripeWidth,
+        CardStripes.StripeSpacing.toPx(),
+        rotationDegrees,
+    ) { startX, startY, endX, endY ->
+        drawLine(color, Offset(startX, startY), Offset(endX, endY), strokeWidth = stripeWidth)
     }
 
     drawContent()

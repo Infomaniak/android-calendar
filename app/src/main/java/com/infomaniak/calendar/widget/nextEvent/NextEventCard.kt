@@ -17,17 +17,9 @@
  */
 package com.infomaniak.calendar.widget.nextEvent
 
-import android.content.Context
-import android.os.Build
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,20 +55,12 @@ import com.infomaniak.calendar.widget.textHeight
 import com.infomaniak.calendar.MainActivity
 import com.infomaniak.calendar.R
 import com.infomaniak.calendar.widget.CalendarWidgetTheme
-import com.infomaniak.calendar.widget.LocalWidgetSurfaceColors
+import com.infomaniak.calendar.widget.WidgetEventCardFrame
+import com.infomaniak.calendar.widget.cardVerticalPadding
+import com.infomaniak.calendar.widget.eventCardBackground
+import com.infomaniak.calendar.widget.opaqueContainerColor
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import androidx.glance.unit.ColorProvider as FixedColorProvider
-
-// From Android 12, a rounded widget view clips its children, so the card is drawn like the calendar views' event cards.
-private val isCardClipped = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-
-// Glance's cornerRadius takes a Dp, while the design system exposes its radii as Shapes — all RoundedCornerShapes of a
-// Dp, read back here through a density round-trip.
-private fun Shape.cornerRadius(context: Context): Dp {
-    val density = Density(context.resources.displayMetrics.density)
-    val cornerSize = (this as RoundedCornerShape).topStart
-    return with(density) { cornerSize.toPx(Size.Unspecified, this).toDp() }
-}
 
 /**
  * The widget's event, drawn like the calendar views' event cards, under the [day] it happens when not today. The card
@@ -100,9 +84,6 @@ fun NextEventCard(
         actionsPlacement = if (actions.isEmpty()) NextEventActionsPlacement.None else NextEventActionsPlacement.OwnRow,
     ),
 ) {
-    val accentBarWidth = EsdsTheme.spacing.xs
-    val cardCornerRadius = EsdsTheme.radius.xl.cornerRadius(LocalContext.current)
-
     Column(modifier = modifier) {
         day?.let {
             Text(
@@ -117,16 +98,10 @@ fun NextEventCard(
             )
         }
 
-        // The accent bar is the card's own background, left uncovered by its content.
-        Box(
-            modifier = GlanceModifier
-                .defaultWeight()
-                .fillMaxWidth()
-                .cardBackground(FixedColorProvider(Color(event.colors.accentColor)), R.drawable.widget_event_card_accent)
-                // Ignored before Android 12, where the drawables are rounded instead.
-                .cornerRadius(cardCornerRadius)
-                .padding(start = accentBarWidth)
-                .clickable(onClick),
+        WidgetEventCardFrame(
+            accentColor = event.colors.accentColor,
+            onClick = onClick,
+            modifier = GlanceModifier.defaultWeight().fillMaxWidth(),
         ) {
             EventCardContent(event, timing, actions, isCompact, hasSmallActions, timingMaxLines, layout)
         }
@@ -148,14 +123,6 @@ private fun EventCardContent(
         night = Color(event.colors.onContainerDarkColor),
     )
     val detailStyle = TextStyle(color = contentColor, fontSize = NextEventDetailFontSize)
-    // The container is translucent, laid over the surface like in the calendar views: made opaque, it covers the accent.
-    val containerColor = Color(event.colors.containerColor)
-    val (lightSurface, darkSurface) = LocalWidgetSurfaceColors.current
-    val opaqueContainerColor = ColorProvider(
-        day = containerColor.compositeOver(lightSurface),
-        night = containerColor.compositeOver(darkSurface),
-    )
-
     val location = event.location?.takeIf { layout.showLocation }
     val placement = if (actions.isEmpty()) NextEventActionsPlacement.None else layout.actionsPlacement
     val verticalPadding = cardVerticalPadding(isCompact)
@@ -164,7 +131,8 @@ private fun EventCardContent(
     val buttonSize = actionButtonSize(hasSmallActions)
 
     Box(
-        modifier = GlanceModifier.fillMaxSize().cardBackground(opaqueContainerColor, R.drawable.widget_event_card_content),
+        modifier = GlanceModifier.fillMaxSize()
+            .eventCardBackground(opaqueContainerColor(event.colors.containerColor), R.drawable.widget_event_card_content),
         contentAlignment = Alignment.BottomEnd,
     ) {
         Column(
@@ -278,9 +246,6 @@ internal const val NextEventTimingMaxLines = 2
 private fun dayBottomPadding(isCompact: Boolean) = if (isCompact) EsdsTheme.spacing.none else EsdsTheme.spacing.xs
 
 @Composable
-private fun cardVerticalPadding(isCompact: Boolean) = if (isCompact) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.xs
-
-@Composable
 private fun actionIconSize(isSmall: Boolean) = if (isSmall) EsdsTheme.icon.sizeXs else EsdsTheme.icon.sizeMd
 
 /** An action button's size: its icon with an even margin around it, 16dp in 20dp small, or 24dp in 32dp. */
@@ -335,15 +300,6 @@ internal fun Color.contentColor(): Color {
 
 // The flare WCAG adds to both relative luminances of a contrast ratio.
 private const val ContrastOffset = 0.05f
-
-/**
- * A plain [color] once the card clips it to its rounded corners, otherwise the rounded [drawable] tinted with it, the
- * content's corners next to the accent bar being tighter to follow the card's.
- */
-private fun GlanceModifier.cardBackground(color: FixedColorProvider, @DrawableRes drawable: Int): GlanceModifier = when {
-    isCardClipped -> background(color)
-    else -> background(imageProvider = ImageProvider(drawable), colorFilter = ColorFilter.tint(color))
-}
 
 @OptIn(ExperimentalGlancePreviewApi::class)
 @Preview(widthDp = 160, heightDp = 100)

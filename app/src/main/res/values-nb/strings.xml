@@ -46,6 +46,8 @@
     <string name="nextEventWidgetEmpty">Ingen hendelse</string>
     <string name="nextEventWidgetName">Neste hendelse</string>
     <string name="nextEventWidgetTomorrow">I morgen</string>
+    <string name="planningWidgetName">Planlegging</string>
+    <string name="planningWidgetDescription">Dine neste 7 dager på et øyeblikk</string>
     <string name="noWritableCalendar">Ingen redigerbar kalender funnet</string>
     <string name="notificationActionOpenMap">Åpne kart</string>
     <plurals name="notificationActionSnooze">
