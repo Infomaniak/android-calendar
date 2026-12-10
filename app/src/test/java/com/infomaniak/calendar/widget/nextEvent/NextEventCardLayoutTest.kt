@@ -135,7 +135,7 @@ class NextEventCardLayoutTest {
     }
 
     @Test
-    fun `an action opening the location takes its lines, unless the actions still don't fit`() {
+    fun `an action opening the location only keeps its lines when the title doesn't lose one, or the actions don't fit`() {
         fun layout(textHeight: Dp, isLocationInActions: Boolean) = layout(
             textWidth = NarrowRegularText,
             textHeight = textHeight,
@@ -145,12 +145,16 @@ class NextEventCardLayoutTest {
         )
 
         assertEquals(
-            NextEventCardLayout(2, 0, NextEventActionsPlacement.OwnRow),
+            NextEventCardLayout(2, 3, NextEventActionsPlacement.OwnRow),
             layout(textHeight = TallText, isLocationInActions = true),
         )
         assertEquals(
-            NextEventCardLayout(2, 3, NextEventActionsPlacement.OwnRow),
-            layout(textHeight = TallText, isLocationInActions = false),
+            NextEventCardLayout(2, 0, NextEventActionsPlacement.OwnRow),
+            layout(textHeight = TightText, isLocationInActions = true),
+        )
+        assertEquals(
+            NextEventCardLayout(1, 1, NextEventActionsPlacement.OwnRow),
+            layout(textHeight = TightText, isLocationInActions = false),
         )
         assertEquals(
             NextEventCardLayout(1, 1, NextEventActionsPlacement.None),
@@ -198,6 +202,8 @@ class NextEventCardLayoutTest {
         val CompactText = 52.dp
         val CompactTodayText = 67.dp
         val TallText = 134.dp
+        // Room for a two-line title, the timing and the actions, but not for a location line too.
+        val TightText = 90.dp
         // A button's size and both actions' width, small and regular, from NextEventCard's measures.
         val CompactButton = 20.dp
         val RegularButton = 32.dp
