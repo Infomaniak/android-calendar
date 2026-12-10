@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.infomaniak.calendar.components.eventdetail.component.items.ClickableItem
 import com.infomaniak.calendar.components.eventdetail.component.items.ItemIcon
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.designsystem.icons.EsdsIcons
@@ -43,17 +44,43 @@ internal fun Recurrence(text: suspend () -> String?, shapes: ListItemShapes, mod
         modifier = modifier,
         shapes = shapes,
         colors = CustomColors.EventFormItemColors,
-        leadingContent = { ItemIcon(EsdsIcons.CircularArrowsClockwise) },
+        leadingContent = { RecurrenceIcon() },
         content = { recurrenceText?.let { Text(text = it) } },
     )
 }
 
+@Composable
+internal fun RecurrenceEditable(onClick: () -> Unit, shapes: ListItemShapes, modifier: Modifier = Modifier) {
+    ClickableItem(
+        text = "TODO", // TODO: Use a string resource
+        leadingContent = { RecurrenceIcon() },
+        onClick = onClick,
+        shapes = shapes,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun RecurrenceIcon() {
+    ItemIcon(EsdsIcons.CircularArrowsClockwise)
+}
+
 @Preview
 @Composable
-private fun Preview() {
+private fun PreviewRecurrence() {
     MaterialTheme {
         Surface {
             Recurrence({ "Every day" }, shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1))
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewRecurrenceEditable() {
+    MaterialTheme {
+        Surface {
+            RecurrenceEditable(onClick = {}, shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1))
         }
     }
 }

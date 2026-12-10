@@ -52,6 +52,7 @@ import com.infomaniak.calendar.components.eventdetail.component.CalendarEditable
 import com.infomaniak.calendar.components.eventdetail.component.ClassificationStatusSwitch
 import com.infomaniak.calendar.components.eventdetail.component.KMeetButtonSwitch
 import com.infomaniak.calendar.components.eventdetail.component.OccupiedStatusSwitch
+import com.infomaniak.calendar.components.eventdetail.component.RecurrenceEditable
 import com.infomaniak.calendar.components.eventdetail.component.ReminderItemEditable
 import com.infomaniak.calendar.components.eventdetail.component.Section
 import com.infomaniak.calendar.components.eventdetail.component.TitleEditable
@@ -91,6 +92,7 @@ fun EventForm(
     onLocationClick: () -> Unit,
     onTimeZoneClick: (isStart: Boolean) -> Unit,
     onCustomReminderClick: () -> Unit,
+    onCustomRecurrenceClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -127,6 +129,8 @@ fun EventForm(
                 selectedEntryState = selectedEntryState,
                 onTimeZoneClick = onTimeZoneClick,
             )
+
+            item { RecurrenceEditable(onClick = onCustomRecurrenceClick, shapes = it) }
         }
 
         Section {
@@ -356,6 +360,7 @@ private fun Preview() {
                 onLocationClick = {},
                 onTimeZoneClick = {},
                 onCustomReminderClick = {},
+                onCustomRecurrenceClick = {},
                 contentPadding = PaddingValues(16.dp),
             )
         }

@@ -51,7 +51,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -96,24 +95,26 @@ import com.infomaniak.scrollpicker.R as RPicker
 fun CustomRecurrence(
     recurrenceState: RecurrenceState,
     firstDayOfWeek: DayOfWeek,
-    translate: suspend RecurrenceState.() -> String,
+    recurrenceText: () -> String,
     modifier: Modifier = Modifier,
 ) {
-    val translatedRecurrenceState by produceState(initialValue = "") {
-        value = recurrenceState.translate()
-    }
-
     Column(modifier = modifier) {
-        Text(
-            text = translatedRecurrenceState,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.animateContentSize(),
-        )
-
+        RecurrenceText(recurrenceText)
         RecurrenceSection(recurrenceState, firstDayOfWeek)
         RecurrenceEndSection(recurrenceState)
     }
+}
+
+@Composable
+private fun RecurrenceText(recurrenceText: () -> String) {
+    Text(
+        text = recurrenceText(),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize(),
+    )
 }
 
 @Composable
@@ -323,6 +324,7 @@ private fun RecurrenceEndSection(recurrenceState: RecurrenceState, modifier: Mod
                     initialDate = (recurrenceState.selectedEnd as RecurrenceEnd.UntilDate).date,
                     onDateSelected = { recurrenceState.selectedEnd = RecurrenceEnd.UntilDate(it) },
                     onDismissRequest = { isDatePickerVisible = false },
+                    isSelectableDate = { it >= recurrenceState.eventStartDate },
                 )
             }
         }
@@ -497,7 +499,7 @@ private fun Preview() {
             CustomRecurrence(
                 modifier = Modifier.padding(16.dp),
                 firstDayOfWeek = DayOfWeek.MONDAY,
-                translate = { "Every 2 days, forever" },
+                recurrenceText = { "Every 2 days, forever" },
                 recurrenceState = remember {
                     val eventStartDate = LocalDate(2026, 1, 1)
                     RecurrenceState(

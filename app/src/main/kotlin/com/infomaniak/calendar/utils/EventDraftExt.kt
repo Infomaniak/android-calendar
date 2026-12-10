@@ -105,7 +105,7 @@ fun EventDraft.toNewEventEditData(defaultOrganizer: Organizer?): EventEditData =
 fun List<AttendeeUi>.toAttendeeEdit(): List<AttendeeEdit> = map { AttendeeEdit(email = it.email, displayName = it.displayName) }
 
 /** The bounds the form describes, knowing it shows the last day of an all-day event where KMP expects the day after it. */
-private fun EventDraft.bounds(): EventBounds = eventBounds(isAllDay, start, startTimeZone, end, endTimeZone)
+fun EventDraft.bounds(): EventBounds = eventBounds(isAllDay, start, startTimeZone, end, endTimeZone)
 
 /** The bounds of an event edited from [start] to [end], both included, when it [isAllDay]. */
 fun eventBounds(

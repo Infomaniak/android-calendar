@@ -117,6 +117,11 @@ It wraps mutable Compose state, so hosts can share the same date with their View
 String resources follow the single-module pattern — all strings consumed by any CalendarComponents module are declared in 
 `:CalendarComponents:Resources` so consumers never have to manage per-module string tags.
 
+In `:CalendarComponents:EventDetail`, an item shown both in the event detail and in the event form lives in a single file at
+the root of the `component` package, holding both versions: `X` for the detail and `XEditable` (or `XSwitch` for a toggle)
+for the form, sharing their icon and values through private helpers (e.g. `RecurrenceIcon`), with a preview for each.
+Both versions must stay visually as similar as possible. Items under `detail/` or `form/` are used by that screen only.
+
 `QuickAction.contentColor` defaults to the current Material theme's `onSurface`; override it for exceptional actions
 such as destructive ones.
 

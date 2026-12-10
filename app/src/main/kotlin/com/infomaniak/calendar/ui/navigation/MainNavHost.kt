@@ -59,6 +59,7 @@ import com.infomaniak.calendar.ui.screen.eventDetail.attendeesSearch.AttendeesSe
 import com.infomaniak.calendar.ui.screen.eventDetail.attendeesSearch.EditableAttendeesSearchScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
 import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationScreen
+import com.infomaniak.calendar.ui.screen.eventDetail.customRecurrence.CustomRecurrenceScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.customReminder.CustomReminderScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.detail.EventDetailScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.edit.EventEditScreen
@@ -229,6 +230,13 @@ private fun baseEntryProvider(
             CustomReminderScreen(goBack = { backStack.popOrReplaceRoot(defaultCalendarView) })
         }
 
+        is NavDestination.EventForm.EventCustomRecurrence -> NavEntry(
+            key = destination,
+            metadata = metaDataOf(ResponsiveDialog, shareViewModelStoreWith(destination.parent)),
+        ) {
+            CustomRecurrenceScreen(goBack = { backStack.popOrReplaceRoot(defaultCalendarView) })
+        }
+
         is NavDestination.EventForm.EventLocationSearch -> NavEntry(
             key = destination,
             metadata = metaDataOf(ResponsiveDialog, shareViewModelStoreWith(destination.parent)),
@@ -306,6 +314,7 @@ private fun NavBackStack<NavDestination>.eventFormNavigation(
     goToAttendees = { addOnce(NavDestination.AttendeeSearch(parent = form)) },
     goToTimeZoneSearch = { isStart -> addOnce(NavDestination.EventForm.EventTimeZone(form, isStart)) },
     goToCustomReminder = { addOnce(NavDestination.EventForm.EventCustomReminder(parent = form)) },
+    goToCustomRecurrence = { addOnce(NavDestination.EventForm.EventCustomRecurrence(parent = form)) },
     goToLocationSearch = { addOnce(NavDestination.EventForm.EventLocationSearch(editedOccurrenceId, form)) },
 )
 

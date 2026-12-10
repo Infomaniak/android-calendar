@@ -21,5 +21,6 @@ data class EventFormNavigation(
     val goToAttendees: () -> Unit,
     val goToTimeZoneSearch: (isStart: Boolean) -> Unit,
     val goToCustomReminder: () -> Unit,
+    val goToCustomRecurrence: () -> Unit,
     val goToLocationSearch: () -> Unit,
 )
