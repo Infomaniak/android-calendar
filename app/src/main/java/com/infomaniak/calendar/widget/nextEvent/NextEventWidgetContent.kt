@@ -166,18 +166,21 @@ private fun Header(day: String, isCompact: Boolean, onDayClick: Action, onCreate
             style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = HeaderFontSize, fontWeight = FontWeight.Medium),
             maxLines = 1,
         )
-        CreateEventButton(size = createEventButtonSize(isCompact), onClick = onCreateEventClick)
+        CreateEventButton(size = createEventButtonSize(isCompact), isCompact = isCompact, onClick = onCreateEventClick)
     }
 }
 
 private val HeaderFontSize = 16.sp
 private val TimingWidthMargin = 1.dp
 
-// The icon inside with an even margin around it: 20dp + 2 * 6dp, or 20dp + 2 * 2dp when compact.
+// The touch area reaches this far beyond each side of the "+" button's circle.
+private val CreateEventTouchMargin @Composable get() = EsdsTheme.spacing.xs
+
+// The icon inside with an even margin around it: 24dp + 2 * 8dp, or 20dp + 2 * 2dp when compact.
 @Composable
 private fun createEventButtonSize(isCompact: Boolean): Dp = when {
     isCompact -> EsdsTheme.icon.sizeSm + EsdsTheme.spacing.twoXs * 2
-    else -> EsdsTheme.icon.sizeSm + EsdsTheme.spacing.sm * 2
+    else -> EsdsTheme.icon.sizeMd + EsdsTheme.spacing.md * 2
 }
 
 @Composable
@@ -186,10 +189,10 @@ private fun headerHeight(isCompact: Boolean): Dp {
 }
 
 @Composable
-private fun CreateEventButton(size: Dp, onClick: Action) {
+private fun CreateEventButton(size: Dp, isCompact: Boolean, onClick: Action) {
     Box(
         modifier = GlanceModifier
-            .width(48.dp)
+            .width(size + CreateEventTouchMargin * 2)
             .height(size)
             // Its touch area is wider than the button: the button draws its own round ripple instead.
             .clickable(onClick, rippleOverride = R.drawable.widget_no_ripple),
@@ -207,7 +210,7 @@ private fun CreateEventButton(size: Dp, onClick: Action) {
             Image(
                 provider = ImageProvider(R.drawable.ic_widget_plus),
                 contentDescription = LocalContext.current.getString(RComponents.string.contentDescriptionCreateEvent),
-                modifier = GlanceModifier.size(EsdsTheme.icon.sizeSm),
+                modifier = GlanceModifier.size(if (isCompact) EsdsTheme.icon.sizeSm else EsdsTheme.icon.sizeMd),
                 colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimary),
             )
             // Not clickable, so it's pressed with the touch area around it.

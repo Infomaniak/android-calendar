@@ -283,7 +283,7 @@ app/
   cards, or when the regular ones would reach past the texts' start (`nextEventHasSmallActions`). On narrow widgets
   (under 180 dp), the directions button stands for the location, which is hidden to leave the buttons and the title
   its room (`isLocationInActions`), unless the buttons still don't fit. Ripples stay round on
-  every API level: the action buttons and the "+" button, whose touch areas are larger than their circles, turn off
+  every API level (the "+" button is a 40 dp circle, 24 dp icon, with 4 dp of touch area on each side, smaller when compact): the action buttons and the "+" button, whose touch areas are larger than their circles, turn off
   their touch area's ripple (`widget_no_ripple`) and draw `widget_circle_ripple` over their circle instead; the touch
   area's pressed state reaches the circle, which isn't clickable itself. `NextEventCardLayout`
   fits the texts and buttons in the card's free height, from their widths and heights (`nextEventCardTextWidth`,
