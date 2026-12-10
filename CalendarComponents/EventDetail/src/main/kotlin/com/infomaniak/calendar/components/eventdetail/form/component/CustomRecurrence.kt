@@ -21,6 +21,7 @@ import android.annotation.SuppressLint
 import android.os.Parcelable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -94,13 +96,19 @@ import com.infomaniak.scrollpicker.R as RPicker
 fun CustomRecurrence(
     recurrenceState: RecurrenceState,
     firstDayOfWeek: DayOfWeek,
+    translate: suspend RecurrenceState.() -> String,
     modifier: Modifier = Modifier,
 ) {
+    val translatedRecurrenceState by produceState(initialValue = "") {
+        value = recurrenceState.translate()
+    }
+
     Column(modifier = modifier) {
         Text(
-            "Cet évènement se répète tous les 2 jours, sans date de fin",
+            text = translatedRecurrenceState,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.animateContentSize(),
         )
 
         RecurrenceSection(recurrenceState, firstDayOfWeek)
@@ -489,6 +497,7 @@ private fun Preview() {
             CustomRecurrence(
                 modifier = Modifier.padding(16.dp),
                 firstDayOfWeek = DayOfWeek.MONDAY,
+                translate = { "Every 2 days, forever" },
                 recurrenceState = remember {
                     val eventStartDate = LocalDate(2026, 1, 1)
                     RecurrenceState(
