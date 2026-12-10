@@ -87,5 +87,3 @@ internal fun packAllDaySpans(
 }
 
 private class DatedSpan(val span: AllDaySpan, val startDate: LocalDate, val endDate: LocalDate)
-
-private fun LocalDate.coerceAtLeast(other: LocalDate): LocalDate = if (this < other) other else this
