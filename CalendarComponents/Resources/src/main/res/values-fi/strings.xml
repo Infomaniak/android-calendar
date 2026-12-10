@@ -17,7 +17,6 @@
   -->
 <resources>
     <string name="addEventLabel">Lisää</string>
-    <string name="alarmOffsetNone">Ei mitään</string>
     <string name="allDayLabel">Koko päivän</string>
     <string name="attendeeIncompleteEmailMessage">Täydennä sähköpostiosoite lisätäksesi sen</string>
     <string name="attendees">Osallistujat</string>
@@ -85,7 +84,10 @@
         <item quantity="other">%d minuuttia</item>
     </plurals>
     <string name="noAttendeesLabel">Ei yhtään</string>
+    <string name="notificationAfterAt">%1$s jälkeen klo %2$s</string>
     <string name="notificationAllDay">Koko päivä</string>
+    <string name="notificationBeforeAt">%1$s ennen klo %2$s</string>
+    <string name="notificationOnTheDayAt">Samana päivänä klo %1$s</string>
     <string name="notificationTimeAfter">%1$s jälkeen</string>
     <string name="notificationTimeAtStart">Tapahtuman hetkellä</string>
     <string name="notificationTimeBefore">%1$s ennen</string>

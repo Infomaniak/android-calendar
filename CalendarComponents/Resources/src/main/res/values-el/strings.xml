@@ -17,7 +17,6 @@
   -->
 <resources>
     <string name="addEventLabel">Προσθήκη</string>
-    <string name="alarmOffsetNone">Καμία</string>
     <string name="allDayLabel">Όλη την ημέρα</string>
     <string name="attendeeIncompleteEmailMessage">Συμπληρώστε τη διεύθυνση email για να την προσθέσετε</string>
     <string name="attendees">Συμμετέχοντες</string>
@@ -85,7 +84,10 @@
         <item quantity="other">%d λεπτά</item>
     </plurals>
     <string name="noAttendeesLabel">Κανένας</string>
+    <string name="notificationAfterAt">%1$s μετά από %2$s</string>
     <string name="notificationAllDay">Όλη την ημέρα</string>
+    <string name="notificationBeforeAt">%1$s πριν στις %2$s</string>
+    <string name="notificationOnTheDayAt">Την ίδια ημέρα στις %1$s</string>
     <string name="notificationTimeAfter">%1$s μετά</string>
     <string name="notificationTimeAtStart">Κατά την ώρα του γεγονότος</string>
     <string name="notificationTimeBefore">%1$s πριν</string>

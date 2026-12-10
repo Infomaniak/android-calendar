@@ -17,7 +17,6 @@
   -->
 <resources>
     <string name="addEventLabel">Dodaj</string>
-    <string name="alarmOffsetNone">Brak</string>
     <string name="allDayLabel">Przez cały dzień</string>
     <string name="attendeeIncompleteEmailMessage">Uzupełnij adres e-mail, aby go dodać</string>
     <string name="attendees">Uczestnicy</string>
@@ -103,7 +102,10 @@
         <item quantity="other">%d minuta</item>
     </plurals>
     <string name="noAttendeesLabel">Brak</string>
+    <string name="notificationAfterAt">%1$s po godz. %2$s</string>
     <string name="notificationAllDay">Cały dzień</string>
+    <string name="notificationBeforeAt">%1$s wcześniej o %2$s</string>
+    <string name="notificationOnTheDayAt">Tego samego dnia o %1$s</string>
     <string name="notificationTimeAfter">%1$s później</string>
     <string name="notificationTimeAtStart">W czasie wydarzenia</string>
     <string name="notificationTimeBefore">%1$s wcześniej</string>

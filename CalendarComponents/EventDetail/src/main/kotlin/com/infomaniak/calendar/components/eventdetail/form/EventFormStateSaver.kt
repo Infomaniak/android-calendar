@@ -60,7 +60,7 @@ private val saver = mapSaver(
             TITLE_KEY to with(TextFieldState.Saver) { save(it.titleTextState) },
             CALENDAR_KEY to it.calendar,
             EVENT_COLOR_KEY to it.eventColorState.value,
-            IS_ALL_DAY_KEY to it.isAllDay.value,
+            IS_ALL_DAY_KEY to it.isAllDay,
             START_KEY to it.start,
             START_TIME_ZONE_KEY to with(TimeZoneSaver) { save(it.dateAndTimeState.start.timeZone) },
             END_KEY to it.end,

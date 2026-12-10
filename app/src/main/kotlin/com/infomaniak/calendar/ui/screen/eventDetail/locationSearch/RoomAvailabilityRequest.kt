@@ -35,7 +35,7 @@ fun EventFormState.toRoomAvailabilityRequest(editedOccurrenceId: OccurrenceId?):
     return RoomAvailabilityRequest(
         calendarId = CalendarId(calendar.id),
         bounds = eventBounds(
-            isAllDay = isAllDay.value,
+            isAllDay = isAllDay,
             start = start.date.atTime(start.time),
             startTimeZone = start.timeZone,
             end = end.date.atTime(end.time),
