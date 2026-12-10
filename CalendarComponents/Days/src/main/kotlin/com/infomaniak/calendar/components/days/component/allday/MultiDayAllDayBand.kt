@@ -153,14 +153,7 @@ private fun AllDayStrip(
     val dates = remember(pages, firstPage, lastPage) { (firstPage..lastPage).flatMap { pages.datesOf(it) } }
     // Read here, as `eventsOf` is stable and reads state: the lanes follow the events it gives.
     val events = dates.flatMap { eventsOf(it).allDay }.distinctBy { it.id }
-    // Each event's lane as last packed, kept while days enter or leave the view.
-    val laneOfEvent = remember { mutableMapOf<String, Int>() }
-    val lanes = remember(events, dates, timeZone) {
-        packAllDaySpans(events, dates, timeZone, previousLanes = laneOfEvent).also { packed ->
-            laneOfEvent.clear()
-            packed.forEachIndexed { index, lane -> lane.forEach { laneOfEvent[it.event.id] = index } }
-        }
-    }
+    val lanes = remember(events, dates, timeZone) { packAllDaySpans(events, dates, timeZone) }
 
     Column(verticalArrangement = Arrangement.spacedBy(AllDayEventSpacing), modifier = modifier.fillMaxWidth().clipToBounds()) {
         lanes.forEach { lane ->
