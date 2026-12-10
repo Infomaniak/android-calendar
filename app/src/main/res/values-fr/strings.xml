@@ -25,6 +25,8 @@
     <string name="contentDescriptionBack">Retour</string>
     <string name="contentDescriptionMenuDrawer">Ouvrir le menu</string>
     <string name="contentDescriptionToolbarCurrentViewButton">Vue actuelle : %s. Appuyez pour changer de vue.</string>
+    <string name="dateWidgetDescription">La date du jour en un coup d’œil</string>
+    <string name="dateWidgetName">Date</string>
     <string name="dayTitle">Jour</string>
     <string name="deleteEventAlertTitle">Voulez-vous vraiment supprimer cet évènement ?</string>
     <string name="deleteRecurringEventAlertTitle">Quels évènements souhaitez-vous supprimer ?</string>

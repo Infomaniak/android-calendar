@@ -31,7 +31,7 @@ import com.infomaniak.calendar.notification.AlarmScheduler
 import com.infomaniak.calendar.notification.CalendarNotificationChannels
 import com.infomaniak.calendar.utils.ConfigUtils
 import com.infomaniak.calendar.utils.account.AccountUtils
-import com.infomaniak.calendar.widget.nextEvent.NextEventWidgetUpdater
+import com.infomaniak.calendar.widget.CalendarWidgetsUpdater
 import com.infomaniak.core.login.InfomaniakLogin
 import com.infomaniak.core.network.ApiEnvironment
 import com.infomaniak.core.network.LOGIN_ENDPOINT_URL
@@ -82,7 +82,7 @@ interface AppGraph : AndroidComponentProvider, ViewModelGraph {
 
     val calendarNotificationChannels: CalendarNotificationChannels
 
-    val nextEventWidgetUpdater: NextEventWidgetUpdater
+    val calendarWidgetsUpdater: CalendarWidgetsUpdater
 
     @Provides
     @SingleIn(AppScope::class)

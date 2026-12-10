@@ -22,7 +22,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.infomaniak.calendar.extensions.appGraph
-import com.infomaniak.calendar.widget.nextEvent.NextEventWidgetUpdater
+import com.infomaniak.calendar.widget.CalendarWidgetsUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -48,8 +48,8 @@ class BootReceiver : BroadcastReceiver() {
                     }
                     // The time, its format or the time zone may have changed what the widgets show
                     launch {
-                        withTimeoutOrNull(NextEventWidgetUpdater.BroadcastRefreshTimeout) {
-                            appGraph.nextEventWidgetUpdater.refreshAndAwait()
+                        withTimeoutOrNull(CalendarWidgetsUpdater.BroadcastRefreshTimeout) {
+                            appGraph.calendarWidgetsUpdater.refreshAndAwait()
                         }
                     }
                 }

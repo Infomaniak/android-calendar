@@ -51,7 +51,7 @@ class NextEventWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val updater = context.appGraph.nextEventWidgetUpdater
+        val updater = context.appGraph.calendarWidgetsUpdater
         // Waiting for the first state avoids flashing the empty state while the events load.
         if (updater.state.value == null) {
             updater.requestRefresh()
