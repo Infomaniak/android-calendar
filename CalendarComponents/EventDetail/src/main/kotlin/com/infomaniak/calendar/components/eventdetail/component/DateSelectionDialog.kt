@@ -20,6 +20,7 @@ package com.infomaniak.calendar.components.eventdetail.component
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -33,17 +34,25 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 @Composable
-internal fun DateSelectionDialog(initialDate: LocalDate, onDateSelected: (LocalDate) -> Unit, onDismissRequest: () -> Unit) {
+internal fun DateSelectionDialog(
+    initialDate: LocalDate,
+    onDateSelected: (LocalDate) -> Unit,
+    onDismissRequest: () -> Unit,
+    isSelectableDate: (LocalDate) -> Boolean = { true },
+) {
     // DatePicker works with UTC midnight millis
-    val state = rememberDatePickerState(initialDate.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds())
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = initialDate.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = isSelectableDate(utcTimeMillis.toUtcDate())
+        },
+    )
 
     DatePickerDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
             ConfirmButton {
-                state.selectedDateMillis?.let {
-                    onDateSelected(Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.UTC).date)
-                }
+                state.selectedDateMillis?.let { onDateSelected(it.toUtcDate()) }
                 onDismissRequest()
             }
         },
@@ -63,6 +72,8 @@ private fun CancelButton(onClick: () -> Unit) {
     TextButton(onClick = onClick) { Text(stringResource(android.R.string.cancel)) }
 }
 
+private fun Long.toUtcDate(): LocalDate = Instant.fromEpochMilliseconds(this).toLocalDateTime(TimeZone.UTC).date
+
 @Preview(showSystemUi = true)
 @Composable
 private fun Preview() {
@@ -71,6 +82,19 @@ private fun Preview() {
             initialDate = LocalDate(2026, 12, 8),
             onDateSelected = {},
             onDismissRequest = {},
+        )
+    }
+}
+
+@Preview(showSystemUi = true)
+@Composable
+private fun PreviewFromMinDate() {
+    MaterialTheme {
+        DateSelectionDialog(
+            initialDate = LocalDate(2026, 12, 8),
+            onDateSelected = {},
+            onDismissRequest = {},
+            isSelectableDate = { it >= LocalDate(2026, 12, 8) },
         )
     }
 }
