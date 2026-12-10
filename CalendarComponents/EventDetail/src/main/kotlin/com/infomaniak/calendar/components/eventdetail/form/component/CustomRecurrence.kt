@@ -435,14 +435,14 @@ class RecurrenceState(
             restore = {
                 @Suppress("UNCHECKED_CAST")
                 RecurrenceState(
-                    it[0] as LocalDate,
-                    it[1] as Int,
-                    it[2] as BigDurationScrollPickerUnit,
-                    it[3] as RecurrenceEnd,
-                    it[4] as Int,
-                    (it[5] as ArrayList<DayOfWeek>).toSet(),
-                    it[6] as DayRecurrenceType,
-                    it[7] as DayRecurrenceType,
+                    eventStartDate = it[0] as LocalDate,
+                    initialDurationQuantity = it[1] as Int,
+                    initialDurationUnit = it[2] as BigDurationScrollPickerUnit,
+                    initialEnd = it[3] as RecurrenceEnd,
+                    initialOccurrenceLimitIndex = it[4] as Int,
+                    initialSelectedDays = (it[5] as ArrayList<DayOfWeek>).toSet(),
+                    initialSelectedMonthDay = it[6] as DayRecurrenceType,
+                    initialSelectedYearDay = it[7] as DayRecurrenceType,
                 )
             },
         )
