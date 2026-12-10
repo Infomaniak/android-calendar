@@ -155,7 +155,7 @@ class DurationScrollPickerState<T>(
 ) where T : DurationScrollPickerUnit {
     val group = ScrollPickerGroupState()
     internal val quantityScrollPickerState = ScrollPickerState(
-        initialIndex = initialQuantity - initialUnit.quantityRange.first,
+        initialIndex = initialQuantity.coerceIn(initialUnit.quantityRange) - initialUnit.quantityRange.first, // Coerce in case the input is outside the quantity range
         group = group,
     )
     internal val unitScrollPickerState = ScrollPickerState(initialIndex = units.indexOf(initialUnit), group = group)
