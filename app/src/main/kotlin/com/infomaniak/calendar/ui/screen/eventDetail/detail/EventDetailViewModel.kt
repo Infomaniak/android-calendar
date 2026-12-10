@@ -38,9 +38,9 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 
@@ -51,8 +51,9 @@ class EventDetailViewModel(
 ) : ViewModel() {
     private var isDeleteRequested = false
 
-    private val _participationUpdateFailures = Channel<Unit>(Channel.CONFLATED)
-    val participationUpdateFailures: ReceiveChannel<Unit> = _participationUpdateFailures
+    /** The status picked by the user, `null` if none was picked or it couldn't be saved. */
+    private val _participationStatus = MutableStateFlow<ParticipationStatus?>(null)
+    val participationStatus: StateFlow<ParticipationStatus?> = _participationStatus.asStateFlow()
 
     /** `false` when the deletion was already requested: the request is ignored. */
     fun deleteEvent(occurrenceId: OccurrenceId, scope: RecurrentEventScope): Boolean {
@@ -75,11 +76,12 @@ class EventDetailViewModel(
             ParticipationStatus.Tentative -> ParticipationReply.Tentative
             else -> return
         }
-        
+
+        _participationStatus.value = status
         viewModelScope.launch {
-            if (!backgroundEventComposer.updateParticipationStatus(occurrenceId, scope, reply)) {
-                _participationUpdateFailures.send(Unit)
-            }
+            val isSaved = backgroundEventComposer.updateParticipationStatus(occurrenceId, scope, reply)
+            // Only clear it if no other status was picked since
+            if (!isSaved) _participationStatus.compareAndSet(status, null)
         }
     }
 

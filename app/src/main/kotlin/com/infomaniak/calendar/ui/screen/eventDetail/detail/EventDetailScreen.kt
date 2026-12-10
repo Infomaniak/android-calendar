@@ -64,8 +64,6 @@ import com.infomaniak.core.common.extensions.safeStartActivity
 import com.infomaniak.core.ui.compose.basics.rememberClipboardCopyManager
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.ReceiveChannel
 import com.infomaniak.core.common.R as RCommon
 
 @Composable
@@ -80,6 +78,7 @@ fun EventDetailScreen(
 ) {
     val context = LocalContext.current
     val uiState by eventDetailSharedDataViewModel.eventDetailUi.collectAsStateWithLifecycle()
+    val participationStatus by viewModel.participationStatus.collectAsStateWithLifecycle()
 
     LaunchedEffect(occurrenceId) {
         eventDetailSharedDataViewModel.setOccurrenceId(occurrenceId)
@@ -101,8 +100,8 @@ fun EventDetailScreen(
         goToEventAttendees = { canEdit, isRecurring, calendarId ->
             goToEventAttendees(EditAttendeesConfig(occurrenceId, canEdit, isRecurring, calendarId))
         },
+        participationStatus = { participationStatus },
         onParticipationStatusChange = { status, scope -> viewModel.updateParticipationStatus(occurrenceId, status, scope) },
-        participationUpdateFailures = viewModel.participationUpdateFailures,
         modifier = modifier,
     )
 }
@@ -115,8 +114,8 @@ private fun EventDetailScreen(
     goToEventAttendees: (canEdit: Boolean, isRecurring: Boolean, calendarId: String) -> Unit,
     onDelete: (RecurrentEventScope) -> Unit,
     onLocationClick: (String) -> Unit,
+    participationStatus: () -> ParticipationStatus?,
     onParticipationStatusChange: (ParticipationStatus, RecurrentEventThisOrAllEventsScope) -> Unit,
-    participationUpdateFailures: ReceiveChannel<Unit>,
     onJoinKMeet: (String) -> Unit,
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -127,14 +126,10 @@ private fun EventDetailScreen(
     val scrollState = rememberScrollState()
     val floatingToolbarScrollBehavior = rememberFloatingToolbarExitScrollBehavior(scrollState.canScrollForward)
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
-
-    val me = (state as? EventDetailUiState.Displayable.Success)?.eventDetail?.attendees?.me
     var statusToConfirm by rememberSaveable { mutableStateOf<ParticipationStatus?>(null) }
-    var currentStatus by rememberSaveable(me?.status) { mutableStateOf(me?.status) }
 
-    LaunchedEffect(participationUpdateFailures, me?.status) {
-        for (failure in participationUpdateFailures) currentStatus = me?.status
-    }
+    val eventDetail = (state as? EventDetailUiState.Displayable.Success)?.eventDetail
+    val me = eventDetail?.attendees?.me
 
     Scaffold(
         topBar = {
@@ -154,12 +149,11 @@ private fun EventDetailScreen(
         bottomBar = {
             me?.let {
                 ParticipationStatusButtonsToolbar(
-                    participationStatus = { statusToConfirm ?: currentStatus ?: ParticipationStatus.NeedsAction },
+                    participationStatus = { participationStatus() ?: me.status ?: ParticipationStatus.NeedsAction },
                     onParticipationStatusChange = { status ->
-                        if (state.eventDetail.isRecurring) {
+                        if (eventDetail.isRecurring) {
                             statusToConfirm = status
                         } else {
-                            currentStatus = status
                             onParticipationStatusChange(status, RecurrentEventThisOrAllEventsScope.ThisEvent)
                         }
                     },
@@ -193,10 +187,7 @@ private fun EventDetailScreen(
 
                 statusToConfirm?.let { status ->
                     ReplyRecurrentEventDialog(
-                        onReply = { scope ->
-                            currentStatus = status
-                            onParticipationStatusChange(status, scope)
-                        },
+                        onReply = { scope -> onParticipationStatusChange(status, scope) },
                         onDismissRequest = { statusToConfirm = null },
                     )
                 }
@@ -236,8 +227,8 @@ private fun Preview() {
                 goToEventAttendees = { _, _, _ -> },
                 onDelete = {},
                 onLocationClick = {},
+                participationStatus = { null },
                 onParticipationStatusChange = { _, _ -> },
-                participationUpdateFailures = Channel(Channel.CONFLATED),
                 onJoinKMeet = {},
             )
         }
