@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-package com.infomaniak.calendar.widget.nextEvent
+package com.infomaniak.calendar.widget
 
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -31,7 +31,12 @@ import android.os.Build.VERSION.SDK_INT
 import android.util.Log
 import androidx.core.content.getSystemService
 import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.GlanceAppWidget
 import com.infomaniak.calendar.notification.AlarmScheduler
+import com.infomaniak.calendar.widget.nextEvent.NextEventRepository
+import com.infomaniak.calendar.widget.nextEvent.NextEventWidget
+import com.infomaniak.calendar.widget.nextEvent.NextEventWidgetReceiver
+import com.infomaniak.calendar.widget.nextEvent.NextEventWidgetState
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -57,8 +62,9 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
- * Keeps the next event widgets up to date while some are on the home screen: redrawn whenever what they show changes, and
- * woken up by an alarm when the time moves it on (an event ends or starts, the day changes), exact when allowed.
+ * Keeps the calendar widgets up to date while some are on the home screen: redrawn whenever what they show changes, and
+ * woken up by an alarm when the time moves it on (an event ends or starts, the day changes), exact when allowed. Every
+ * widget kind is drawn from the same [state], the next event's.
  *
  * Every trigger only requests a refresh, run by a single worker one at a time: it arms a retry first, so an alarm is
  * always set whatever happens next, then reads the state at that time, sets the alarm it calls for, draws it and only then
@@ -66,11 +72,12 @@ import kotlin.time.Instant
  */
 @Inject
 @SingleIn(AppScope::class)
-class NextEventWidgetUpdater(
+class CalendarWidgetsUpdater(
     private val appContext: Context,
     private val repository: NextEventRepository,
     private val alarmScheduler: AlarmScheduler,
 ) {
+    private val widgetKinds = listOf(WidgetKind(NextEventWidgetReceiver::class.java, NextEventWidget()))
     private val alarmManager by lazy { appContext.getSystemService<AlarmManager>() }
     private val widgetChanges = MutableStateFlow(0)
     private val refreshRequests = CoalescedRequests()
@@ -83,13 +90,13 @@ class NextEventWidgetUpdater(
     /** What the widgets show, set by the latest refresh, `null` while none is shown. */
     val state: StateFlow<NextEventWidgetState?> = _state.asStateFlow()
 
-    private val _formatting = MutableStateFlow(NextEventWidgetFormatting.of(appContext))
+    private val _formatting = MutableStateFlow(CalendarWidgetFormatting.of(appContext))
 
     /** Settings used to draw the widgets, read again by each refresh. */
-    val formatting: StateFlow<NextEventWidgetFormatting> = _formatting.asStateFlow()
+    val formatting: StateFlow<CalendarWidgetFormatting> = _formatting.asStateFlow()
 
     // The one last drawn, so a run whose redraw failed leaves it to the next, even if no fresh state comes. Set by runs only.
-    private var drawnFormatting: NextEventWidgetFormatting? = null
+    private var drawnFormatting: CalendarWidgetFormatting? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun startObserving(scope: CoroutineScope) {
@@ -120,11 +127,16 @@ class NextEventWidgetUpdater(
         requestRefresh()
     }
 
-    /** To call once the last widget is removed, so a run already reading the state can't publish it to a new one. */
+    /**
+     * To call when a kind of widget loses its last one. Only when no widget of any kind remains is the state dropped, so a
+     * run already reading it can't publish it to a new widget.
+     */
     fun onLastWidgetRemoved() {
-        synchronized(stateLock) {
-            stateGeneration++
-            _state.value = null
+        if (!hasWidgets()) {
+            synchronized(stateLock) {
+                stateGeneration++
+                _state.value = null
+            }
         }
         onWidgetsChanged()
     }
@@ -143,7 +155,7 @@ class NextEventWidgetUpdater(
 
         scheduleRetry()
         // Published apart from the state, so the shown one is drawn again in a new language even if no fresh one comes.
-        val formatting = NextEventWidgetFormatting.of(appContext)
+        val formatting = CalendarWidgetFormatting.of(appContext)
         _formatting.value = formatting
         val isReformatted = drawnFormatting != formatting
         val generation = synchronized(stateLock) { stateGeneration }
@@ -165,16 +177,19 @@ class NextEventWidgetUpdater(
         if (updateWidgets(formatting) && isScheduled) cancelRetry()
     }
 
-    private suspend fun updateWidgets(formatting: NextEventWidgetFormatting): Boolean {
-        return runCatching { NextEventWidget().updateAll(appContext) }
-            .onSuccess { drawnFormatting = formatting }
-            .onFailure { Log.w(TAG, "Failed to update the widgets", it) }
-            .isSuccess
+    private suspend fun updateWidgets(formatting: CalendarWidgetFormatting): Boolean {
+        // Each kind is drawn whatever the others' result, `updateAll` doing nothing for one with no widget.
+        val results = widgetKinds.map { kind ->
+            runCatching { kind.widget.updateAll(appContext) }.onFailure { Log.w(TAG, "Failed to update the widgets", it) }.isSuccess
+        }
+        return results.all { it }.also { if (it) drawnFormatting = formatting }
     }
 
     private fun hasWidgets(): Boolean {
-        val receiver = ComponentName(appContext, NextEventWidgetReceiver::class.java)
-        return runCatching { AppWidgetManager.getInstance(appContext).getAppWidgetIds(receiver).isNotEmpty() }.getOrDefault(false)
+        val manager = runCatching { AppWidgetManager.getInstance(appContext) }.getOrNull() ?: return false
+        return widgetKinds.any { kind ->
+            runCatching { manager.getAppWidgetIds(ComponentName(appContext, kind.receiver)).isNotEmpty() }.getOrDefault(false)
+        }
     }
 
     /** The safety net cancelled once a refresh succeeds, in case the state can't be read or the refresh is interrupted. */
@@ -227,12 +242,15 @@ class NextEventWidgetUpdater(
     private fun refreshPendingIntent(requestCode: Int): PendingIntent = PendingIntent.getBroadcast(
         appContext,
         requestCode,
-        Intent(appContext, NextEventWidgetRefreshReceiver::class.java).setAction(NextEventWidgetRefreshReceiver.ACTION_REFRESH),
+        Intent(appContext, CalendarWidgetsRefreshReceiver::class.java).setAction(CalendarWidgetsRefreshReceiver.ACTION_REFRESH),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
+    /** A kind of widget, with the receiver providing it to the launcher. */
+    private class WidgetKind(val receiver: Class<*>, val widget: GlanceAppWidget)
+
     companion object {
-        private const val TAG = "NextEventWidgetUpdater"
+        private const val TAG = "CalendarWidgetsUpdater"
         private const val MAIN_REQUEST_CODE = 0
         private const val FALLBACK_REQUEST_CODE = 1
         private const val RETRY_REQUEST_CODE = 2
