@@ -25,6 +25,8 @@
     <string name="contentDescriptionBack">Tilbage</string>
     <string name="contentDescriptionMenuDrawer">Åbn menu</string>
     <string name="contentDescriptionToolbarCurrentViewButton">Aktuel visning: %s. Tryk for at skifte visning.</string>
+    <string name="dateWidgetDescription">Dagens dato med ét blik</string>
+    <string name="dateWidgetName">Dato</string>
     <string name="dayTitle">Dag</string>
     <string name="deleteEventAlertTitle">Er du sikker på, at du vil slette denne begivenhed?</string>
     <string name="deleteRecurringEventAlertTitle">Hvilke begivenheder vil du slette?</string>

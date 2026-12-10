@@ -25,6 +25,8 @@
     <string name="contentDescriptionBack">Tilbake</string>
     <string name="contentDescriptionMenuDrawer">Åpne meny</string>
     <string name="contentDescriptionToolbarCurrentViewButton">Gjeldende visning: %s. Trykk for å endre visning.</string>
+    <string name="dateWidgetDescription">Dagens dato på et øyeblikk</string>
+    <string name="dateWidgetName">Dato</string>
     <string name="dayTitle">Dag</string>
     <string name="deleteEventAlertTitle">Er du sikker på at du vil slette denne hendelsen?</string>
     <string name="deleteRecurringEventAlertTitle">Hvilke hendelser vil du slette?</string>

@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.glance.LocalContext
 
 // Glance doesn't measure its texts, so the widgets estimate their heights from the font's metrics, checked against drawn
@@ -42,6 +43,19 @@ private const val FontPadding = 0.155f
 internal fun TextUnit.toScaledDp(): Dp {
     val displayMetrics = LocalContext.current.resources.displayMetrics
     return (TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, displayMetrics) / displayMetrics.density).dp
+}
+
+/** The font size drawing a text at this size in dp whatever the font scale, the inverse of [toScaledDp]. */
+@Composable
+internal fun Dp.toUnscaledSp(): TextUnit {
+    val resources = LocalContext.current.resources
+    val displayMetrics = resources.displayMetrics
+    // From API 34, large fonts are scaled less than small ones: only the platform can invert its own curve.
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        TypedValue.deriveDimension(TypedValue.COMPLEX_UNIT_SP, value * displayMetrics.density, displayMetrics).sp
+    } else {
+        (value / resources.configuration.fontScale).sp
+    }
 }
 
 /** The weight added to the fonts by the user's bold text setting, which only exists from API 31. */

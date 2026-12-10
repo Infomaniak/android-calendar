@@ -25,6 +25,8 @@
     <string name="contentDescriptionBack">Πίσω</string>
     <string name="contentDescriptionMenuDrawer">Άνοιγμα μενού</string>
     <string name="contentDescriptionToolbarCurrentViewButton">Τρέχουσα προβολή: %s. Πατήστε για να αλλάξετε την προβολή.</string>
+    <string name="dateWidgetDescription">Η σημερινή ημερομηνία με μια ματιά</string>
+    <string name="dateWidgetName">Ημερομηνία</string>
     <string name="dayTitle">Ημέρα</string>
     <string name="deleteEventAlertTitle">Είστε βέβαιοι ότι θέλετε να διαγράψετε αυτή την εκδήλωση;</string>
     <string name="deleteRecurringEventAlertTitle">Ποιες εκδηλώσεις θέλετε να διαγράψετε;</string>
