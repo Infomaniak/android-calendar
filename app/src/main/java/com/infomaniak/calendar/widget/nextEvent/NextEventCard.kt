@@ -265,7 +265,7 @@ private fun ActionButtons(
 // The card's horizontal padding, so the last button's touch area reaches the card's end.
 private val ActionTouchMargin @Composable get() = EsdsTheme.spacing.md
 
-// Half the gap between two buttons, so their touch areas meet in the middle, 48dp wide with the regular ones.
+// Half the gap between two buttons, so their touch areas meet in the middle, 40dp wide with the regular ones.
 private val ActionGapMargin @Composable get() = EsdsTheme.spacing.xs
 
 internal val NextEventTitleFontSize = 14.sp
@@ -276,15 +276,15 @@ internal const val NextEventTimingMaxLines = 2
 private fun dayBottomPadding(isCompact: Boolean) = if (isCompact) EsdsTheme.spacing.none else EsdsTheme.spacing.xs
 
 @Composable
-private fun cardVerticalPadding(isCompact: Boolean) = if (isCompact) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.sm
+private fun cardVerticalPadding(isCompact: Boolean) = if (isCompact) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.xs
 
 @Composable
 private fun actionIconSize(isSmall: Boolean) = if (isSmall) EsdsTheme.icon.sizeXs else EsdsTheme.icon.sizeMd
 
-/** An action button's size: its icon with an even margin around it, 16dp in 20dp small, or 24dp in 36dp. */
+/** An action button's size: its icon with an even margin around it, 16dp in 20dp small, or 24dp in 32dp. */
 @Composable
 internal fun actionButtonSize(isSmall: Boolean): Dp {
-    val iconMargin = if (isSmall) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.sm
+    val iconMargin = if (isSmall) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.xs
     return actionIconSize(isSmall) + iconMargin * 2
 }
 

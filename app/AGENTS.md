@@ -279,7 +279,7 @@ app/
   when an app resolves their intent (the manifest's `<queries>` for `geo` views and browsable `https` ones). Each button
   is laid over the card with a touch area larger than its circle, the texts leaving its room: an ESDS icon token sizes
   its icon (`icon.sizeMd`, or `icon.sizeXs` for small buttons), the circle adding an even spacing margin around it.
-  Neighbouring buttons are 8 dp apart, so regular ones keep 48 dp wide touch areas. The buttons are small on compact
+  Neighbouring buttons are 8 dp apart, so regular (32 dp) ones keep 40 dp wide touch areas. The buttons are small on compact
   cards, or when the regular ones would reach past the texts' start (`nextEventHasSmallActions`). On narrow widgets
   (under 180 dp), the directions button stands for the location, which is hidden to leave the buttons and the title
   its room (`isLocationInActions`), unless the buttons still don't fit. Ripples stay round on
