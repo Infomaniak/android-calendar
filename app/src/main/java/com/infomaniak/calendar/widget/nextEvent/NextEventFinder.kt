@@ -19,6 +19,7 @@ package com.infomaniak.calendar.widget.nextEvent
 
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventStatus
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventSummary
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.ParticipationStatus
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
@@ -30,7 +31,8 @@ import kotlin.time.Instant
  * Picks the event the next event widget shows, on the first day in the time zone with an ongoing or upcoming event: the
  * ongoing event that started first, kept until its end (the one ending first among those starting together), otherwise
  * the next one to start. That day's timed events come first: its all-day ones are only shown once no timed one is left.
- * Cancelled events are skipped.
+ * Only confirmed events are shown: those neither cancelled nor tentative, which the user accepted or hasn't answered yet,
+ * or isn't invited to (e.g. their own).
  */
 object NextEventFinder {
 
@@ -67,12 +69,19 @@ object NextEventFinder {
 
     private fun candidates(events: Iterable<EventSummary>, now: Instant, timeZone: TimeZone): List<Candidate> {
         return events
-            .filter { it.status != EventStatus.CANCELLED }
+            .filter { it.isConfirmed() }
             .distinctBy { it.occurrenceId }
             .map { Candidate(it, it.timing.startInstant(timeZone), it.timing.endInstant(timeZone)) }
             .filter { it.end > now }
             .sortedBy { it.event.occurrenceId.value }
     }
+
+    // An event without a status is confirmed, as the app reads it.
+    private fun EventSummary.isConfirmed(): Boolean {
+        return (status == null || status == EventStatus.CONFIRMED) && myStatus in ShownParticipations
+    }
+
+    private val ShownParticipations = setOf(null, ParticipationStatus.Accepted, ParticipationStatus.NeedsAction)
 
     private data class Candidate(val event: EventSummary, val start: Instant, val end: Instant)
 }

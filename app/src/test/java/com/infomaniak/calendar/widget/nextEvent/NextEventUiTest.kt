@@ -42,9 +42,7 @@ class NextEventUiTest {
         assertEquals(LocalDate(2026, 11, 2), event.lastDay)
         assertFalse(event.lastsADayOrMore)
         assertEquals(NextEventTimingFormat.Times, event.widgetTimingFormat(isNarrow = true))
-        assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
         assertEquals(NextEventTimingFormat.DatesAndTimes, event.widgetTimingFormat(isNarrow = false))
-        assertTrue(event.isWidgetTimingWrapping(isNarrow = false, is24Hour = true))
     }
 
     @Test
@@ -53,9 +51,7 @@ class NextEventUiTest {
 
         assertEquals(NextEventTimingFormat.Dates, event.widgetTimingFormat(isNarrow = true))
         assertEquals(event.start.date, event.lastDay)
-        assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
         assertEquals(NextEventTimingFormat.DatesAndTimes, event.widgetTimingFormat(isNarrow = false))
-        assertTrue(event.isWidgetTimingWrapping(isNarrow = false, is24Hour = true))
     }
 
     @Test
@@ -65,7 +61,6 @@ class NextEventUiTest {
 
         assertFalse(event.lastsADayOrMore)
         assertEquals(NextEventTimingFormat.Dates, event.widgetTimingFormat(isNarrow = true))
-        assertTrue(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
     }
 
     @Test
@@ -74,7 +69,38 @@ class NextEventUiTest {
 
         assertTrue(event.lastsADayOrMore)
         assertEquals(NextEventTimingFormat.Dates, event.widgetTimingFormat(isNarrow = true))
-        assertTrue(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
+    }
+
+    @Test
+    fun `an event offers to join its meeting first, then to find its place`() {
+        val event = NextEventPreviewData.event(meetUrl = "https://kmeet.infomaniak.com/123", mapsQuery = "Room Léman\nGeneva")
+
+        assertEquals(
+            listOf(NextEventAction.JoinMeet("https://kmeet.infomaniak.com/123"), NextEventAction.OpenMap("Room Léman\nGeneva")),
+            event.actions,
+        )
+    }
+
+    @Test
+    fun `an event without meeting nor place has no action`() {
+        assertEquals(emptyList<NextEventAction>(), NextEventPreviewData.event(meetUrl = null, mapsQuery = " ").actions)
+    }
+
+    @Test
+    fun `a meeting is only joined through an https link`() {
+        val event = NextEventPreviewData.event(meetUrl = null, mapsQuery = null)
+
+        listOf(
+            "intent://kmeet#Intent;scheme=https;end",
+            "http://kmeet.infomaniak.com/123",
+            "javascript:alert(1)//https://kmeet.infomaniak.com",
+            "https:kmeet.infomaniak.com/123",
+            "https://kmeet.infomaniak.com/a b",
+        ).forEach { url -> assertEquals(url, emptyList<NextEventAction>(), event.copy(meetUrl = url).actions) }
+        assertEquals(
+            listOf(NextEventAction.JoinMeet("HTTPS://kmeet.infomaniak.com/123")),
+            event.copy(meetUrl = "HTTPS://kmeet.infomaniak.com/123").actions,
+        )
     }
 
     private fun event(start: LocalDateTime, end: LocalDateTime, timeZone: TimeZone = TimeZone.UTC): NextEventUi {

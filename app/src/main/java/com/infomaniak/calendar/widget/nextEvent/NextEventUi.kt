@@ -24,6 +24,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.minus
+import java.net.URI
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 
@@ -39,7 +40,18 @@ data class NextEventUi(
     /** The time elapsed from [start] to [end], their clock times being an hour off it across a DST change. */
     val duration: Duration,
     val colors: NextEventColorsUi,
+    /** The event's kMeet room, only read for the event the widget shows. */
+    val meetUrl: String?,
+    /** What a maps app searches to find the event's place: its whole location, while [location] is its first line. */
+    val mapsQuery: String?,
 ) {
+    /** Joining the meeting first, then finding its place. The meeting is only opened as an https link. */
+    val actions: List<NextEventAction>
+        get() = listOfNotNull(
+            meetUrl?.takeIf(::isHttpsLink)?.let(NextEventAction::JoinMeet),
+            mapsQuery?.takeIf { it.isNotBlank() }?.let(NextEventAction::OpenMap),
+        )
+
     /** The last day the event takes up, its [end] being exclusive: an event ending at midnight ends on the day before. */
     val lastDay: LocalDate
         get() = if (end.time == LocalTime(0, 0) && end.date > start.date) end.date.minus(1, DateTimeUnit.DAY) else end.date
@@ -48,4 +60,12 @@ data class NextEventUi(
 
     /** Whether 24 hours or more elapse during the event: a narrow widget shows shorter ones with their times only. */
     val lastsADayOrMore: Boolean get() = duration >= 24.hours
+
+    private companion object {
+        // Parsed strictly, so a link that only looks like one, or has no host, is never opened.
+        fun isHttpsLink(url: String): Boolean {
+            val uri = runCatching { URI(url) }.getOrNull() ?: return false
+            return uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrEmpty()
+        }
+    }
 }

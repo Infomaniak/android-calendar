@@ -22,6 +22,7 @@ import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventBounds
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventColors
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventId
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventStatus
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.ParticipationStatus
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventSummary
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventTiming
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
@@ -99,11 +100,33 @@ class NextEventFinderTest {
     }
 
     @Test
-    fun `cancelled events are skipped`() {
+    fun `only confirmed events are shown`() {
         val cancelled = timedEvent("cancelled", start = at(21, 9, 0), end = at(21, 10, 0), status = EventStatus.CANCELLED)
-        val confirmed = timedEvent("confirmed", start = at(21, 11, 0), end = at(21, 12, 0))
+        val tentative = timedEvent("tentative", start = at(21, 9, 0), end = at(21, 10, 0), status = EventStatus.TENTATIVE)
+        val confirmed = timedEvent("confirmed", start = at(21, 11, 0), end = at(21, 12, 0), status = EventStatus.CONFIRMED)
+        val events = listOf(cancelled, tentative, confirmed)
 
-        assertEquals(confirmed, NextEventFinder.find(listOf(cancelled, confirmed), now = instant(21, 8, 0), timeZone))
+        assertEquals(confirmed, NextEventFinder.find(events, now = instant(21, 8, 0), timeZone))
+    }
+
+    @Test
+    fun `declined, delegated and maybe invitations are skipped`() {
+        val skipped = listOf(ParticipationStatus.Declined, ParticipationStatus.Delegated, ParticipationStatus.Tentative)
+            .map { timedEvent(it.name, start = at(21, 9, 0), end = at(21, 10, 0), myStatus = it) }
+        val own = timedEvent("own", start = at(21, 11, 0), end = at(21, 12, 0))
+
+        assertEquals(own, NextEventFinder.find(skipped + own, now = instant(21, 8, 0), timeZone))
+        assertEquals(instant(21, 11, 0), NextEventFinder.nextRefresh(skipped + own, now = instant(21, 8, 0), timeZone))
+    }
+
+    @Test
+    fun `accepted and pending invitations are shown`() {
+        listOf(ParticipationStatus.Accepted, ParticipationStatus.NeedsAction).forEach { myStatus ->
+            val invitation = timedEvent("invitation", start = at(21, 9, 0), end = at(21, 10, 0), myStatus = myStatus)
+            val later = timedEvent("later", start = at(21, 11, 0), end = at(21, 12, 0))
+
+            assertEquals(invitation, NextEventFinder.find(listOf(invitation, later), now = instant(21, 8, 0), timeZone))
+        }
     }
 
     @Test
@@ -143,11 +166,17 @@ class NextEventFinderTest {
         start: LocalDateTime,
         end: LocalDateTime,
         status: EventStatus? = null,
-    ) = event(id, EventBounds.Floating(start, end), status)
+        myStatus: ParticipationStatus? = null,
+    ) = event(id, EventBounds.Floating(start, end), status, myStatus)
 
     private fun allDayEvent(id: String, start: LocalDate, end: LocalDate) = event(id, EventBounds.AllDay(start, end))
 
-    private fun event(id: String, bounds: EventBounds, status: EventStatus? = null) = EventSummary(
+    private fun event(
+        id: String,
+        bounds: EventBounds,
+        status: EventStatus? = null,
+        myStatus: ParticipationStatus? = null,
+    ) = EventSummary(
         occurrenceId = OccurrenceId.Master(EventId("event://$id")),
         calendarId = CalendarId("calendar://main"),
         title = id,
@@ -160,7 +189,7 @@ class NextEventFinderTest {
         hasPlace = false,
         isBookable = false,
         isRecurring = false,
-        myStatus = null,
+        myStatus = myStatus,
         canEdit = true,
     )
 }

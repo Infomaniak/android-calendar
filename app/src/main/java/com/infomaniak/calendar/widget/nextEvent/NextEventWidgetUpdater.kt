@@ -32,6 +32,7 @@ import android.util.Log
 import androidx.core.content.getSystemService
 import androidx.glance.appwidget.updateAll
 import com.infomaniak.calendar.notification.AlarmScheduler
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -74,7 +75,8 @@ class NextEventWidgetUpdater(
     private val widgetChanges = MutableStateFlow(0)
     private val refreshRequests = CoalescedRequests()
     private val _state = MutableStateFlow<NextEventWidgetState?>(null)
-    private val observedDay = MutableStateFlow<LocalDate?>(null)
+    // The day and event the last published state shows, both of which the repository's observation depends on.
+    private val observedShown = MutableStateFlow<Pair<LocalDate, OccurrenceId?>?>(null)
     private val stateLock = Any()
     private var stateGeneration = 0L // Guarded by stateLock.
 
@@ -104,8 +106,9 @@ class NextEventWidgetUpdater(
             }
         }
         scope.launch {
-            // Observed again on a new day, as the observed range starts on the day it's observed from.
-            combine(widgetChanges.map { hasWidgets() }.distinctUntilChanged(), observedDay) { hasWidgets, _ -> hasWidgets }
+            // Observed again on a new day, as the observed range starts on the day it's observed from, and for a new event
+            // shown, whose meet room is only observed while it's the one shown.
+            combine(widgetChanges.map { hasWidgets() }.distinctUntilChanged(), observedShown) { hasWidgets, _ -> hasWidgets }
                 .flatMapLatest { hasWidgets -> if (hasWidgets) repository.state else emptyFlow() }
                 .collect { requestRefresh() }
         }
@@ -157,7 +160,7 @@ class NextEventWidgetUpdater(
         // Read before the last widget was removed, maybe before a logout: the run requested since then will publish its own.
         val isPublished = synchronized(stateLock) { (stateGeneration == generation).also { if (it) _state.value = state } }
         if (!isPublished) return
-        observedDay.value = state.today
+        observedShown.value = state.today to state.event?.occurrenceId
         // Kept when no alarm replaces it, as it's then the only one left.
         if (updateWidgets(formatting) && isScheduled) cancelRetry()
     }

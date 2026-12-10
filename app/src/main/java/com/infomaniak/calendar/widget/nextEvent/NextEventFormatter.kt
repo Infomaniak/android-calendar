@@ -78,22 +78,6 @@ internal fun NextEventUi.formatWidgetTiming(context: Context, locale: Locale, is
     }
 }
 
-/**
- * Whether [formatWidgetTiming] takes 2 lines in the compact card, whose text is 78 dp wide when narrow, 148 dp otherwise.
- * Estimated for 12 sp text, as Glance can't measure it.
- */
-internal fun NextEventUi.isWidgetTimingWrapping(isNarrow: Boolean, is24Hour: Boolean): Boolean {
-    return when (widgetTimingFormat(isNarrow)) {
-        NextEventTimingFormat.AllDay -> false
-        // `08:00 - 09:00` takes about 69 dp, and `08:00 AM - 09:00 AM` about 112 dp.
-        NextEventTimingFormat.Times -> isNarrow && !is24Hour
-        // `Nov 19` fits, but `Nov 19 - Nov 20` takes about 83 dp, longer in most languages.
-        NextEventTimingFormat.Dates -> isOnSeveralDays
-        // `Nov 19, 10:30 - Nov 20, 11:30` takes about 160 dp.
-        NextEventTimingFormat.DatesAndTimes -> true
-    }
-}
-
 // So an event ending after midnight is formatted like one ending on its own day: `23:30 - 00:30`.
 private fun LocalDateTime.withDate(date: LocalDate) = LocalDateTime(date, time)
 
