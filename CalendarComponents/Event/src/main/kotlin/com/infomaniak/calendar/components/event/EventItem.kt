@@ -203,7 +203,7 @@ fun EventSummaryUi.Normal.toEventIcons(): Set<EventIcons> = buildSet {
 
 enum class EventIcons(
     private val icon: Symbol,
-    @StringRes private val contentDescription: Int,
+    @StringRes val contentDescription: Int,
 ) {
     Location(EsdsIcons.MapPin, R.string.contentDescriptionHasLocation),
     Room(EsdsIcons.DoorOpen, R.string.contentDescriptionHasRoom),
