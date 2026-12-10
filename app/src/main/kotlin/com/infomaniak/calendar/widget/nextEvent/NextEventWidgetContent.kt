@@ -130,7 +130,6 @@ fun NextEventWidgetContent(
             // never ellipsized, so it's measured a bit narrower, in case the launcher's font lays it out a bit wider.
             val timingLines = lineCounter.lines(timing, detailFontSize, textWidth - TimingWidthMargin, isBold = false)
                 .coerceAtMost(NextEventTimingMaxLines)
-            val hasSmallActions = nextEventHasSmallActions(actions.size, textWidth, isCompact)
             NextEventCard(
                 event = event,
                 day = day,
@@ -138,7 +137,6 @@ fun NextEventWidgetContent(
                 onClick = onEventClick(event),
                 actions = actions,
                 isCompact = isCompact,
-                hasSmallActions = hasSmallActions,
                 layout = NextEventCardLayout.of(
                     title = event.title,
                     location = event.location,
@@ -147,9 +145,10 @@ fun NextEventWidgetContent(
                     textHeight = nextEventCardTextHeight(cardHeight, day, isCompact),
                     titleFontSize = titleFontSize,
                     detailFontSize = detailFontSize,
-                    actionsWidth = nextEventActionsWidth(actions.size, hasSmallActions),
-                    actionsHeight = if (actions.isEmpty()) 0.dp else actionButtonSize(hasSmallActions),
+                    actionSizes = nextEventActionSizes(actions.size, textWidth),
                     lineCounter = lineCounter,
+                    // On a narrow widget, the directions button stands for the location, giving its lines to the buttons.
+                    isLocationInActions = isNarrow && actions.keys.any { it is NextEventAction.OpenMap },
                 ),
                 // The card fills the rest of the widget, so its texts and actions get all the room left.
                 modifier = GlanceModifier.defaultWeight().fillMaxWidth(),
@@ -377,7 +376,7 @@ private fun NarrowTomorrowBothActionsPreview() {
     PreviewContent(NextEventPreviewData.state(NextEventPreviewData.eventWithActions(date = tomorrow)))
 }
 
-/** Taller, the title and the location wrap over the room left. */
+/** Taller, the title wraps over the room left, the directions button standing for the location on a narrow widget. */
 @OptIn(ExperimentalGlancePreviewApi::class)
 @Preview(widthDp = 130, heightDp = 210)
 @Composable
@@ -386,6 +385,23 @@ private fun TallLongTextsBothActionsPreview() {
         title = "Quarterly planning with the whole product team",
         location = "Infomaniak, Rue Eugène-Marziano 25, 1227 Les Acacias",
     )
+    PreviewContent(NextEventPreviewData.state(event))
+}
+
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 130, heightDp = 170)
+@Composable
+private fun NarrowPlaceActionPreview() {
+    val event = NextEventPreviewData.event(title = "Visite au D5", location = "Data center", mapsQuery = "Data center")
+    PreviewContent(NextEventPreviewData.state(event))
+}
+
+/** Without a directions button, a narrow widget keeps the location. */
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 130, heightDp = 170)
+@Composable
+private fun NarrowMeetActionPreview() {
+    val event = NextEventPreviewData.event(location = "Data center", meetUrl = NextEventPreviewData.MEET_URL)
     PreviewContent(NextEventPreviewData.state(event))
 }
 
