@@ -200,8 +200,8 @@ class NextEventCardLayoutTest {
         val TallText = 134.dp
         // A button's size and both actions' width, small and regular, from NextEventCard's measures.
         val CompactButton = 20.dp
-        val RegularButton = 36.dp
+        val RegularButton = 32.dp
         val CompactActions = 56.dp
-        val RegularActions = 88.dp
+        val RegularActions = 80.dp
     }
 }
