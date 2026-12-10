@@ -58,10 +58,6 @@ object ScrollPickerDefaults {
         cursorColor = cursorColor,
     )
 
-    internal fun List<String>.isAmbiguousInput(text: String): Boolean {
-        return text.isNotEmpty() && count { it.startsWith(text, ignoreCase = true) } > 1
-    }
-
     val InactiveAlpha @Composable get() = EsdsTheme.opacity.medium
     private const val DISABLED_ALPHA = 0.38f
 }
