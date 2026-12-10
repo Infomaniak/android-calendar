@@ -32,6 +32,10 @@ data class EventColorsUi(
     val sourceColor: Color get() = Color(_sourceColor)
     val containerColor: Color get() = Color(_containerColor)
     val onContainerColor: Color @Composable get() = _onContainerColor.toColor()
+    /** [onContainerColor]'s light and dark values, for readers outside of a composition such as the widgets. */
+    val onContainerColors: ThemedColorUi get() = _onContainerColor
     val containerVariantColor: Color get() = Color(_containerVariantColor)
     val onContainerVariantColor: Color @Composable get() = _onContainerVariantColor.toColor()
+    /** [onContainerVariantColor]'s light and dark values, for readers outside of a composition such as the widgets. */
+    val onContainerVariantColors: ThemedColorUi get() = _onContainerVariantColor
 }
