@@ -143,7 +143,7 @@ private fun RecurrenceSection(
                     )
                     BigDurationScrollPickerUnit.Year -> DayOfYearPicker(
                         date = recurrenceState.eventStartDate,
-                        selectedYearDay = recurrenceState.selectedMonthDay,
+                        selectedYearDay = recurrenceState.selectedYearDay,
                     )
                 }
             }
