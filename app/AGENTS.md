@@ -30,6 +30,7 @@ app/src/main/java/com/infomaniak/calendar/
 ├── widget/                         # Home screen widgets (Jetpack Glance): CalendarWidgetTheme (the app's colors, following the system's theme),
 │   │                               # what they share: CalendarWidgetsUpdater (state and refresh of every widget), CalendarWidgetsRefreshReceiver, CalendarWidgetReceiver,
 │   │                               # CalendarWidgetFormatting, CoalescedRequests, WidgetTextMeasures
+│   ├── date/                       # "Date" widget (resizable, 2×2 by default): DateWidget + its receiver, Glance UI and text sizes
 │   └── nextEvent/                  # "Next event" 2×2 widget: NextEventFinder (pure selection), NextEventRepository (its state),
 │                                   # NextEventWidget + its receiver, Glance UI and formatters
 ├── di/
@@ -108,7 +109,7 @@ app/src/main/java/com/infomaniak/calendar/
     └── theme/
         ├── Theme.kt                # CalendarTheme Composable (Material 3 color schemes)
         ├── Color.kt / ColorLight.kt / ColorDark.kt  # Color tokens
-        └── Type.kt                 # Typography tokens
+        └── Type.kt                 # CalendarTypography: Material 3 typescale (Figma text styles by name), also read by the widgets
 
 app/src/main/res/
 ├── drawable/                       # Vector drawables (icons, launcher, onboarding illustrations, splash screen)
@@ -119,7 +120,7 @@ app/src/main/res/
 ├── values-night/                   # Dark theme overrides
 ├── values-v31/                     # Android 12+ splash screen theme
 ├── values-<lang>/                  # Per-language string translations (da, de, el, es, fi, fr, it, nb, nl, pl, pt, sv)
-└── xml/                            # backup_rules.xml, data_extraction_rules.xml, next_event_widget_info.xml (widget provider)
+└── xml/                            # backup_rules.xml, data_extraction_rules.xml, next_event_widget_info.xml, date_widget_info.xml (widget providers)
 
 app/src/test/                       # JUnit unit tests (e.g., ExampleUnitTest.kt)
 app/src/androidTest/                # Instrumented / Compose UI tests (e.g., ExampleInstrumentedTest.kt)
@@ -304,9 +305,9 @@ app/
   its kMeet URL (`observeOccurrence`, as a summary only tells if it has a room), restarted when the shown event changes;
   not read within 2 s, below the updater's whole-state timeout, the event is first published with the last URL observed
   for it (`LastKnownValue`, forgotten once its room is removed), so a URL read late still reaches the refresh it triggers. `CalendarWidgetsUpdater`
-  (started from `MainApplication`) serves every widget kind and owns the drawn
+  (started from `MainApplication`) serves every widget kind, owns the drawn
   `state` (dropped as soon as `onDisabled` reports that no widget of any kind remains, a run that read it before then not
-  publishing it; the widgets wait for one before `provideContent`) and refreshes through a single worker
+  publishing it; the next event widget waits for one before `provideContent`), and refreshes through a single worker
   (`CoalescedRequests`): triggers only request a refresh, coalesced while one runs, and a run redraws every kind.
   They are the repository's changes, collected only while widgets exist (and again from each new day or event a run reads,
   so its 30 days range and the observed kMeet room follow), `NextEventWidgetReceiver` (a `CalendarWidgetReceiver`, which reports `onUpdate` / `onEnabled` /
@@ -320,7 +321,10 @@ app/
   exact when `AlarmScheduler.canScheduleExactAlarms()` allows it (inexact if that fails, doubled by an inexact one on
   API 31–32, where revoking the access silently cancels exact alarms), at `NextEventWidgetState.nextRefresh`
   (`NextEventFinder.nextRefresh`: the shown event's start, or its end once started, or midnight if sooner; data changes
-  come through the observed flow). A configuration change (an app language picked in the system settings sends no
+  come through the observed flow). The updater's `today` is published by every run before the events are read, `null`
+  until the settings time zone is read, so a failed events read never leaves the date stale: that run still redraws it
+  and arms the next midnight on an alarm of its own, beside the retry, so a pending event transition keeps its deadline;
+  it is cancelled once a successful run has registered its own transition alarm (never set past midnight). A configuration change (an app language picked in the system settings sends no
   broadcast) requests a run too, which publishes `CalendarWidgetFormatting` (locales, 12/24 h, and the font scale, bold
   text setting and display density the card's lines are measured with): the content is keyed on it, as an unchanged
   state wouldn't compose it again in the new language or measure its lines again. It also tracks night mode and the
@@ -329,6 +333,23 @@ app/
   its circle, preserving the card's space in the compact layout. Glance can't round corners before API 31:
   backgrounds are tinted drawables (`widget_*`). Event colors come from the KMP event colors, like `EventItem`'s.
   Previews use Glance's `@Preview`.
+- **Date widget** (`widget/date/`, Jetpack Glance): today's abbreviated weekday (accent color) and month over its
+  day of the month, in the settings time zone (`TimeZoneManager.timeZone`), the whole widget opening the day view on
+  today (`PendingDestination.Today`); its ripple (`widget_background_ripple`) is masked by the rounded background, as
+  Glance rounds corners only from API 31. The weekday and month are Foundation's `formatStandaloneShortDayName(locale)`
+  and `formatStandaloneShortMonthName(locale)` (standalone abbreviations, capitalized, without their dot), its content
+  description the full date (`formatFullDateWithYear(locale)`). Resizable (2×2 by default, down to 1×1,
+  `SizeMode.Exact`): `dateWidgetTextSizes` fits the texts in the exact size, from their widths measured with a
+  launcher-like TextView (`measuringTextWidth`, the shared `launcherTextView`), the weekday and month line in Figma's
+  `headline/large-emphasized` (`CalendarTypography.headlineLargeEmphasized`: its 32 sp size and Medium weight; Glance
+  can't set its line height or tracking, and the launcher's font stands for its family), scaled by the system font
+  scale, within 30 % of the height (`DateWidgetHeaderMaxHeightFraction`), the day number filling the height left, up to 112 dp (`DateWidgetDayMaxFontSize`); sizes are computed in dp and drawn in unscaled
+  sp (`toUnscaledSp`), so no font scale clips them.
+  It has no updater of its own: `DateWidget` shows `CalendarWidgetsUpdater.today`, which every refresh run recomputes from
+  the clock and the settings time zone before reading the events (`DateWidget` waits for the first one, 3 s at most, then
+  falls back to the automatic zone; a run whose events read fails still redraws it and arms the next midnight), and `DateWidgetReceiver` (a `CalendarWidgetReceiver`) makes it
+  count among the updater's widget kinds. The content is keyed on the formatting (night mode and contrast included) and drawn with
+  `CalendarWidgetTheme`'s contrast-aware palettes.
 - **Shared logic**: Prefer reusing models / logic from `com.infomaniak.multiplatform_calendar.*` instead of duplicating
   Android-only equivalents.
   KMP's `EventDaySlice` spans `startDate` through `endDate`; the app identifies each slice by its occurrence and

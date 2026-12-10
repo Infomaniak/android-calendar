@@ -62,6 +62,27 @@ class DateTimeFormatterTest {
     }
 
     @Test
+    fun `formatFullDateWithYear spells the whole date out`() {
+        val date = LocalDate(2026, 12, 21)
+
+        assertEquals("Monday, December 21, 2026", date.formatFullDateWithYear(Locale.US))
+        assertEquals("Lundi 21 décembre 2026", date.formatFullDateWithYear(Locale.FRANCE))
+    }
+
+    @Test
+    fun `standalone short day and month names are capitalized without their dot`() {
+        val date = LocalDate(2026, 12, 21) // A Monday
+
+        assertEquals("Mon", date.formatStandaloneShortDayName(Locale.US))
+        assertEquals("Dec", date.formatStandaloneShortMonthName(Locale.US))
+        assertEquals("Lun", date.formatStandaloneShortDayName(Locale.FRANCE))
+        assertEquals("Déc", date.formatStandaloneShortMonthName(Locale.FRANCE))
+        // The standalone forms: German abbreviates the format form of Monday as `Mo.`
+        assertEquals("Mo", date.formatStandaloneShortDayName(Locale.GERMANY))
+        assertEquals("Dez", date.formatStandaloneShortMonthName(Locale.GERMANY))
+    }
+
+    @Test
     fun `formatDateTime renders the local date and time for a date this year`() {
         val instant = Instant.parse("2026-05-20T06:00:00Z")
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()

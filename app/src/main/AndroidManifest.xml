@@ -142,5 +142,19 @@
         <receiver
             android:name=".widget.CalendarWidgetsRefreshReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".widget.date.DateWidgetReceiver"
+            android:exported="true"
+            android:label="@string/dateWidgetName"
+            android:permission="android.permission.BIND_APPWIDGET">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/date_widget_info" />
+        </receiver>
     </application>
 </manifest>

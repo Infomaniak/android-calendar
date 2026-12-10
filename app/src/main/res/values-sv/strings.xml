@@ -25,6 +25,8 @@
     <string name="contentDescriptionBack">Tillbaka</string>
     <string name="contentDescriptionMenuDrawer">Öppna meny</string>
     <string name="contentDescriptionToolbarCurrentViewButton">Aktuell vy: %s. Tryck för att ändra vy.</string>
+    <string name="dateWidgetDescription">Dagens datum i en överblick</string>
+    <string name="dateWidgetName">Datum</string>
     <string name="dayTitle">Dag</string>
     <string name="deleteEventAlertTitle">Är du säker på att du vill ta bort detta evenemang?</string>
     <string name="deleteRecurringEventAlertTitle">Vilka evenemang vill du ta bort?</string>

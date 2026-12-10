@@ -67,10 +67,23 @@ fun LocalDate.formatDayWithShortMonth(): String {
 
 /** `Wednesday, May 20, 2026`, for labels that have to stand on their own such as content descriptions. */
 @Composable
-fun LocalDate.formatFullDateWithYear(): String = format(FULL_DATE_WITH_YEAR_SKELETON, currentLocale())
+fun LocalDate.formatFullDateWithYear(): String = formatFullDateWithYear(currentLocale())
+
+/** `Wednesday, May 20, 2026`, outside of Compose too, e.g. a widget's content description. */
+fun LocalDate.formatFullDateWithYear(locale: Locale): String = format(FULL_DATE_WITH_YEAR_SKELETON, locale)
 
 /** `Wed, Dec 23`, outside of Compose too, e.g. in a widget. */
 fun LocalDate.formatShortDateWithDayName(locale: Locale): String = format(SHORT_DATE_WITH_DAY_NAME_SKELETON, locale)
+
+/** `Mon`, `Lun`: the abbreviated day name standing on its own, e.g. as a heading, outside of Compose too. */
+fun LocalDate.formatStandaloneShortDayName(locale: Locale): String {
+    return toJavaLocalDate().dayOfWeek.getDisplayName(TextStyle.SHORT_STANDALONE, locale).asStandaloneAbbreviation(locale)
+}
+
+/** `Dec`, `Déc`: the abbreviated month name standing on its own, e.g. as a heading, outside of Compose too. */
+fun LocalDate.formatStandaloneShortMonthName(locale: Locale): String {
+    return toJavaLocalDate().month.getDisplayName(TextStyle.SHORT_STANDALONE, locale).asStandaloneAbbreviation(locale)
+}
 
 /** `21 Dec 2026`, keeping this layout without any comma in every language. */
 @Composable
@@ -92,4 +105,7 @@ internal fun LocalDate.formatShortDate(locale: Locale, currentYear: Int): String
 internal fun LocalDate.format(skeleton: String, locale: Locale): String {
     return toJavaLocalDate().format(localizedFormatter(skeleton, locale)).titlecaseFirstChar(locale)
 }
+
+// Standing alone as a heading, the word is capitalized and drops the dot some languages abbreviate with (`déc.`).
+private fun String.asStandaloneAbbreviation(locale: Locale): String = removeSuffix(".").titlecaseFirstChar(locale)
 //endregion
