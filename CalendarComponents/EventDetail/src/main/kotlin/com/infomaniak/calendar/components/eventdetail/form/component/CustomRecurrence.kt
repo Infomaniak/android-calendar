@@ -392,9 +392,9 @@ class RecurrenceState(
     initialDurationUnit: BigDurationScrollPickerUnit,
     initialEnd: RecurrenceEnd,
     initialOccurrenceLimitIndex: Int,
-    initialSelectedDays: Set<DayOfWeek> = setOf(eventStartDate.dayOfWeek),
-    initialSelectedMonthDay: DayRecurrenceType = DayRecurrenceType.OnTheDay,
-    initialSelectedYearDay: DayRecurrenceType = DayRecurrenceType.OnTheDay,
+    initialSelectedDays: Set<DayOfWeek>,
+    initialSelectedMonthDay: DayRecurrenceType,
+    initialSelectedYearDay: DayRecurrenceType,
 ) {
     val durationState = DurationScrollPickerState(
         units = BigDurationScrollPickerUnit.entries,
@@ -417,6 +417,21 @@ class RecurrenceState(
 
     companion object {
         val OccurrenceLimitRange = 1..999
+
+        const val DefaultOccurrenceLimitIndex = 0
+        val DefaultDayRecurrenceType = DayRecurrenceType.OnTheDay
+        fun defaultSelectedDays(eventStartDate: LocalDate): Set<DayOfWeek> = setOf(eventStartDate.dayOfWeek)
+
+        fun default(eventStartDate: LocalDate) = RecurrenceState(
+            eventStartDate = eventStartDate,
+            initialDurationQuantity = 1,
+            initialDurationUnit = BigDurationScrollPickerUnit.Day,
+            initialEnd = RecurrenceEnd.Never,
+            initialOccurrenceLimitIndex = DefaultOccurrenceLimitIndex,
+            initialSelectedDays = defaultSelectedDays(eventStartDate),
+            initialSelectedMonthDay = DefaultDayRecurrenceType,
+            initialSelectedYearDay = DefaultDayRecurrenceType,
+        )
 
         val Saver = listSaver<RecurrenceState, Any?>(
             save = {
@@ -473,12 +488,16 @@ private fun Preview() {
                 modifier = Modifier.padding(16.dp),
                 firstDayOfWeek = DayOfWeek.MONDAY,
                 recurrenceState = remember {
+                    val eventStartDate = LocalDate(2026, 1, 1)
                     RecurrenceState(
-                        eventStartDate = LocalDate(2026, 1, 1),
+                        eventStartDate = eventStartDate,
                         initialDurationQuantity = 2,
                         initialDurationUnit = BigDurationScrollPickerUnit.Year,
                         initialEnd = RecurrenceEnd.AfterNumberOfTime,
-                        initialOccurrenceLimitIndex = 0,
+                        initialOccurrenceLimitIndex = RecurrenceState.DefaultOccurrenceLimitIndex,
+                        initialSelectedDays = RecurrenceState.defaultSelectedDays(eventStartDate),
+                        initialSelectedMonthDay = RecurrenceState.DefaultDayRecurrenceType,
+                        initialSelectedYearDay = RecurrenceState.DefaultDayRecurrenceType,
                     )
                 },
             )
