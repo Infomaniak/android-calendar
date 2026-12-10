@@ -93,7 +93,6 @@ fun EventForm(
     onCustomReminderClick: () -> Unit,
     onGenerateKMeetUrl: () -> Unit,
     modifier: Modifier = Modifier,
-    isKMeetLoading: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(),
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -143,10 +142,10 @@ fun EventForm(
 
             item {
                 KMeetEditable(
-                    state = state.kMeetUrlTextState,
+                    state = state.kMeetUrlState,
                     shapes = it,
-                    isLoading = isKMeetLoading,
                     onGenerateKMeetUrl = onGenerateKMeetUrl,
+                    onClearKMeetUrl = state::clearKMeetUrl,
                     modifier = Modifier
                         .eventSharedElement(EventSharedElement.KMeet)
                         .animateContentSize(),

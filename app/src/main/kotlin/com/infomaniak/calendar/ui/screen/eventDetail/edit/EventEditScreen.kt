@@ -77,8 +77,6 @@ fun EventEditScreen(
     locationSearchViewModel: LocationSearchViewModel = viewModel(),
 ) {
     val eventDetailUiState = eventDetailSharedDataViewModel.eventDetailUi.collectAsStateWithLifecycle().value
-    val isKMeetLoading by eventFormViewModel.isKMeetLoading.collectAsStateWithLifecycle(initialValue = false)
-
     LaunchedEffect(Unit) {
         val event = eventDetailSharedDataViewModel.eventDetailUi.filterIsInstance<EventDetailUiState.Displayable.Success>().first()
         eventFormViewModel.initEdition(event.eventDetail)
@@ -122,7 +120,6 @@ fun EventEditScreen(
             if (viewModel.submitEvent(occurrenceId, scope, eventDraft)) goBack()
         },
         onGenerateKMeetUrl = { eventFormViewModel.generateKMeetUrl() },
-        isKMeetLoading = isKMeetLoading,
         sharedTransitionScope = LocalSharedTransitionScope.current,
         animatedVisibilityScope = LocalNavAnimatedContentScope.current,
     )
@@ -136,7 +133,6 @@ private fun EventEditScreen(
     onSubmit: (RecurrentEventScope) -> Unit,
     onGenerateKMeetUrl: () -> Unit,
     modifier: Modifier = Modifier,
-    isKMeetLoading: Boolean = false,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
@@ -166,7 +162,6 @@ private fun EventEditScreen(
                     onLocationClick = navigation.goToLocationSearch,
                     onTimeZoneClick = navigation.goToTimeZoneSearch,
                     onCustomReminderClick = navigation.goToCustomReminder,
-                    isKMeetLoading = isKMeetLoading,
                     onGenerateKMeetUrl = onGenerateKMeetUrl,
                     modifier = Modifier.verticalScroll(scrollState),
                     contentPadding = contentPadding + Dimens.EventDetailScreensHorizontalPadding,

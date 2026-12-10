@@ -19,6 +19,7 @@ package com.infomaniak.calendar.components.eventdetail.form
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.runtime.saveable.autoSaver
 import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.snapshots.SnapshotStateList
@@ -72,7 +73,7 @@ private val saver = mapSaver(
             PARTICIPANTS_KEY to ArrayList(it.participants),
             ORGANIZER_SOURCE_KEY to it.organizerSource,
             IS_KMEET_URL_ENABLED_KEY to it.isKMeetUrlEnabled.value,
-            KMEET_URL_KEY to with(TextFieldState.Saver) { save(it.kMeetUrlTextState) },
+            KMEET_URL_KEY to saveKMeetUrlState(it.kMeetUrlState),
             DESCRIPTION_KEY to with(TextFieldState.Saver) { save(it.descriptionTextState) },
             REMINDERS_KEY to with(remindersSaver) { save(it.reminders) },
             IS_OCCUPIED_KEY to it.isOccupied.value,
@@ -95,7 +96,7 @@ private val saver = mapSaver(
             participants = (it[PARTICIPANTS_KEY] as ArrayList<ParticipantUi>).toSet(),
             organizerSource = it[ORGANIZER_SOURCE_KEY] as OrganizerSource?,
             isKMeetUrlEnabled = it[IS_KMEET_URL_ENABLED_KEY] as Boolean,
-            kMeetUrlTextState = TextFieldState.Saver.restore(it[KMEET_URL_KEY]!!)!!,
+            kMeetUrlState = restoreKMeetUrlState(it[KMEET_URL_KEY]),
             descriptionTextState = TextFieldState.Saver.restore(it[DESCRIPTION_KEY]!!)!!,
             reminders = remindersSaver.restore(it[REMINDERS_KEY]!!)!!,
             isOccupied = it[IS_OCCUPIED_KEY] as Boolean,
@@ -104,3 +105,13 @@ private val saver = mapSaver(
         )
     },
 )
+
+private fun SaverScope.saveKMeetUrlState(state: KMeetUrlState): Any? {
+    return when (state) {
+        KMeetUrlState.Empty, is KMeetUrlState.Loading -> null
+        is KMeetUrlState.Filled -> with(TextFieldState.Saver) { save(state.textFieldState) }
+    }
+}
+
+private fun restoreKMeetUrlState(saved: Any?): KMeetUrlState =
+    saved?.let { TextFieldState.Saver.restore(it) }?.let(KMeetUrlState::Filled) ?: KMeetUrlState.Empty

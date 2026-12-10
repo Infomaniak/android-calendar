@@ -65,8 +65,6 @@ fun EventCreationScreen(
     locationSearchViewModel: LocationSearchViewModel = viewModel(),
 ) {
     val calendarsUiState by eventCreationViewModel.uiState.collectAsStateWithLifecycle()
-    val isKMeetLoading by eventFormViewModel.isKMeetLoading.collectAsStateWithLifecycle(initialValue = false)
-
     LaunchedEffect(Unit) {
         eventFormViewModel.initCreation(mode)
     }
@@ -86,7 +84,6 @@ fun EventCreationScreen(
 
     EventCreationScreen(
         uiState = uiState,
-        isKMeetLoading = isKMeetLoading,
         onGenerateKMeetUrl = { eventFormViewModel.generateKMeetUrl() },
         onSubmit = {
             val eventDraft = eventFormViewModel.formState?.toEventDraft() ?: return@EventCreationScreen
@@ -106,7 +103,6 @@ private fun EventCreationScreen(
     goBack: () -> Unit,
     navigation: EventFormNavigation,
     modifier: Modifier = Modifier,
-    isKMeetLoading: Boolean = false,
 ) {
     val scrollState = rememberScrollState()
 
@@ -135,7 +131,6 @@ private fun EventCreationScreen(
                 onLocationClick = navigation.goToLocationSearch,
                 onTimeZoneClick = navigation.goToTimeZoneSearch,
                 onCustomReminderClick = navigation.goToCustomReminder,
-                isKMeetLoading = isKMeetLoading,
                 onGenerateKMeetUrl = onGenerateKMeetUrl,
                 contentPadding = contentPadding + Dimens.EventDetailScreensHorizontalPadding,
                 modifier = Modifier.verticalScroll(scrollState),

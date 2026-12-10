@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,17 +43,8 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,6 +52,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.eventdetail.component.items.ItemIcon
 import com.infomaniak.calendar.components.eventdetail.detail.component.CompactTextField
+import com.infomaniak.calendar.components.eventdetail.form.KMeetUrlState
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.designsystem.core.theme.EsdsTheme
@@ -102,37 +93,25 @@ internal fun KMeet(
 
 @Composable
 internal fun KMeetEditable(
-    state: TextFieldState,
+    state: KMeetUrlState,
     shapes: ListItemShapes,
-    isLoading: Boolean,
     onGenerateKMeetUrl: () -> Unit,
+    onClearKMeetUrl: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var isManualEntry by rememberSaveable { mutableStateOf(false) }
-    val focusRequester = remember { FocusRequester() }
     val text = stringResource(R.string.kMeetMeeting)
-
     SegmentedListItem(
         colors = CustomColors.EventFormItemColors,
         onClick = {
-            if (!isManualEntry) {
+            if (state == KMeetUrlState.Empty) {
                 onGenerateKMeetUrl()
             }
         },
         content = {
-            if (isManualEntry || state.text.isNotEmpty()) {
+            if (state is KMeetUrlState.Filled) {
                 KMeetTextField(
-                    state = state,
-                    modifier = Modifier
-                        .focusRequester(focusRequester)
-                        .onFocusChanged { focusState ->
-                            if (focusState.isFocused) isManualEntry = true
-                        },
+                    state = state.textFieldState,
                 )
-
-                LaunchedEffect(isManualEntry) {
-                    if (isManualEntry && state.text.isEmpty()) focusRequester.requestFocus()
-                }
             } else {
                 Row(
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -154,18 +133,15 @@ internal fun KMeetEditable(
         shapes = shapes,
         leadingContent = { KMeetIcon() },
         trailingContent = {
-            if (isLoading) {
+            if (state is KMeetUrlState.Loading && state.showIndicator) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(24.dp),
                     color = MaterialTheme.colorScheme.primary,
                     strokeWidth = 2.dp,
                 )
-            } else if (isManualEntry || state.text.isNotEmpty()) {
+            } else if (state is KMeetUrlState.Filled) {
                 IconButton(
-                    onClick = {
-                        state.clearText()
-                        isManualEntry = false
-                    },
+                    onClick = onClearKMeetUrl,
                 ) {
                     Icon(
                         EsdsIcons.Cross.Small,
@@ -254,9 +230,9 @@ private fun PreviewKMeetTextField() {
     MaterialTheme {
         Surface {
             KMeetEditable(
-                state = TextFieldState(""),
-                isLoading = false,
+                state = KMeetUrlState.Empty,
                 onGenerateKMeetUrl = {},
+                onClearKMeetUrl = {},
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             )
         }
@@ -269,9 +245,9 @@ private fun PreviewKMeetTextFieldLoading() {
     MaterialTheme {
         Surface {
             KMeetEditable(
-                state = TextFieldState(""),
-                isLoading = true,
+                state = KMeetUrlState.Loading(showIndicator = true),
                 onGenerateKMeetUrl = {},
+                onClearKMeetUrl = {},
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             )
         }
@@ -284,12 +260,11 @@ private fun PreviewKMeetTextFieldWithUrl() {
     MaterialTheme {
         Surface {
             KMeetEditable(
-                state = TextFieldState("https://kmeet.infomaniak.com/uid"),
-                isLoading = false,
+                state = KMeetUrlState.Filled(TextFieldState("https://kmeet.infomaniak.com/uid")),
                 onGenerateKMeetUrl = {},
+                onClearKMeetUrl = {},
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             )
         }
     }
 }
-

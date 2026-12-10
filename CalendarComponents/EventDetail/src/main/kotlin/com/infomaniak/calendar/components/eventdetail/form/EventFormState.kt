@@ -65,7 +65,7 @@ class EventFormState(
     participants: Set<ParticipantUi>,
     organizerSource: OrganizerSource?,
     isKMeetUrlEnabled: Boolean,
-    val kMeetUrlTextState: TextFieldState,
+    kMeetUrlState: KMeetUrlState,
     val descriptionTextState: TextFieldState,
     reminders: List<EventDetailUi.Reminder>,
     isOccupied: Boolean,
@@ -95,6 +95,8 @@ class EventFormState(
     var organizerSource by mutableStateOf(organizerSource)
         private set
     val isKMeetUrlEnabled = mutableStateOf(isKMeetUrlEnabled)
+    var kMeetUrlState by mutableStateOf(kMeetUrlState)
+        private set
     val reminders = mutableStateListOf<EventDetailUi.Reminder>().apply { addAll(reminders) }
     val isOccupied = mutableStateOf(isOccupied)
     val isPublic = mutableStateOf(isPublic)
@@ -111,8 +113,31 @@ class EventFormState(
             titleTextState.text.length <= TITLE_MAX_CHARACTERS && isKMeetUrlValid()
 
     private fun isKMeetUrlValid(): Boolean {
-        val text = kMeetUrlTextState.text.toString()
+        val text = kMeetUrlState.text
         return text.isEmpty() || isKMeetUrl(text)
+    }
+
+    fun clearKMeetUrl() {
+        kMeetUrlState = KMeetUrlState.Empty
+    }
+
+    fun beginKMeetUrlGeneration() {
+        kMeetUrlState = KMeetUrlState.Loading()
+    }
+
+    fun showKMeetUrlLoadingIndicator() {
+        val loading = kMeetUrlState as? KMeetUrlState.Loading ?: return
+        kMeetUrlState = loading.copy(showIndicator = true)
+    }
+
+    fun setKMeetUrl(url: String) {
+        kMeetUrlState = KMeetUrlState.Filled(TextFieldState(url))
+    }
+
+    fun restoreKMeetUrlAfterGeneration() {
+        if (kMeetUrlState is KMeetUrlState.Loading) {
+            kMeetUrlState = KMeetUrlState.Empty
+        }
     }
 
     /** Organizing a new event as the owner of [calendar], who must then not also be one of its attendees. */
@@ -146,7 +171,7 @@ class EventFormState(
             attendees = attendees,
             initialOrganizer = (organizerSource as? OrganizerSource.Static)?.organizer,
             isKMeetUrlEnabled = isKMeetUrlEnabled.value,
-            kMeetUrl = kMeetUrlTextState.text.toString().trim().ifEmpty { null },
+            kMeetUrl = kMeetUrlState.text.trim().ifEmpty { null },
             description = descriptionTextState.text.toString().ifEmpty { null },
             reminders = reminders.toList(),
             isOccupied = isOccupied.value,
@@ -183,7 +208,7 @@ class EventFormState(
                 participants = emptySet(),
                 organizerSource = calendar.organizerAttendeeUi?.let(OrganizerSource::Dynamic),
                 isKMeetUrlEnabled = false,
-                kMeetUrlTextState = TextFieldState(),
+                kMeetUrlState = KMeetUrlState.Empty,
                 descriptionTextState = TextFieldState(),
                 reminders = emptyList(),
                 isOccupied = true,
@@ -193,3 +218,18 @@ class EventFormState(
         }
     }
 }
+
+@Stable
+sealed interface KMeetUrlState {
+    data object Empty : KMeetUrlState
+
+    data class Filled(val textFieldState: TextFieldState) : KMeetUrlState
+
+    data class Loading(val showIndicator: Boolean = false) : KMeetUrlState
+}
+
+private val KMeetUrlState.text: String
+    get() = when (this) {
+        KMeetUrlState.Empty, is KMeetUrlState.Loading -> ""
+        is KMeetUrlState.Filled -> textFieldState.text.toString()
+    }

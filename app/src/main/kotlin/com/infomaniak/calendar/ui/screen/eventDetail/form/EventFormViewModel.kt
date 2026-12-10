@@ -17,7 +17,6 @@
  */
 package com.infomaniak.calendar.ui.screen.eventDetail.form
 
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
@@ -51,15 +50,11 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -90,15 +85,6 @@ class EventFormViewModel(
     private var isInitialized = false
 
     private var generateKMeetJob: Job? = null
-    private val isGeneratingKMeet = MutableStateFlow(false)
-
-    /** Only true once generating lasts longer than [LOADING_INDICATOR_DELAY], like the events loading indicator. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val isKMeetLoading: Flow<Boolean> = isGeneratingKMeet.mapLatest { isGenerating ->
-        if (isGenerating) delay(LOADING_INDICATOR_DELAY)
-        isGenerating
-    }
-
     fun initCreation(mode: EventCreationMode) {
         if (isInitialized) return
         isInitialized = true
@@ -172,8 +158,12 @@ class EventFormViewModel(
         val formState = formState ?: return
         if (generateKMeetJob?.isActive == true) return
 
+        formState.beginKMeetUrlGeneration()
         generateKMeetJob = viewModelScope.launch {
-            isGeneratingKMeet.value = true
+            val loadingIndicatorJob = launch {
+                delay(LOADING_INDICATOR_DELAY)
+                formState.showKMeetUrlLoadingIndicator()
+            }
 
             try {
                 runCatching {
@@ -181,11 +171,15 @@ class EventFormViewModel(
                 }
                     .cancellable()
                     .onSuccess { room ->
-                        formState.kMeetUrlTextState.setTextAndPlaceCursorAtEnd(room.url)
+                        formState.setKMeetUrl(room.url)
                     }
-                    .onFailure { SentryLog.e(TAG, "generateKMeetUrl() failed", it) }
+                    .onFailure {
+                        SentryLog.e(TAG, "generateKMeetUrl() failed", it)
+                        formState.restoreKMeetUrlAfterGeneration()
+                    }
             } finally {
-                isGeneratingKMeet.value = false
+                loadingIndicatorJob.cancel()
+                formState.restoreKMeetUrlAfterGeneration()
             }
         }
     }
