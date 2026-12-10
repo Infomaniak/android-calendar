@@ -281,6 +281,7 @@ private fun RecurrenceEndSection(recurrenceState: RecurrenceState, modifier: Mod
             AnimatedVisibility(recurrenceState.selectedEnd == RecurrenceEnd.AfterNumberOfTime) {
                 SegmentedListItem(
                     shapes = ListItemDefaults.segmentedShapes(2, 4),
+                    colors = CustomColors.EventFormItemColors,
                     content = {
                         OccurrenceLimitPicker(
                             state = recurrenceState.occurrenceLimitPickerState,
@@ -372,6 +373,7 @@ private fun Item(
         enabled = enabled(),
         trailingContent = if (isChecked) ({ Icon(EsdsIcons.Check.Small, null) }) else null,
         content = { Text(text) },
+        colors = CustomColors.EventFormItemColors,
     )
 }
 
