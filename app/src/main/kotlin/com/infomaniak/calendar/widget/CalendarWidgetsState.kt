@@ -18,8 +18,10 @@
 package com.infomaniak.calendar.widget
 
 import androidx.compose.runtime.Immutable
+import com.infomaniak.calendar.widget.planning.PlanningWidgetDay
 import com.infomaniak.calendar.widget.nextEvent.NextEventUi
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
 /**
@@ -29,7 +31,9 @@ import kotlin.time.Instant
 @Immutable
 data class CalendarWidgetsState(
     val today: LocalDate,
+    val timeZone: TimeZone,
     val event: NextEventUi?,
+    val planning: List<PlanningWidgetDay>,
     val nextRefresh: Instant,
 ) {
     /** The day the event is shown on: today for an event already started, its first day otherwise. */

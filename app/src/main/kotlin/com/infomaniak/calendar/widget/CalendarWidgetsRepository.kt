@@ -18,6 +18,7 @@
 package com.infomaniak.calendar.widget
 
 import com.infomaniak.calendar.manager.TimeZoneManager
+import com.infomaniak.calendar.ui.screen.planning.groupByDay
 import com.infomaniak.calendar.utils.account.AccountUtils
 import com.infomaniak.calendar.utils.mapsQuery
 import com.infomaniak.calendar.widget.nextEvent.LastKnownValue
@@ -25,6 +26,10 @@ import com.infomaniak.calendar.widget.nextEvent.NextEventColorsUi
 import com.infomaniak.calendar.widget.nextEvent.NextEventFinder
 import com.infomaniak.calendar.widget.nextEvent.NextEventUi
 import com.infomaniak.calendar.widget.nextEvent.startingWithin
+import com.infomaniak.calendar.widget.planning.PLANNING_WIDGET_DAYS
+import com.infomaniak.calendar.widget.planning.PlanningWidgetDay
+import com.infomaniak.calendar.widget.planning.planningNextRefresh
+import com.infomaniak.calendar.widget.planning.planningWidgetDays
 import com.infomaniak.core.sentry.SentryLog
 import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventDaySlice
@@ -71,7 +76,11 @@ class CalendarWidgetsRepository(
     ) { isConnected, timeZone -> isConnected to timeZone }
         .flatMapLatest { (isConnected, timeZone) ->
             // Logged out, the calendar never emits: the widget shows its empty state.
-            if (isConnected) observeEvents(timeZone) else flowOf(stateOf(events = emptyList(), Clock.System.now(), timeZone))
+            if (isConnected) {
+                observeEvents(timeZone)
+            } else {
+                flowOf(stateOf(events = emptyList(), planning = emptyList(), now = Clock.System.now(), timeZone = timeZone))
+            }
         }
         .distinctUntilChanged()
 
@@ -89,38 +98,46 @@ class CalendarWidgetsRepository(
             ),
             calendarManager.observeCalendars(),
         ) { slicesByDay, sections ->
-            slicesByDay.values.flatten().map(EventDaySlice::event) to
-                sections.flatMap { it.calendars }.filter { it.isDefaultCalendar }.map { it.id }.toSet()
-        }.flatMapLatest { (events, primaryCalendarIds) ->
+            slicesByDay to sections.flatMap { it.calendars }.filter { it.isDefaultCalendar }.map { it.id }.toSet()
+        }.flatMapLatest { (slicesByDay, primaryCalendarIds) ->
+            val events = slicesByDay.values.flatten().map(EventDaySlice::event)
             val now = Clock.System.now()
+            val days = today..today.plus(PLANNING_WIDGET_DAYS - 1, DateTimeUnit.DAY)
+            val planning = planningWidgetDays(slicesByDay.groupByDay(days, timeZone), today, now)
             observeMeetUrl(NextEventFinder.find(events, now, timeZone, primaryCalendarIds), timeZone).map { meetUrl ->
-                stateOf(events, now, timeZone, meetUrl, primaryCalendarIds)
+                stateOf(events, planning, now, timeZone, meetUrl, primaryCalendarIds)
             }
         }
     }
 
     private fun stateOf(
         events: List<EventSummary>,
+        planning: List<PlanningWidgetDay>,
         now: Instant,
         timeZone: TimeZone,
         meetUrl: String? = null,
         primaryCalendarIds: Set<CalendarId> = emptySet(),
-    ): CalendarWidgetsState =
-        CalendarWidgetsState(
-            today = now.toLocalDateTime(timeZone).date,
+    ): CalendarWidgetsState {
+        val today = now.toLocalDateTime(timeZone).date
+        val nextEventRefresh = NextEventFinder.nextRefresh(
+            events = events,
+            now = now,
+            timeZone = timeZone,
+            primaryCalendarIds = primaryCalendarIds,
+        )
+        return CalendarWidgetsState(
+            today = today,
+            timeZone = timeZone,
             event = NextEventFinder.find(
                 events = events,
                 now = now,
                 timeZone = timeZone,
                 primaryCalendarIds = primaryCalendarIds,
             )?.toNextEventUi(timeZone, meetUrl),
-            nextRefresh = NextEventFinder.nextRefresh(
-                events = events,
-                now = now,
-                timeZone = timeZone,
-                primaryCalendarIds = primaryCalendarIds,
-            ),
+            planning = planning,
+            nextRefresh = planningNextRefresh(planning, today)?.let { minOf(it, nextEventRefresh) } ?: nextEventRefresh,
         )
+    }
 
     /**
      * The shown [event]'s kMeet room, observed as a summary only tells if it has one, and its URL may change. Not read

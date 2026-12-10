@@ -24,6 +24,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -70,5 +71,11 @@ internal object NextEventPreviewData {
         date: LocalDate = today,
     ) = event(title = title, location = location, date = date, meetUrl = MEET_URL, mapsQuery = location)
 
-    fun state(event: NextEventUi?) = CalendarWidgetsState(today = today, event = event, nextRefresh = Instant.DISTANT_FUTURE)
+    fun state(event: NextEventUi?) = CalendarWidgetsState(
+        today = today,
+        timeZone = TimeZone.of("Europe/Zurich"),
+        event = event,
+        planning = emptyList(),
+        nextRefresh = Instant.DISTANT_FUTURE,
+    )
 }
