@@ -28,6 +28,7 @@ import com.infomaniak.core.filetypes.FileType
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Bell
 import com.infomaniak.designsystem.icons.symbols.BubbleTopRightCircle
+import com.infomaniak.designsystem.icons.symbols.Envelope
 import com.infomaniak.designsystem.icons.symbols.Symbol
 import kotlinx.parcelize.Parcelize
 import java.util.UUID
@@ -79,7 +80,7 @@ data class EventDetailUi(
     ) : Parcelable {
         @Immutable
         enum class Type(val icon: Symbol, @StringRes val label: Int) {
-            Email(EsdsIcons.Bell, R.string.notificationTypeEmail),
+            Email(EsdsIcons.Envelope, R.string.notificationTypeEmail),
             Push(EsdsIcons.BubbleTopRightCircle, R.string.notificationTypePush),
         }
     }

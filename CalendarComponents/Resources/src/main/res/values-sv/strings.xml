@@ -17,7 +17,6 @@
   -->
 <resources>
     <string name="addEventLabel">Lägg till</string>
-    <string name="alarmOffsetNone">Ingen</string>
     <string name="allDayLabel">Hela dagen</string>
     <string name="attendeeIncompleteEmailMessage">Fyll i hela e-postadressen för att lägga till den</string>
     <string name="attendees">Deltagare</string>
@@ -85,7 +84,10 @@
         <item quantity="other">%d minuter</item>
     </plurals>
     <string name="noAttendeesLabel">Inga</string>
+    <string name="notificationAfterAt">%1$s efter kl. %2$s</string>
     <string name="notificationAllDay">Hela dagen</string>
+    <string name="notificationBeforeAt">%1$s före kl. %2$s</string>
+    <string name="notificationOnTheDayAt">Samma dag kl. %1$s</string>
     <string name="notificationTimeAfter">%1$s efter</string>
     <string name="notificationTimeAtStart">Vid evenemangets tidpunkt</string>
     <string name="notificationTimeBefore">%1$s innan</string>

@@ -22,17 +22,21 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.infomaniak.calendar.components.resources.R
+import com.infomaniak.core.common.utils.SECONDS_IN_A_DAY
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import java.util.Locale
+import kotlin.math.absoluteValue
 import kotlin.time.Duration
 import kotlin.time.Instant
 
 private const val SHORT_NUMERIC_DATE_SKELETON = "dM"
 private const val SHORT_NUMERIC_DATE_WITH_YEAR_SKELETON = "yMd"
 
+//region Exposed formatting methods
 /** `9/17, 05:30PM`, showing the year as well if it's not the current year. */
 @Composable
 fun Instant.formatDateTime(
@@ -48,14 +52,16 @@ fun Instant.formatDateTime(
     return joinDateAndTime(formattedDate, formattedTime, locale)
 }
 
-internal fun LocalDate.formatShortNumericDate(locale: Locale, currentYear: Int): String {
-    val skeleton = if (year == currentYear) {
-        SHORT_NUMERIC_DATE_SKELETON
-    } else {
-        SHORT_NUMERIC_DATE_WITH_YEAR_SKELETON
-    }
-
-    return format(skeleton, locale)
+/**
+ * The text of a reminder offset before or after the event's start.
+ *
+ * An all-day event, which starts at midnight, reads it as a day (or on the same day) and a time of day (`1 day before at 9:00 AM`,
+ * see [formatAllDayOffset]); a timed event reads it as a duration from its start (`15 minutes before`,
+ * see [formatDurationOffset]).
+ */
+@Composable
+fun Duration.formatReminderOffset(isAllDay: Boolean): String {
+    return if (isAllDay) formatAllDayOffset() else formatDurationOffset()
 }
 
 /** `1 hour, 30 minutes before`, `At the event time`, `2 days after`, weeks being the largest unit of duration we display. */
@@ -83,6 +89,40 @@ fun Duration.formatDuration(): String {
         val days = (totalDays % DateTimeUnit.WEEK.days).toInt()
         return formatDurationParts(weeks, days, hours, minutes)
     }
+}
+
+//region Underlying testable logic
+/**
+ * An all-day event's reminder [this] long before/after its start, midnight. How many days/weeks before or after,
+ * and at what time.
+ *
+ * `1 day before at 9:00 AM`, `1 week before at 9:00 AM`, `On the day at 9:00 AM`, `2 days after at 9:00 AM`.
+ */
+@Composable
+internal fun Duration.formatAllDayOffset(): String {
+    val time = LocalTime.fromSecondOfDay(inWholeSeconds.mod(SECONDS_IN_A_DAY).toInt()).formatExplicitTimeLabel()
+    val dayOffset = inWholeSeconds.floorDiv(SECONDS_IN_A_DAY).toInt()
+    if (dayOffset == 0) return stringResource(R.string.notificationOnTheDayAt, time)
+
+    val days = dayOffset.absoluteValue
+    val weeks = days / DateTimeUnit.WEEK.days
+    val amount = if (days % DateTimeUnit.WEEK.days == 0) {
+        pluralStringResource(R.plurals.weekAmount, weeks, weeks)
+    } else {
+        pluralStringResource(R.plurals.dayAmount, days, days)
+    }
+    val format = if (dayOffset < 0) R.string.notificationBeforeAt else R.string.notificationAfterAt
+    return stringResource(format, amount, time)
+}
+
+internal fun LocalDate.formatShortNumericDate(locale: Locale, currentYear: Int): String {
+    val skeleton = if (year == currentYear) {
+        SHORT_NUMERIC_DATE_SKELETON
+    } else {
+        SHORT_NUMERIC_DATE_WITH_YEAR_SKELETON
+    }
+
+    return format(skeleton, locale)
 }
 
 @Composable

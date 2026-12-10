@@ -17,7 +17,6 @@
   -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="ImpliedQuantity">
     <string name="addEventLabel">Adicionar</string>
-    <string name="alarmOffsetNone">Nenhum</string>
     <string name="allDayLabel">O dia todo</string>
     <string name="attendeeIncompleteEmailMessage">Complete o endereço de email para o adicionar</string>
     <string name="attendees">Convidados</string>
@@ -85,7 +84,10 @@
         <item quantity="other">%d minutos</item>
     </plurals>
     <string name="noAttendeesLabel">Nenhum</string>
+    <string name="notificationAfterAt">%1$s depois às %2$s</string>
     <string name="notificationAllDay">O dia todo</string>
+    <string name="notificationBeforeAt">%1$s antes às %2$s</string>
+    <string name="notificationOnTheDayAt">No mesmo dia às %1$s</string>
     <string name="notificationTimeAfter">%1$s depois</string>
     <string name="notificationTimeAtStart">No momento do evento</string>
     <string name="notificationTimeBefore">%1$s antes</string>

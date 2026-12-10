@@ -200,7 +200,7 @@ fun rememberDateAndTimeState(
  * The start is the next full hour if the date is today, and the end is [eventDuration] after the start.
  * Otherwise, the start is 8:00 AM on the given date, and the end is [eventDuration] after the start.
  */
-internal fun computeDefaultValues(
+fun computeDefaultValues(
     date: LocalDate,
     timeZone: TimeZone,
     eventDuration: Duration,
@@ -210,7 +210,7 @@ internal fun computeDefaultValues(
     val (start, end) = if (isToday) {
         Clock.System.now().nextWholeHour(timeZone, eventDuration)
     } else {
-        date.atHeightInTheMorning(timeZone, eventDuration)
+        date.atEightInTheMorning(timeZone, eventDuration)
     }
 
     return start to end
@@ -226,7 +226,7 @@ private fun Instant.nextWholeHour(timeZone: TimeZone, eventDuration: Duration): 
     return start to end
 }
 
-private fun LocalDate.atHeightInTheMorning(timeZone: TimeZone, eventDuration: Duration): Pair<LocalDateTime, LocalDateTime> {
+fun LocalDate.atEightInTheMorning(timeZone: TimeZone, eventDuration: Duration): Pair<LocalDateTime, LocalDateTime> {
     val start = atTime(8, 0)
     val end = start.toInstant(timeZone).plus(eventDuration).toLocalDateTime(timeZone)
 
