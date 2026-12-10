@@ -25,9 +25,9 @@ import androidx.compose.ui.unit.max
  * How the event card fills the height its texts have below the event's title and timing, always shown. Its quick
  * actions first, on a row of their own, or sharing the location's line when no row is left and it leaves enough width
  * to read it, never the timing's. The location makes room for them otherwise, and without room left, they're left out
- * (the event detail has them). The title and the location then get the lines left in turn, as long as they still need
- * some, then the remaining ones in case the launcher's font lays them out longer: they're only ellipsized when they
- * don't fit.
+ * (the event detail has them). The title, up to [TitleMaxLines], and the location then get the lines left in turn, as
+ * long as they still need some, then the remaining ones in case the launcher's font lays them out longer: they're only
+ * ellipsized when they don't fit.
  */
 data class NextEventCardLayout(
     val titleMaxLines: Int,
@@ -41,6 +41,9 @@ data class NextEventCardLayout(
 
         /** The narrowest a location is still worth reading beside the actions: about 8 characters. */
         internal val MinLocationWidth = 48.dp
+
+        /** The most lines the title takes, leaving the rest of the card to the location and the actions. */
+        internal const val TitleMaxLines = 2
 
         /**
          * Lays the card's texts out in [textWidth] by [textHeight], with [actionsWidth] by [actionsHeight] of actions
@@ -106,8 +109,8 @@ data class NextEventCardLayout(
                     }
                 } while (hasGrown)
             }
-            grow(titleNeed, locationNeed)
-            grow(Int.MAX_VALUE, Int.MAX_VALUE)
+            grow(titleNeed.coerceAtMost(TitleMaxLines), locationNeed)
+            grow(TitleMaxLines, Int.MAX_VALUE)
 
             return NextEventCardLayout(titleMaxLines, locationMaxLines, placement)
         }
