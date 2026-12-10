@@ -93,6 +93,7 @@ import com.infomaniak.scrollpicker.R as RPicker
 @Composable
 fun CustomRecurrence(
     recurrenceState: RecurrenceState,
+    firstDayOfWeek: DayOfWeek,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -102,13 +103,17 @@ fun CustomRecurrence(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        RecurrenceSection(recurrenceState)
+        RecurrenceSection(recurrenceState, firstDayOfWeek)
         RecurrenceEndSection(recurrenceState)
     }
 }
 
 @Composable
-private fun RecurrenceSection(recurrenceState: RecurrenceState, modifier: Modifier = Modifier) {
+private fun RecurrenceSection(
+    recurrenceState: RecurrenceState,
+    firstDayOfWeek: DayOfWeek,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier = modifier) {
         Header(stringResource(R.string.recurrenceEvery))
         Card(
@@ -129,7 +134,7 @@ private fun RecurrenceSection(recurrenceState: RecurrenceState, modifier: Modifi
                 when (unit) {
                     BigDurationScrollPickerUnit.Day -> Unit
                     BigDurationScrollPickerUnit.Week -> DayOfWeekPicker(
-                        firstDayOfWeek = DayOfWeek.MONDAY, // TODO: First day of week
+                        firstDayOfWeek = firstDayOfWeek,
                         selectedDays = recurrenceState.selectedDays,
                     )
                     BigDurationScrollPickerUnit.Month -> DayOfMonthPicker(
@@ -330,7 +335,6 @@ private fun OccurrenceLimitPicker(
             contentDescription = stringResource(RPicker.string.contentDescriptionAmount),
             state = state,
             modifier = Modifier.width(ScrollPickerDefaults.MinWheelWidth),
-            loop = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
             onInput = String::toIntOrNull,
         )
@@ -465,6 +469,7 @@ private fun Preview() {
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             CustomRecurrence(
                 modifier = Modifier.padding(16.dp),
+                firstDayOfWeek = DayOfWeek.MONDAY,
                 recurrenceState = remember {
                     RecurrenceState(
                         eventStartDate = LocalDate(2026, 1, 1),
