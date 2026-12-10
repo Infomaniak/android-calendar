@@ -30,19 +30,19 @@ class NextEventCardLayoutTest {
     fun `the actions get their own row when a line is left`() {
         assertEquals(
             NextEventCardLayout(1, 1, NextEventActionsPlacement.OwnRow),
-            layout(textWidth = NarrowRegularText, textHeight = 80.dp, actionsWidth = RegularActions, actionsHeight = 24.dp),
+            layout(textHeight = 90.dp, actionsWidth = RegularActions, actionsHeight = RegularButton),
         )
         assertEquals(
             NextEventCardLayout(1, 0, NextEventActionsPlacement.OwnRow),
-            layout(location = null, textHeight = CompactText),
+            layout(location = null, textHeight = CompactTodayText),
         )
     }
 
     @Test
     fun `the actions share the location's line when none is left and it stays wide enough`() {
         assertEquals(
-            NextEventCardLayout(1, 1, NextEventActionsPlacement.BesideLocation),
-            layout(textHeight = CompactText),
+            NextEventCardLayout(1, 2, NextEventActionsPlacement.BesideLocation),
+            layout(textHeight = CompactTodayText),
         )
     }
 
@@ -50,16 +50,17 @@ class NextEventCardLayoutTest {
     fun `a location too narrow beside the actions makes room for their own row`() {
         assertEquals(
             NextEventCardLayout(1, 0, NextEventActionsPlacement.OwnRow),
-            layout(textWidth = 78.dp, textHeight = CompactText),
+            layout(textWidth = 78.dp, textHeight = CompactTodayText),
         )
     }
 
     @Test
-    fun `the actions never share the timing's line, left out when it fills the card`() {
+    fun `the actions never share the timing's line, left out when there's no room for them`() {
         assertEquals(
             NextEventCardLayout(1, 0, NextEventActionsPlacement.None),
             layout(timingLines = 2, textHeight = CompactText),
         )
+        assertEquals(NextEventCardLayout(1, 1, NextEventActionsPlacement.None), layout(textHeight = CompactText))
     }
 
     @Test
@@ -75,70 +76,62 @@ class NextEventCardLayoutTest {
     }
 
     @Test
-    fun `long texts share the free height, ellipsized only beyond it`() {
+    fun `long texts share the free height, the title in two lines at most`() {
         val layout = layout(
             title = "Quarterly planning with the whole product team",
             location = "Infomaniak, Rue Eugène-Marziano 25, 1227 Les Acacias",
-            textWidth = 86.dp,
             textHeight = TallText,
             actionsWidth = RegularActions,
-            actionsHeight = 24.dp,
+            actionsHeight = RegularButton,
         )
 
-        assertEquals(NextEventCardLayout(3, 2, NextEventActionsPlacement.OwnRow), layout)
+        assertEquals(NextEventCardLayout(2, 3, NextEventActionsPlacement.OwnRow), layout)
     }
 
     @Test
     fun `short texts keep the free height in case the launcher lays them out longer, without overflowing`() {
         val layout = layout(textWidth = 86.dp, textHeight = TallText, actionsWidth = 0.dp, actionsHeight = 0.dp)
 
-        assertEquals(NextEventCardLayout(4, 3, NextEventActionsPlacement.None), layout)
+        assertEquals(NextEventCardLayout(2, 5, NextEventActionsPlacement.None), layout)
         val height = textHeight(TitleFontSize, layout.titleMaxLines) + textHeight(DetailFontSize, 1) +
             textHeight(DetailFontSize, layout.locationMaxLines)
         assertTrue(height <= TallText)
     }
 
     @Test
-    fun `explicit line breaks count, and a location needing fewer lines leaves them to the title`() {
-        val layout = layout(title = "A\nB\nC\nD\nE", textWidth = 86.dp, textHeight = TallText, actionsWidth = 0.dp, actionsHeight = 0.dp)
-
-        assertEquals(NextEventCardLayout(6, 1, NextEventActionsPlacement.None), layout)
-    }
-
-    @Test
-    fun `the lines a location is measured to need are the only ones it keeps from the title`() {
-        val title = "A\nB\nC\nD\nE\nF"
-        val location = "Office in Illinois"
-        fun layout(locationLines: Int) = layout(
+    fun `the lines a title is measured to need are the only ones it keeps from the location`() {
+        val title = "Office in Illinois"
+        fun layout(titleLines: Int) = layout(
             title = title,
-            location = location,
+            location = "A\nB\nC\nD\nE\nF",
             textWidth = 86.dp,
-            textHeight = 137.dp,
+            textHeight = TallText,
             actionsWidth = 0.dp,
             actionsHeight = 0.dp,
             lineCounter = { text, fontSize, width, isBold ->
-                if (text == location) locationLines else FakeLineCounter.lines(text, fontSize, width, isBold)
+                if (text == title) titleLines else FakeLineCounter.lines(text, fontSize, width, isBold)
             },
         )
 
-        assertEquals(NextEventCardLayout(6, 1, NextEventActionsPlacement.None), layout(locationLines = 1))
-        assertEquals(NextEventCardLayout(5, 2, NextEventActionsPlacement.None), layout(locationLines = 2))
+        assertEquals(NextEventCardLayout(1, 6, NextEventActionsPlacement.None), layout(titleLines = 1))
+        assertEquals(NextEventCardLayout(2, 5, NextEventActionsPlacement.None), layout(titleLines = 2))
     }
 
     @Test
     fun `a wrapping timing keeps its height while the title grows`() {
+        val textHeight = 60.dp
         val layout = layout(
-            title = "Quarterly planning with the whole product team and its partners from every office",
+            title = "Quarterly planning with the whole product team",
             location = null,
             timingLines = 2,
             textWidth = NarrowRegularText,
-            textHeight = TallText,
+            textHeight = textHeight,
             actionsWidth = 0.dp,
             actionsHeight = 0.dp,
         )
 
-        assertEquals(NextEventCardLayout(6, 0, NextEventActionsPlacement.None), layout)
-        assertTrue(textHeight(TitleFontSize, layout.titleMaxLines) + textHeight(DetailFontSize, 2) <= TallText)
+        assertEquals(NextEventCardLayout(1, 0, NextEventActionsPlacement.None), layout)
+        assertTrue(textHeight(TitleFontSize, layout.titleMaxLines) + textHeight(DetailFontSize, 2) <= textHeight)
     }
 
     private fun layout(
@@ -148,7 +141,7 @@ class NextEventCardLayoutTest {
         textWidth: Dp = WideCompactText,
         textHeight: Dp,
         actionsWidth: Dp = CompactActions,
-        actionsHeight: Dp = 16.dp,
+        actionsHeight: Dp = CompactButton,
         lineCounter: NextEventLineCounter = FakeLineCounter,
     ) = NextEventCardLayout.of(
         title = title,
@@ -175,11 +168,14 @@ class NextEventCardLayoutTest {
         // The texts' width in the widget's narrowest regular and widest compact sizes, from NextEventCard's measures.
         val NarrowRegularText = 66.dp
         val WideCompactText = 148.dp
-        // The texts' height in the smallest compact widget, under a day, and in a taller regular one.
+        // The texts' height in the smallest compact widget, under a day and today, and in a taller regular one.
         val CompactText = 52.dp
+        val CompactTodayText = 67.dp
         val TallText = 134.dp
-        // Both actions' width, compact and regular.
-        val CompactActions = 56.dp
-        val RegularActions = 72.dp
+        // A button's size and both actions' width, small and regular, from NextEventCard's measures.
+        val CompactButton = 20.dp
+        val RegularButton = 36.dp
+        val CompactActions = 64.dp
+        val RegularActions = 96.dp
     }
 }

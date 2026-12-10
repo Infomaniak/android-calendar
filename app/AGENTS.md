@@ -277,7 +277,10 @@ app/
   detail's `geo:` query, the shared `EventSummary.mapsQuery()`) as round accent buttons at the bottom end, their icon
   black or white by the WCAG contrast ratio. They open the other app straight from the widget, and are only offered
   when an app resolves their intent (the manifest's `<queries>` for `geo` views and browsable `https` ones). Each button
-  is laid over the card with a touch area larger than its circle, the texts leaving its room. Ripples stay round on
+  is laid over the card with a touch area larger than its circle, the texts leaving its room: an ESDS icon token sizes
+  its icon (`icon.sizeMd`, or `icon.sizeXs` for small buttons), the circle adding an even spacing margin around it.
+  The buttons are small on compact cards, or when the regular ones would reach past the texts' start
+  (`nextEventHasSmallActions`). Ripples stay round on
   every API level: the action buttons and the "+" button, whose touch areas are larger than their circles, turn off
   their touch area's ripple (`widget_no_ripple`) and draw `widget_circle_ripple` over their circle instead; the touch
   area's pressed state reaches the circle, which isn't clickable itself. `NextEventCardLayout`
@@ -289,7 +292,8 @@ app/
   line breaking and hyphenation, bold for the title, the timing a dp narrower so a launcher font a bit wider never clips
   it (unit tests inject a fake counter; `NextEventLineCounterTest`, instrumented, checks the real one). The buttons go on their own row, else beside the location while it
   keeps a readable width, else on their own row instead of the location, else they are left out. They never go beside
-  the timing, which always shows in full. The title and the location then wrap over the lines still free, one at a time
+  the timing, which always shows in full. The title, two lines at most (`NextEventCardLayout.TitleMaxLines`) so the
+  buttons keep their room, and the location then wrap over the lines still free, one at a time
   while they need some (a text needing fewer leaves its lines to the other), then in case the launcher lays them out longer
   (`titleMaxLines`, `locationMaxLines`), ellipsized only past them. `NextEventRepository`
   (app-scoped) observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone` and, for the event shown only,
