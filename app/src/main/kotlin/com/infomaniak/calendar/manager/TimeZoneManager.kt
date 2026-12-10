@@ -54,11 +54,16 @@ class TimeZoneManager(private val appContext: Context, settingsDataValues: Setti
         .distinctUntilChanged()
 
     private fun observeDeviceTimeZone(): Flow<TimeZone> = callbackFlow {
+        val initializationLock = Any()
+        var receivedBroadcast = false
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 // The broadcast names the new zone: the process' default zone may not be updated yet when it's received
                 val zoneId = intent.getStringExtra(Intent.EXTRA_TIMEZONE)
-                trySend(zoneId?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault())
+                synchronized(initializationLock) {
+                    receivedBroadcast = true
+                    trySend(zoneId?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault())
+                }
             }
         }
         ContextCompat.registerReceiver(
@@ -68,7 +73,9 @@ class TimeZoneManager(private val appContext: Context, settingsDataValues: Setti
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         // Read once registered, so that no change can be missed in between
-        send(SettingTimeZone.Automatic.toTimeZone())
+        synchronized(initializationLock) {
+            if (!receivedBroadcast) trySend(SettingTimeZone.Automatic.toTimeZone())
+        }
         awaitClose { appContext.unregisterReceiver(receiver) }
     }.conflate()
 }
