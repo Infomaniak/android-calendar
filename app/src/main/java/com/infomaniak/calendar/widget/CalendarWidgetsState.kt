@@ -15,18 +15,19 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-package com.infomaniak.calendar.widget.nextEvent
+package com.infomaniak.calendar.widget
 
 import androidx.compose.runtime.Immutable
+import com.infomaniak.calendar.widget.nextEvent.NextEventUi
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
 /**
- * What the next event widget shows: [today] in the settings time zone and the [event] to come, if any. It must be
- * refreshed at [nextRefresh], when the event or the day changes.
+ * What the calendar widgets show: [today] in the settings time zone and the [event] to come, if any. It must be refreshed
+ * at [nextRefresh], when the event or the day changes.
  */
 @Immutable
-data class NextEventWidgetState(
+data class CalendarWidgetsState(
     val today: LocalDate,
     val event: NextEventUi?,
     val nextRefresh: Instant,

@@ -38,10 +38,8 @@ import com.infomaniak.calendar.model.settings.toTimeZone
 import com.infomaniak.calendar.notification.AlarmScheduler
 import com.infomaniak.calendar.widget.date.DateWidget
 import com.infomaniak.calendar.widget.date.DateWidgetReceiver
-import com.infomaniak.calendar.widget.nextEvent.NextEventRepository
 import com.infomaniak.calendar.widget.nextEvent.NextEventWidget
 import com.infomaniak.calendar.widget.nextEvent.NextEventWidgetReceiver
-import com.infomaniak.calendar.widget.nextEvent.NextEventWidgetState
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -86,7 +84,7 @@ import kotlin.time.Instant
 @SingleIn(AppScope::class)
 class CalendarWidgetsUpdater(
     private val appContext: Context,
-    private val repository: NextEventRepository,
+    private val repository: CalendarWidgetsRepository,
     private val alarmScheduler: AlarmScheduler,
     private val timeZoneManager: TimeZoneManager,
 ) {
@@ -97,14 +95,14 @@ class CalendarWidgetsUpdater(
     private val alarmManager by lazy { appContext.getSystemService<AlarmManager>() }
     private val widgetChanges = MutableStateFlow(0)
     private val refreshRequests = CoalescedRequests()
-    private val _state = MutableStateFlow<NextEventWidgetState?>(null)
+    private val _state = MutableStateFlow<CalendarWidgetsState?>(null)
     // The day and event the last published state shows, both of which the repository's observation depends on.
     private val observedShown = MutableStateFlow<Pair<LocalDate, OccurrenceId?>?>(null)
     private val stateLock = Any()
     private var stateGeneration = 0L // Guarded by stateLock.
 
     /** What the widgets show, set by the latest refresh, `null` while none is shown. */
-    val state: StateFlow<NextEventWidgetState?> = _state.asStateFlow()
+    val state: StateFlow<CalendarWidgetsState?> = _state.asStateFlow()
 
     // Kept from the previous run if the settings' can't be read, the automatic one if it never was.
     private var timeZone: TimeZone = SettingTimeZone.Automatic.toTimeZone()

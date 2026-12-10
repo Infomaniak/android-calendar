@@ -31,7 +31,7 @@ app/src/main/java/com/infomaniak/calendar/
 │   │                               # what they share: CalendarWidgetsUpdater (state and refresh of every widget), CalendarWidgetsRefreshReceiver, CalendarWidgetReceiver,
 │   │                               # CalendarWidgetFormatting, CoalescedRequests, WidgetTextMeasures
 │   ├── date/                       # "Date" widget (resizable, 2×2 by default): DateWidget + its receiver, Glance UI and text sizes
-│   └── nextEvent/                  # "Next event" 2×2 widget: NextEventFinder (pure selection), NextEventRepository (its state),
+│   └── nextEvent/                  # "Next event" 2×2 widget: NextEventFinder (pure selection), CalendarWidgetsRepository (its state),
 │                                   # NextEventWidget + its receiver, Glance UI and formatters
 ├── di/
 │   ├── AppGraph.kt                 # Metro @DependencyGraph (AppScope) — inherits CalendarCoreGraph, ViewModelGraph (metrox) + worker support
@@ -300,7 +300,7 @@ app/
   the timing, which always shows in full. The title, two lines at most (`NextEventCardLayout.TitleMaxLines`) so the
   buttons keep their room, and the location then wrap over the lines still free, one at a time
   while they need some (a text needing fewer leaves its lines to the other), then in case the launcher lays them out longer
-  (`titleMaxLines`, `locationMaxLines`), ellipsized only past them. `NextEventRepository`
+  (`titleMaxLines`, `locationMaxLines`), ellipsized only past them. `CalendarWidgetsRepository`
   (app-scoped) observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone` and, for the event shown only,
   its kMeet URL (`observeOccurrence`, as a summary only tells if it has a room), restarted when the shown event changes;
   not read within 2 s, below the updater's whole-state timeout, the event is first published with the last URL observed
@@ -319,7 +319,7 @@ app/
   replaces the transition alarm with the one it calls for, draws it (`updateAll` of every kind) and only then cancels the
   retry, if every kind was drawn and the transition alarm was registered, so a timeout or failure never loses an alarm. The transition alarm is non-wakeup,
   exact when `AlarmScheduler.canScheduleExactAlarms()` allows it (inexact if that fails, doubled by an inexact one on
-  API 31–32, where revoking the access silently cancels exact alarms), at `NextEventWidgetState.nextRefresh`
+  API 31–32, where revoking the access silently cancels exact alarms), at `CalendarWidgetsState.nextRefresh`
   (`NextEventFinder.nextRefresh`: the shown event's start, or its end once started, or midnight if sooner; data changes
   come through the observed flow). The updater's `today` is published by every run before the events are read, `null`
   until the settings time zone is read, so a failed events read never leaves the date stale: that run still redraws it
