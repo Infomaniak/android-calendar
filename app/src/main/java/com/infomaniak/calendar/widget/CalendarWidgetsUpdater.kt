@@ -75,8 +75,8 @@ import kotlin.time.Instant
 /**
  * Keeps the calendar widgets up to date while some are on the home screen: redrawn whenever what they show changes, and
  * woken up by an alarm when the time moves it on (an event ends or starts, the day changes), exact when allowed. Every
- * widget kind but the date one is drawn from the same [state], the next event's. The date is [today], read by every run before
- * the events, so a failed read can't leave it stale.
+ * widget kind but the date one is drawn from the same [state], the events'. The date is [today], read by every run
+ * before the events, so a failed read can't leave it stale.
  *
  * Every trigger only requests a refresh, run by a single worker one at a time: it arms a retry first, so an alarm is
  * always set whatever happens next, then reads the state at that time, sets the alarm it calls for, draws it and only then
