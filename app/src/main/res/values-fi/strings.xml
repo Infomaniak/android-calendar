@@ -46,6 +46,8 @@
     <string name="nextEventWidgetEmpty">Ei tapahtumia</string>
     <string name="nextEventWidgetName">Seuraava tapahtuma</string>
     <string name="nextEventWidgetTomorrow">Huomenna</string>
+    <string name="planningWidgetName">Suunnittelu</string>
+    <string name="planningWidgetDescription">Seuraavat 7 päivääsi yhdellä silmäyksellä</string>
     <string name="noWritableCalendar">Muokattavaa kalenteria ei löytynyt</string>
     <string name="notificationActionOpenMap">Avaa kartta</string>
     <plurals name="notificationActionSnooze">

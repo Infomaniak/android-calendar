@@ -46,6 +46,8 @@
     <string name="nextEventWidgetEmpty">Inget evenemang</string>
     <string name="nextEventWidgetName">Nästa evenemang</string>
     <string name="nextEventWidgetTomorrow">Imorgon</string>
+    <string name="planningWidgetName">Planering</string>
+    <string name="planningWidgetDescription">Dina kommande 7 dagar i en överblick</string>
     <string name="noWritableCalendar">Ingen redigerbar kalender hittades</string>
     <string name="notificationActionOpenMap">Öppna karta</string>
     <plurals name="notificationActionSnooze">
