@@ -17,29 +17,11 @@
  */
 package com.infomaniak.calendar.widget.nextEvent
 
-import android.appwidget.AppWidgetManager
-import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import com.infomaniak.calendar.extensions.appGraph
+import com.infomaniak.calendar.widget.CalendarWidgetReceiver
 
 /** Provides the next event widget to the launcher. */
-class NextEventWidgetReceiver : GlanceAppWidgetReceiver() {
+class NextEventWidgetReceiver : CalendarWidgetReceiver() {
 
     override val glanceAppWidget: GlanceAppWidget = NextEventWidget()
-
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        super.onUpdate(context, appWidgetManager, appWidgetIds)
-        context.appGraph.nextEventWidgetUpdater.onWidgetsChanged()
-    }
-
-    override fun onEnabled(context: Context) {
-        super.onEnabled(context)
-        context.appGraph.nextEventWidgetUpdater.onWidgetsChanged()
-    }
-
-    override fun onDisabled(context: Context) {
-        super.onDisabled(context)
-        context.appGraph.nextEventWidgetUpdater.onLastWidgetRemoved()
-    }
 }

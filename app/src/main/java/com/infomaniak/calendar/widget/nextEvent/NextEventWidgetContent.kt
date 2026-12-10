@@ -52,6 +52,9 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
+import com.infomaniak.calendar.widget.toScaledDp
+import com.infomaniak.calendar.widget.textHeight
+import com.infomaniak.calendar.widget.fontWeightAdjustmentCompat
 import com.infomaniak.calendar.MainActivity
 import com.infomaniak.calendar.R
 import com.infomaniak.calendar.widget.CalendarWidgetTheme

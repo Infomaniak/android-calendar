@@ -140,7 +140,7 @@
         </receiver>
 
         <receiver
-            android:name=".widget.nextEvent.NextEventWidgetRefreshReceiver"
+            android:name=".widget.CalendarWidgetsRefreshReceiver"
             android:exported="false" />
     </application>
 </manifest>

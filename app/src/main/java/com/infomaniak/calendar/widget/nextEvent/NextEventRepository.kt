@@ -142,7 +142,7 @@ class NextEventRepository(
     companion object {
         private const val TAG = "NextEventRepository"
         private const val LOOK_AHEAD_DAYS = 30
-        // Well within the time the widget's updater gives the whole state, NextEventWidgetUpdater's StateTimeout.
+        // Well within the time the widget's updater gives the whole state, CalendarWidgetsUpdater's StateTimeout.
         private val MeetUrlTimeout = 2.seconds
     }
 }

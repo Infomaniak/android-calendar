@@ -27,9 +27,11 @@ app/src/main/java/com/infomaniak/calendar/
 ├── MainActivity.kt                 # Single Activity, hosts Compose content; navigates to an intent's PendingDestination once connected
 ├── MatomoCalendar.kt               # Matomo tracker (implements Core's Matomo interface)
 ├── notification/                   # Event notifications & AlarmManager scheduling (AlarmScheduler, AlarmReceiver, BootReceiver, NotificationHelper, CalendarNotificationChannels)
-├── widget/                         # Home screen widgets (Jetpack Glance): CalendarWidgetTheme (the app's colors, following the system's theme)
+├── widget/                         # Home screen widgets (Jetpack Glance): CalendarWidgetTheme (the app's colors, following the system's theme),
+│   │                               # what they share: CalendarWidgetsUpdater (state and refresh of every widget), CalendarWidgetsRefreshReceiver, CalendarWidgetReceiver,
+│   │                               # CalendarWidgetFormatting, CoalescedRequests, WidgetTextMeasures
 │   └── nextEvent/                  # "Next event" 2×2 widget: NextEventFinder (pure selection), NextEventRepository (its state),
-│                                   # NextEventWidget + its receivers and NextEventWidgetUpdater (refresh), Glance UI and formatters
+│                                   # NextEventWidget + its receiver, Glance UI and formatters
 ├── di/
 │   ├── AppGraph.kt                 # Metro @DependencyGraph (AppScope) — inherits CalendarCoreGraph, ViewModelGraph (metrox) + worker support
 │   └── metroAndroidExtensions/     # Portable Metro↔Android glue (no :app coupling)
@@ -289,7 +291,7 @@ app/
   fits the texts and buttons in the card's free height, from their widths and heights (`nextEventCardTextWidth`,
   `nextEventCardTextHeight`, `nextEventActionsWidth`), the timing's lines reserved before the title grows. Glance
   doesn't measure its texts: their heights are estimated from the font size scaled by the user's font scale
-  (`NextEventTextMeasures`, from the font's metrics checked on device), and their lines measured by a
+  (`WidgetTextMeasures`, shared by the widgets, from the font's metrics checked on device), and their lines measured by a
   `NextEventLineCounter`: `measuringLineCounter` lays them out in a `StaticLayout` with a default-theme TextView's paint,
   line breaking and hyphenation, bold for the title, the timing a dp narrower so a launcher font a bit wider never clips
   it (unit tests inject a fake counter; `NextEventLineCounterTest`, instrumented, checks the real one). The buttons go on their own row, else beside the location while it
@@ -301,24 +303,25 @@ app/
   (app-scoped) observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone` and, for the event shown only,
   its kMeet URL (`observeOccurrence`, as a summary only tells if it has a room), restarted when the shown event changes;
   not read within 2 s, below the updater's whole-state timeout, the event is first published with the last URL observed
-  for it (`LastKnownValue`, forgotten once its room is removed), so a URL read late still reaches the refresh it triggers. `NextEventWidgetUpdater`
-  (started from `MainApplication`) owns the drawn `state` (dropped as soon as `onDisabled` reports the last widget
-  removed, a run that read it before then not publishing it; the widget waits for one before `provideContent`) and
-  refreshes through a single worker (`CoalescedRequests`): triggers only request a refresh, coalesced while one runs.
+  for it (`LastKnownValue`, forgotten once its room is removed), so a URL read late still reaches the refresh it triggers. `CalendarWidgetsUpdater`
+  (started from `MainApplication`) serves every widget kind and owns the drawn
+  `state` (dropped as soon as `onDisabled` reports that no widget of any kind remains, a run that read it before then not
+  publishing it; the widgets wait for one before `provideContent`) and refreshes through a single worker
+  (`CoalescedRequests`): triggers only request a refresh, coalesced while one runs, and a run redraws every kind.
   They are the repository's changes, collected only while widgets exist (and again from each new day or event a run reads,
-  so its 30 days range and the observed kMeet room follow), `NextEventWidgetReceiver` (`onUpdate` / `onEnabled` /
-  `onDisabled`, exported for system widget broadcasts and protected by `android.permission.BIND_APPWIDGET`), and the
+  so its 30 days range and the observed kMeet room follow), `NextEventWidgetReceiver` (a `CalendarWidgetReceiver`, which reports `onUpdate` / `onEnabled` /
+  `onDisabled` to the updater; exported for system widget broadcasts and protected by `android.permission.BIND_APPWIDGET`), and the
   non-exported
-  `NextEventWidgetRefreshReceiver` and `BootReceiver` (boot, time / format / time zone change; side by side with the
-  reminders sync), which await it within `BroadcastRefreshTimeout`. Each run arms a 15 min inexact retry first (its own
+  `CalendarWidgetsRefreshReceiver` and `BootReceiver` (boot, time / format / time zone change; side by side with the
+  reminders sync), which await it within `CalendarWidgetsUpdater.BroadcastRefreshTimeout`. Each run arms a 15 min inexact retry first (its own
   alarm, so the previous transition keeps its deadline), then reads the state at that time (`loadState`, bounded),
-  replaces the transition alarm with the one it calls for, draws it (`updateAll`) and only then cancels the retry, if
-  the transition alarm was registered, so a timeout or failure never loses an alarm. The transition alarm is non-wakeup,
+  replaces the transition alarm with the one it calls for, draws it (`updateAll` of every kind) and only then cancels the
+  retry, if every kind was drawn and the transition alarm was registered, so a timeout or failure never loses an alarm. The transition alarm is non-wakeup,
   exact when `AlarmScheduler.canScheduleExactAlarms()` allows it (inexact if that fails, doubled by an inexact one on
   API 31–32, where revoking the access silently cancels exact alarms), at `NextEventWidgetState.nextRefresh`
   (`NextEventFinder.nextRefresh`: the shown event's start, or its end once started, or midnight if sooner; data changes
   come through the observed flow). A configuration change (an app language picked in the system settings sends no
-  broadcast) requests a run too, which publishes `NextEventWidgetFormatting` (locales, 12/24 h, and the font scale, bold
+  broadcast) requests a run too, which publishes `CalendarWidgetFormatting` (locales, 12/24 h, and the font scale, bold
   text setting and display density the card's lines are measured with): the content is keyed on it, as an unchanged
   state wouldn't compose it again in the new language or measure its lines again. It also tracks night mode and the
   system contrast level (a `UiModeManager` listener requests a refresh while the process runs): both Glance day/night

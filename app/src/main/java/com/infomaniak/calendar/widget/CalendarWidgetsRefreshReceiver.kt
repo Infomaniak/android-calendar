@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-package com.infomaniak.calendar.widget.nextEvent
+package com.infomaniak.calendar.widget
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -26,8 +26,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Refreshes the next event widgets at the time [NextEventWidgetUpdater] scheduled, when what they show moves on. */
-class NextEventWidgetRefreshReceiver : BroadcastReceiver() {
+/** Refreshes the calendar widgets at the time [CalendarWidgetsUpdater] scheduled, when what they show moves on. */
+class CalendarWidgetsRefreshReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION_REFRESH) return
@@ -35,8 +35,8 @@ class NextEventWidgetRefreshReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                withTimeoutOrNull(NextEventWidgetUpdater.BroadcastRefreshTimeout) {
-                    context.appGraph.nextEventWidgetUpdater.refreshAndAwait()
+                withTimeoutOrNull(CalendarWidgetsUpdater.BroadcastRefreshTimeout) {
+                    context.appGraph.calendarWidgetsUpdater.refreshAndAwait()
                 }
             } finally {
                 pendingResult.finish()
@@ -45,6 +45,6 @@ class NextEventWidgetRefreshReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        const val ACTION_REFRESH = "com.infomaniak.calendar.widget.nextEvent.ACTION_REFRESH"
+        const val ACTION_REFRESH = "com.infomaniak.calendar.widget.ACTION_REFRESH"
     }
 }
