@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -79,7 +80,7 @@ private fun Shape.cornerRadius(context: Context): Dp {
 /**
  * The widget's event, drawn like the calendar views' event cards, under the [day] it happens when not today. The card
  * takes all the height it's given, its texts at the top and its quick [actions] at the bottom end, placed by [layout].
- * [isCompact] tightens it for the widget's smallest heights, and [hasSmallActions] draws its actions small.
+ * [isCompact] tightens it for the widget's smallest heights.
  */
 @Composable
 fun NextEventCard(
@@ -90,7 +91,6 @@ fun NextEventCard(
     modifier: GlanceModifier = GlanceModifier,
     actions: Map<NextEventAction, Action> = emptyMap(),
     isCompact: Boolean = false,
-    hasSmallActions: Boolean = isCompact,
     timingMaxLines: Int = NextEventTimingMaxLines,
     layout: NextEventCardLayout = NextEventCardLayout(
         titleMaxLines = 1,
@@ -126,7 +126,7 @@ fun NextEventCard(
                 .padding(start = accentBarWidth)
                 .clickable(onClick),
         ) {
-            EventCardContent(event, timing, actions, isCompact, hasSmallActions, timingMaxLines, layout)
+            EventCardContent(event, timing, actions, isCompact, timingMaxLines, layout)
         }
     }
 }
@@ -137,7 +137,6 @@ private fun EventCardContent(
     timing: String,
     actions: Map<NextEventAction, Action>,
     isCompact: Boolean,
-    hasSmallActions: Boolean,
     timingMaxLines: Int,
     layout: NextEventCardLayout,
 ) {
@@ -158,8 +157,8 @@ private fun EventCardContent(
     val placement = if (actions.isEmpty()) NextEventActionsPlacement.None else layout.actionsPlacement
     val verticalPadding = cardVerticalPadding(isCompact)
     // The texts leave the buttons' room, the buttons being laid over them to reach beyond it with their touch areas.
-    val actionsRoom = nextEventActionsWidth(actions.size, hasSmallActions)
-    val buttonSize = actionButtonSize(hasSmallActions)
+    val actionsRoom = nextEventActionsWidth(actions.size, layout.actionSize)
+    val buttonSize = actionButtonSize(layout.actionSize)
 
     Box(
         modifier = GlanceModifier.fillMaxSize().cardBackground(opaqueContainerColor, R.drawable.widget_event_card_content),
@@ -198,37 +197,35 @@ private fun EventCardContent(
         }
 
         if (placement != NextEventActionsPlacement.None) {
-            ActionButtons(actions, Color(event.colors.accentColor), hasSmallActions, verticalPadding)
+            ActionButtons(actions, Color(event.colors.accentColor), layout.actionSize, verticalPadding)
         }
     }
 }
 
 /**
- * Round buttons filled with the event's accent, side by side, ending where the texts do. Compact, they're barely higher
- * than a line, so they can share the location's; otherwise more than two lines high, the title being capped to leave
- * them room. Each is touched in
- * an area larger than it is, reaching beyond the card's padding and halfway to its neighbour.
+ * Round buttons filled with the event's accent, side by side, ending where the texts do, drawn in [size]. Each is touched
+ * in an area larger than it is, reaching beyond the card's padding and halfway to its neighbour.
  */
 @Composable
 private fun ActionButtons(
     actions: Map<NextEventAction, Action>,
     accentColor: Color,
-    isSmall: Boolean,
+    size: NextEventActionSize,
     cardVerticalPadding: Dp,
 ) {
     val context = LocalContext.current
-    val buttonSize = actionButtonSize(isSmall)
-    val iconSize = actionIconSize(isSmall)
+    val buttonSize = actionButtonSize(size)
+    val iconSize = actionIconSize(size)
     val iconColor = FixedColorProvider(accentColor.contentColor())
 
     Row(verticalAlignment = Alignment.Bottom) {
-        actions.forEach { (action, onClick) ->
+        actions.entries.forEachIndexed { index, (action, onClick) ->
             Box(
                 modifier = GlanceModifier
                     .padding(
-                        start = ActionTouchMargin,
+                        start = if (index == 0) ActionTouchMargin else ActionGapMargin,
                         top = ActionTouchMargin,
-                        end = ActionTouchMargin,
+                        end = if (index == actions.size - 1) ActionTouchMargin else ActionGapMargin,
                         bottom = cardVerticalPadding,
                     )
                     // Its touch area is wider than the button: the button draws its own round ripple instead.
@@ -265,6 +262,9 @@ private fun ActionButtons(
 // The card's horizontal padding, so the last button's touch area reaches the card's end.
 private val ActionTouchMargin @Composable get() = EsdsTheme.spacing.md
 
+// Half the gap between two buttons, so their touch areas meet in the middle, 48dp wide with the regular ones.
+private val ActionGapMargin @Composable get() = EsdsTheme.spacing.xs
+
 internal val NextEventTitleFontSize = 14.sp
 internal val NextEventDetailFontSize = 12.sp
 internal const val NextEventTimingMaxLines = 2
@@ -276,13 +276,20 @@ private fun dayBottomPadding(isCompact: Boolean) = if (isCompact) EsdsTheme.spac
 private fun cardVerticalPadding(isCompact: Boolean) = if (isCompact) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.sm
 
 @Composable
-private fun actionIconSize(isSmall: Boolean) = if (isSmall) EsdsTheme.icon.sizeXs else EsdsTheme.icon.sizeMd
+private fun actionIconSize(size: NextEventActionSize) = when (size) {
+    NextEventActionSize.Regular, NextEventActionSize.Compact -> EsdsTheme.icon.sizeMd
+    NextEventActionSize.Small -> EsdsTheme.icon.sizeXs
+}
 
-/** An action button's size: its icon with an even margin around it, 16dp in 20dp small, or 24dp in 36dp. */
+/** An action button's size: its icon with an even margin around it, 24dp in 36dp, 32dp compact, or 16dp in 20dp small. */
 @Composable
-internal fun actionButtonSize(isSmall: Boolean): Dp {
-    val iconMargin = if (isSmall) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.sm
-    return actionIconSize(isSmall) + iconMargin * 2
+internal fun actionButtonSize(size: NextEventActionSize): Dp {
+    val iconMargin = when (size) {
+        NextEventActionSize.Regular -> EsdsTheme.spacing.sm
+        NextEventActionSize.Compact -> EsdsTheme.spacing.xs
+        NextEventActionSize.Small -> EsdsTheme.spacing.twoXs
+    }
+    return actionIconSize(size) + iconMargin * 2
 }
 
 /** The width the card's texts have, in a card [cardWidth] wide: all but its accent bar and padding. */
@@ -303,22 +310,27 @@ fun nextEventCardTextHeight(height: Dp, day: String?, isCompact: Boolean): Dp {
 }
 
 /**
- * The width [count] action buttons take from the card's texts: the buttons with the gaps between their touch areas,
- * and a gap before the text.
+ * The width [count] action buttons of [size] take from the card's texts: the buttons with the gaps between them, and a
+ * gap before the text.
  */
 @Composable
-fun nextEventActionsWidth(count: Int, isSmall: Boolean): Dp = when (count) {
+fun nextEventActionsWidth(count: Int, size: NextEventActionSize): Dp = when (count) {
     0 -> 0.dp
-    else -> (actionButtonSize(isSmall) + ActionTouchMargin * 2) * count - ActionTouchMargin
+    else -> ActionTouchMargin + actionButtonSize(size) * count + ActionGapMargin * 2 * (count - 1)
 }
 
 /**
- * Whether [count] action buttons are drawn small: on a compact card, or when the regular ones would reach past the
- * start of texts [textWidth] wide, the last one's touch area taking the card's end padding.
+ * The sizes [count] action buttons fit in with texts [textWidth] wide, largest first, the first one's touch area taking
+ * the card's start padding and the last one's its end padding. None without actions, the smallest at least otherwise.
  */
 @Composable
-fun nextEventHasSmallActions(count: Int, textWidth: Dp, isCompact: Boolean): Boolean =
-    isCompact || nextEventActionsWidth(count, isSmall = false) > textWidth + ActionTouchMargin
+fun nextEventActionSizes(count: Int, textWidth: Dp): Map<NextEventActionSize, DpSize> {
+    if (count == 0) return emptyMap()
+    return NextEventActionSize.entries
+        .filter { nextEventActionsWidth(count, it) <= textWidth + ActionTouchMargin }
+        .ifEmpty { listOf(NextEventActionSize.Small) }
+        .associateWith { DpSize(nextEventActionsWidth(count, it), actionButtonSize(it)) }
+}
 
 /** Black or white, whichever contrasts the most with this color, by the WCAG contrast ratio. */
 internal fun Color.contentColor(): Color {
@@ -433,6 +445,7 @@ private fun CompactActionsBesideLocationPreview() {
                 titleMaxLines = 1,
                 locationMaxLines = 1,
                 actionsPlacement = NextEventActionsPlacement.BesideLocation,
+                actionSize = NextEventActionSize.Small,
             ),
         )
     }

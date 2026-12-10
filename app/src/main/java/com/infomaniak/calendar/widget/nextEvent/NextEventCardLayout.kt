@@ -18,21 +18,23 @@
 package com.infomaniak.calendar.widget.nextEvent
 
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 
 /**
  * How the event card fills the height its texts have below the event's title and timing, always shown. Its quick
- * actions first, on a row of their own, or sharing the location's line when no row is left and it leaves enough width
- * to read it, never the timing's. The location makes room for them otherwise, and without room left, they're left out
- * (the event detail has them). The title, up to [TitleMaxLines], and the location then get the lines left in turn, as
- * long as they still need some, then the remaining ones in case the launcher's font lays them out longer: they're only
- * ellipsized when they don't fit.
+ * actions first, as large as they fit, on a row of their own, or sharing the location's line when no row is left and it
+ * leaves enough width to read it, never the timing's. The location makes room for them otherwise, and without room
+ * left, they're left out (the event detail has them). The title, up to [TitleMaxLines], and the location then get the
+ * lines left in turn, as long as they still need some, then the remaining ones in case the launcher's font lays them out
+ * longer: they're only ellipsized when they don't fit.
  */
 data class NextEventCardLayout(
     val titleMaxLines: Int,
     val locationMaxLines: Int,
     val actionsPlacement: NextEventActionsPlacement,
+    val actionSize: NextEventActionSize = NextEventActionSize.Regular,
 ) {
 
     val showLocation: Boolean get() = locationMaxLines > 0
@@ -46,9 +48,11 @@ data class NextEventCardLayout(
         internal const val TitleMaxLines = 2
 
         /**
-         * Lays the card's texts out in [textWidth] by [textHeight], with [actionsWidth] by [actionsHeight] of actions
-         * (none at zero), all measured like [NextEventCard] lays them out, its font sizes scaled to dp, the lines its
-         * title and location need counted by [lineCounter].
+         * Lays the card's texts out in [textWidth] by [textHeight], with its actions drawn in the first of their
+         * [actionSizes] (largest first, each with the width and height the actions take, none when empty) the card has
+         * room for, else the last one. All are measured like [NextEventCard] lays them out, its font sizes scaled to
+         * dp, the lines its title and location need counted by [lineCounter]. When [isLocationInActions], an action
+         * opening it, the location is left out to give the actions and the title its room, unless they still don't fit.
          */
         fun of(
             title: String,
@@ -58,10 +62,43 @@ data class NextEventCardLayout(
             textHeight: Dp,
             titleFontSize: Dp,
             detailFontSize: Dp,
-            actionsWidth: Dp,
-            actionsHeight: Dp,
+            actionSizes: Map<NextEventActionSize, DpSize>,
+            lineCounter: NextEventLineCounter,
+            isLocationInActions: Boolean = false,
+        ): NextEventCardLayout {
+            fun layOutWith(location: String?): NextEventCardLayout {
+                val measures = actionSizes.toList().ifEmpty { listOf(NextEventActionSize.Regular to DpSize.Zero) }
+                val layouts = measures.asSequence().map { (size, measure) ->
+                    layOut(
+                        title, location, timingLines, textWidth, textHeight, titleFontSize, detailFontSize,
+                        actionSize = size,
+                        actionsMeasure = measure,
+                        lineCounter = lineCounter,
+                    )
+                }
+                return layouts.firstOrNull { it.hasActions } ?: layouts.last()
+            }
+
+            if (isLocationInActions && location != null) layOutWith(location = null).let { if (it.hasActions) return it }
+            return layOutWith(location)
+        }
+
+        private val NextEventCardLayout.hasActions get() = actionsPlacement != NextEventActionsPlacement.None
+
+        private fun layOut(
+            title: String,
+            location: String?,
+            timingLines: Int,
+            textWidth: Dp,
+            textHeight: Dp,
+            titleFontSize: Dp,
+            detailFontSize: Dp,
+            actionSize: NextEventActionSize,
+            actionsMeasure: DpSize,
             lineCounter: NextEventLineCounter,
         ): NextEventCardLayout {
+            val actionsWidth = actionsMeasure.width
+            val actionsHeight = actionsMeasure.height
             fun height(titleLines: Int, locationLines: Int, placement: NextEventActionsPlacement): Dp {
                 val locationHeight = textHeight(detailFontSize, locationLines)
                 return textHeight(titleFontSize, titleLines) + textHeight(detailFontSize, timingLines) + when (placement) {
@@ -112,7 +149,7 @@ data class NextEventCardLayout(
             grow(titleNeed.coerceAtMost(TitleMaxLines), locationNeed)
             grow(TitleMaxLines, Int.MAX_VALUE)
 
-            return NextEventCardLayout(titleMaxLines, locationMaxLines, placement)
+            return NextEventCardLayout(titleMaxLines, locationMaxLines, placement, actionSize)
         }
     }
 }
