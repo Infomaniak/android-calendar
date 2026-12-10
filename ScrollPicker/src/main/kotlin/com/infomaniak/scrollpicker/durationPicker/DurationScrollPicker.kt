@@ -70,9 +70,7 @@ fun <T : DurationScrollPickerUnit> DurationScrollPicker(
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         QuantityPicker(
             state = state,
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .widthIn(min = ScrollPickerDefaults.MinWheelWidth),
+            modifier = Modifier.widthIn(min = ScrollPickerDefaults.MinWheelWidth),
         )
         UnitPicker(
             state = state,
