@@ -18,7 +18,6 @@
 package com.infomaniak.calendar.widget.nextEvent
 
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -136,23 +135,12 @@ class NextEventCardLayoutTest {
     }
 
     @Test
-    fun `the actions take the largest size the card has room for, else the smallest`() {
-        assertEquals(
-            NextEventCardLayout(1, 0, NextEventActionsPlacement.OwnRow, NextEventActionSize.Compact),
-            layout(location = null, textHeight = CompactTodayText, actionSizes = AllActionSizes),
-        )
-        assertEquals(
-            NextEventCardLayout(1, 1, NextEventActionsPlacement.None, NextEventActionSize.Small),
-            layout(textHeight = CompactText, actionSizes = AllActionSizes),
-        )
-    }
-
-    @Test
     fun `an action opening the location takes its lines, unless the actions still don't fit`() {
         fun layout(textHeight: Dp, isLocationInActions: Boolean) = layout(
             textWidth = NarrowRegularText,
             textHeight = textHeight,
-            actionSizes = mapOf(NextEventActionSize.Regular to DpSize(RegularActions, RegularButton)),
+            actionsWidth = RegularActions,
+            actionsHeight = RegularButton,
             isLocationInActions = isLocationInActions,
         )
 
@@ -178,10 +166,6 @@ class NextEventCardLayoutTest {
         textHeight: Dp,
         actionsWidth: Dp = CompactActions,
         actionsHeight: Dp = CompactButton,
-        actionSizes: Map<NextEventActionSize, DpSize> = when {
-            actionsWidth <= 0.dp -> emptyMap()
-            else -> mapOf(NextEventActionSize.Regular to DpSize(actionsWidth, actionsHeight))
-        },
         lineCounter: NextEventLineCounter = FakeLineCounter,
         isLocationInActions: Boolean = false,
     ) = NextEventCardLayout.of(
@@ -192,7 +176,8 @@ class NextEventCardLayoutTest {
         textHeight = textHeight,
         titleFontSize = TitleFontSize,
         detailFontSize = DetailFontSize,
-        actionSizes = actionSizes,
+        actionsWidth = actionsWidth,
+        actionsHeight = actionsHeight,
         lineCounter = lineCounter,
         isLocationInActions = isLocationInActions,
     )
@@ -213,15 +198,10 @@ class NextEventCardLayoutTest {
         val CompactText = 52.dp
         val CompactTodayText = 67.dp
         val TallText = 134.dp
-        // A button's size and both actions' width, small, compact and regular, from NextEventCard's measures.
+        // A button's size and both actions' width, small and regular, from NextEventCard's measures.
         val CompactButton = 20.dp
         val RegularButton = 36.dp
         val CompactActions = 56.dp
         val RegularActions = 88.dp
-        val AllActionSizes = mapOf(
-            NextEventActionSize.Regular to DpSize(RegularActions, RegularButton),
-            NextEventActionSize.Compact to DpSize(80.dp, 32.dp),
-            NextEventActionSize.Small to DpSize(CompactActions, CompactButton),
-        )
     }
 }

@@ -278,12 +278,11 @@ app/
   black or white by the WCAG contrast ratio. They open the other app straight from the widget, and are only offered
   when an app resolves their intent (the manifest's `<queries>` for `geo` views and browsable `https` ones). Each button
   is laid over the card with a touch area larger than its circle, the texts leaving its room: an ESDS icon token sizes
-  its icon, the circle adding an even spacing margin around it (`NextEventActionSize`: `Regular`, `icon.sizeMd` in a
-  36 dp circle; `Compact`, the same icon in a 32 dp circle; `Small`, `icon.sizeXs` in a 20 dp circle). Neighbouring
-  buttons are 8 dp apart, so regular ones keep 48 dp wide touch areas. The buttons take the largest size whose row
-  doesn't reach past the texts' start (`nextEventActionSizes`) and that `NextEventCardLayout` can place, else the
-  smallest. On narrow widgets (under 180 dp), the directions button stands for the location, which is hidden to leave
-  the buttons their room (`isLocationInActions`), unless they still don't fit. Ripples stay round on
+  its icon (`icon.sizeMd`, or `icon.sizeXs` for small buttons), the circle adding an even spacing margin around it.
+  Neighbouring buttons are 8 dp apart, so regular ones keep 48 dp wide touch areas. The buttons are small on compact
+  cards, or when the regular ones would reach past the texts' start (`nextEventHasSmallActions`). On narrow widgets
+  (under 180 dp), the directions button stands for the location, which is hidden to leave the buttons and the title
+  its room (`isLocationInActions`), unless the buttons still don't fit. Ripples stay round on
   every API level: the action buttons and the "+" button, whose touch areas are larger than their circles, turn off
   their touch area's ripple (`widget_no_ripple`) and draw `widget_circle_ripple` over their circle instead; the touch
   area's pressed state reaches the circle, which isn't clickable itself. `NextEventCardLayout`

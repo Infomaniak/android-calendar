@@ -127,6 +127,7 @@ fun NextEventWidgetContent(
             // never ellipsized, so it's measured a bit narrower, in case the launcher's font lays it out a bit wider.
             val timingLines = lineCounter.lines(timing, detailFontSize, textWidth - TimingWidthMargin, isBold = false)
                 .coerceAtMost(NextEventTimingMaxLines)
+            val hasSmallActions = nextEventHasSmallActions(actions.size, textWidth, isCompact)
             NextEventCard(
                 event = event,
                 day = day,
@@ -134,6 +135,7 @@ fun NextEventWidgetContent(
                 onClick = onEventClick(event),
                 actions = actions,
                 isCompact = isCompact,
+                hasSmallActions = hasSmallActions,
                 layout = NextEventCardLayout.of(
                     title = event.title,
                     location = event.location,
@@ -142,7 +144,8 @@ fun NextEventWidgetContent(
                     textHeight = nextEventCardTextHeight(cardHeight, day, isCompact),
                     titleFontSize = titleFontSize,
                     detailFontSize = detailFontSize,
-                    actionSizes = nextEventActionSizes(actions.size, textWidth),
+                    actionsWidth = nextEventActionsWidth(actions.size, hasSmallActions),
+                    actionsHeight = if (actions.isEmpty()) 0.dp else actionButtonSize(hasSmallActions),
                     lineCounter = lineCounter,
                     // On a narrow widget, the directions button stands for the location, giving its lines to the buttons.
                     isLocationInActions = isNarrow && actions.keys.any { it is NextEventAction.OpenMap },
