@@ -76,6 +76,7 @@
         <item quantity="one">%d hour</item>
         <item quantity="other">%d hours</item>
     </plurals>
+    <string name="invalidLinkError">Invalid link, check the address</string>
     <string name="kMeetMeeting">Meeting on kMeet</string>
     <string name="locationOrRoomLabel">Location or room</string>
     <string name="locationSearchPlaceholder">Add a location</string>
@@ -107,6 +108,7 @@
     </plurals>
     <string name="sectionCalendarHeader">Calendar</string>
     <string name="sectionOrganizerHeader">Organizer</string>
+    <string name="shareLabel">Share</string>
     <string name="startLabel">Start</string>
     <string name="statusAcceptedLabel">Accepted</string>
     <string name="statusDeclinedLabel">Declined</string>

@@ -76,6 +76,7 @@
         <item quantity="one">%d ώρα</item>
         <item quantity="other">%d ώρες</item>
     </plurals>
+    <string name="invalidLinkError">Μη έγκυρος σύνδεσμος, ελέγξτε τη διεύθυνση</string>
     <string name="kMeetMeeting">Συνάντηση kMeet</string>
     <string name="locationOrRoomLabel">Τοποθεσία ή δωμάτιο</string>
     <string name="locationSearchPlaceholder">Προσθήκη τοποθεσίας</string>
@@ -107,6 +108,7 @@
     </plurals>
     <string name="sectionCalendarHeader">Ημερολόγιο</string>
     <string name="sectionOrganizerHeader">Διοργανωτής</string>
+    <string name="shareLabel">Κοινοποίηση</string>
     <string name="startLabel">Έναρξη</string>
     <string name="statusAcceptedLabel">Εγκρίθηκε</string>
     <string name="statusDeclinedLabel">Απορρίφθηκε</string>

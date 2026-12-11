@@ -35,6 +35,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -47,6 +48,7 @@ import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetail
 import com.infomaniak.calendar.ui.component.topAppBar.SubmitTopAppBar
 import com.infomaniak.calendar.ui.modifier.LocalSharedTransitionScope
 import com.infomaniak.calendar.ui.navigation.LocalSharedViewModelStoreOwner
+import com.infomaniak.calendar.ui.navigation.state.LocalSharedSnackbarHostState
 import com.infomaniak.calendar.ui.screen.eventDetail.EventDetailSharedDataViewModel
 import com.infomaniak.calendar.ui.screen.eventDetail.EventDetailUiState
 import com.infomaniak.calendar.ui.screen.eventDetail.form.EventFormNavigation
@@ -63,6 +65,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
+import com.infomaniak.core.common.R as RCore
 
 @Composable
 fun EventEditScreen(
@@ -79,7 +82,8 @@ fun EventEditScreen(
     val eventDetailUiState = eventDetailSharedDataViewModel.eventDetailUi.collectAsStateWithLifecycle().value
 
     LaunchedEffect(Unit) {
-        val event = eventDetailSharedDataViewModel.eventDetailUi.filterIsInstance<EventDetailUiState.Displayable.Success>().first()
+        val event =
+            eventDetailSharedDataViewModel.eventDetailUi.filterIsInstance<EventDetailUiState.Displayable.Success>().first()
         eventFormViewModel.initEdition(event.eventDetail)
     }
 
@@ -111,6 +115,13 @@ fun EventEditScreen(
         for (request in eventDetailSharedDataViewModel.goBackRequests) goBackToCalendarView()
     }
 
+    val snackbarHostState = LocalSharedSnackbarHostState.current
+    val errorText = stringResource(RCore.string.anErrorHasOccurred)
+
+    LaunchedEffect(Unit) {
+        for (error in eventFormViewModel.kMeetGenerationError) snackbarHostState?.showSnackbar(errorText)
+    }
+
     EventEditScreen(
         uiState = uiState,
         goBack = goBack,
@@ -120,6 +131,7 @@ fun EventEditScreen(
             val eventDraft = eventFormViewModel.formState?.toEventDraft() ?: return@EventEditScreen
             if (viewModel.submitEvent(occurrenceId, scope, eventDraft)) goBack()
         },
+        onGenerateKMeetUrl = { eventFormViewModel.generateKMeetUrl() },
         sharedTransitionScope = LocalSharedTransitionScope.current,
         animatedVisibilityScope = LocalNavAnimatedContentScope.current,
     )
@@ -131,6 +143,7 @@ private fun EventEditScreen(
     goBack: () -> Unit,
     navigation: EventFormNavigation,
     onSubmit: (RecurrentEventScope) -> Unit,
+    onGenerateKMeetUrl: () -> Unit,
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -161,6 +174,7 @@ private fun EventEditScreen(
                     onLocationClick = navigation.goToLocationSearch,
                     onTimeZoneClick = navigation.goToTimeZoneSearch,
                     onCustomReminderClick = navigation.goToCustomReminder,
+                    onGenerateKMeetUrl = onGenerateKMeetUrl,
                     modifier = Modifier.verticalScroll(scrollState),
                     contentPadding = contentPadding + Dimens.EventDetailScreensHorizontalPadding,
                     sharedTransitionScope = sharedTransitionScope,
@@ -211,6 +225,7 @@ private fun Preview() {
                     goToLocationSearch = {},
                 ),
                 onSubmit = {},
+                onGenerateKMeetUrl = {},
             )
         }
     }

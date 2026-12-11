@@ -38,8 +38,10 @@ import com.infomaniak.calendar.ui.screen.eventDetail.EventCreationCalendarsUseCa
 import com.infomaniak.calendar.ui.screen.eventDetail.EventDetailUiState
 import com.infomaniak.calendar.ui.screen.eventDetail.EventLoader
 import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
+import com.infomaniak.core.sentry.SentryLog
 import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
 import com.infomaniak.multiplatform_calendar.core.managers.CalendarBookableResourcesManager
+import com.infomaniak.multiplatform_calendar.core.managers.CalendarManager
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -47,10 +49,14 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Holds the [EventFormState] of an event form, shared with the screens it opens through its ViewModelStore.
@@ -66,6 +72,7 @@ class EventFormViewModel(
     private val eventLoader: EventLoader,
     private val settingsDataValues: SettingsDataValues,
     private val timeZoneManager: TimeZoneManager,
+    private val calendarManager: CalendarManager,
     private val calendarBookableResourcesManager: CalendarBookableResourcesManager,
 ) : ViewModel() {
     /** The form once loaded, for the screens it opens. */
@@ -76,6 +83,10 @@ class EventFormViewModel(
         private set
 
     private var isInitialized = false
+
+    private var generateKMeetJob: Job? = null
+    private val _kMeetGenerationError = Channel<Unit>(Channel.CONFLATED)
+    val kMeetGenerationError: ReceiveChannel<Unit> = _kMeetGenerationError
 
     fun initCreation(mode: EventCreationMode) {
         if (isInitialized) return
@@ -146,6 +157,25 @@ class EventFormViewModel(
         }
     }
 
+    fun generateKMeetUrl() {
+        val formState = formState ?: return
+        if (generateKMeetJob?.isActive == true) return
+
+        formState.beginKMeetUrlGeneration()
+        generateKMeetJob = viewModelScope.launch {
+            runCatching {
+                calendarManager.generateMeetRoom(CalendarId(formState.calendar.id))
+            }.onSuccess { room ->
+                formState.setKMeetUrl(room.url)
+            }.onFailure {
+                formState.restoreKMeetUrlAfterGeneration()
+                if (it is CancellationException) throw it
+                SentryLog.e(TAG, "generateKMeetUrl() failed", it)
+                _kMeetGenerationError.trySend(Unit)
+            }
+        }
+    }
+
     @AssistedFactory
     @ViewModelAssistedFactoryKey(EventFormViewModel::class)
     @ContributesIntoMap(AppScope::class)
@@ -158,6 +188,7 @@ class EventFormViewModel(
     companion object {
         private const val FORM_KEY = "form"
         private const val INITIAL_DRAFT_KEY = "initialDraft"
+        private const val TAG = "EventFormViewModel"
 
         private val NullableFormSaver = Saver<EventFormState?, Any>(
             save = { formState -> formState?.let { with(EventFormState.Saver) { save(it) } } },

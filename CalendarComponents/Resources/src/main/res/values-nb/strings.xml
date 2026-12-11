@@ -76,6 +76,7 @@
         <item quantity="one">%d time</item>
         <item quantity="other">%d timer</item>
     </plurals>
+    <string name="invalidLinkError">Ugyldig lenke, sjekk adressen</string>
     <string name="kMeetMeeting">kMeet-møte</string>
     <string name="locationOrRoomLabel">Sted eller rom</string>
     <string name="locationSearchPlaceholder">Legg til et sted</string>
@@ -107,6 +108,7 @@
     </plurals>
     <string name="sectionCalendarHeader">Kalender</string>
     <string name="sectionOrganizerHeader">Arrangør</string>
+    <string name="shareLabel">Del</string>
     <string name="startLabel">Start</string>
     <string name="statusAcceptedLabel">Godkjent</string>
     <string name="statusDeclinedLabel">Avvist</string>

@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.icons.EsdsIcons
@@ -240,8 +241,8 @@ internal object CompactTextFieldDefaults {
     fun colors(
         focusedTextColor: Color = MaterialTheme.colorScheme.onSurface,
         unfocusedTextColor: Color = MaterialTheme.colorScheme.onSurface,
-        focusedPlaceholderColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = EsdsTheme.opacity.strong),
-        unfocusedPlaceholderColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = EsdsTheme.opacity.strong),
+        focusedPlaceholderColor: Color = CustomColors.PlaceholderColor,
+        unfocusedPlaceholderColor: Color = CustomColors.PlaceholderColor,
         errorSupportingTextColor: Color = MaterialTheme.colorScheme.error,
         focusedTrailingIconColor: Color = focusedTextColor,
         unfocusedTrailingIconColor: Color = unfocusedTextColor,

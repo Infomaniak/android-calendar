@@ -76,6 +76,7 @@
         <item quantity="one">%d tunti</item>
         <item quantity="other">%d tuntia</item>
     </plurals>
+    <string name="invalidLinkError">Virheellinen linkki, tarkista osoite</string>
     <string name="kMeetMeeting">kMeet-kokous</string>
     <string name="locationOrRoomLabel">Paikka tai huone</string>
     <string name="locationSearchPlaceholder">Lisää sijainti</string>
@@ -107,6 +108,7 @@
     </plurals>
     <string name="sectionCalendarHeader">Kalenteri</string>
     <string name="sectionOrganizerHeader">Järjestäjä</string>
+    <string name="shareLabel">Jaa</string>
     <string name="startLabel">Alku</string>
     <string name="statusAcceptedLabel">Hyväksytty</string>
     <string name="statusDeclinedLabel">Hylätty</string>

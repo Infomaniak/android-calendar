@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.eventdetail.component.AttendeesButton
 import com.infomaniak.calendar.components.eventdetail.component.CalendarEditable
 import com.infomaniak.calendar.components.eventdetail.component.ClassificationStatusSwitch
-import com.infomaniak.calendar.components.eventdetail.component.KMeetButtonSwitch
+import com.infomaniak.calendar.components.eventdetail.component.KMeetEditable
 import com.infomaniak.calendar.components.eventdetail.component.OccupiedStatusSwitch
 import com.infomaniak.calendar.components.eventdetail.component.ReminderItemEditable
 import com.infomaniak.calendar.components.eventdetail.component.Section
@@ -91,6 +91,7 @@ fun EventForm(
     onLocationClick: () -> Unit,
     onTimeZoneClick: (isStart: Boolean) -> Unit,
     onCustomReminderClick: () -> Unit,
+    onGenerateKMeetUrl: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -140,11 +141,14 @@ fun EventForm(
             }
 
             item {
-                KMeetButtonSwitch(
+                KMeetEditable(
+                    state = { state.kMeetUrlState },
                     shapes = it,
-                    checked = state.isKMeetUrlEnabled::value,
-                    onCheckedChange = { isChecked -> state.isKMeetUrlEnabled.value = isChecked },
-                    modifier = Modifier.eventSharedBounds(EventSharedElement.KMeet),
+                    onGenerateKMeetUrl = onGenerateKMeetUrl,
+                    onClearKMeetUrl = state::clearKMeetUrl,
+                    modifier = Modifier
+                        .eventSharedElement(EventSharedElement.KMeet)
+                        .animateContentSize(),
                 )
             }
 
@@ -356,6 +360,7 @@ private fun Preview() {
                 onLocationClick = {},
                 onTimeZoneClick = {},
                 onCustomReminderClick = {},
+                onGenerateKMeetUrl = {},
                 contentPadding = PaddingValues(16.dp),
             )
         }

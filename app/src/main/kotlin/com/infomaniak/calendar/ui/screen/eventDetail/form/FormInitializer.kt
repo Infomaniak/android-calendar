@@ -19,6 +19,7 @@ package com.infomaniak.calendar.ui.screen.eventDetail.form
 
 import androidx.compose.foundation.text.input.TextFieldState
 import com.infomaniak.calendar.components.eventdetail.form.EventFormState
+import com.infomaniak.calendar.components.eventdetail.form.KMeetUrlState
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendarGroup
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailTiming
@@ -159,6 +160,9 @@ object FormInitializer {
             participants = participants,
             organizerSource = organizerSource,
             isKMeetUrlEnabled = kMeetUrl != null,
+            kMeetUrlState = kMeetUrl?.takeIf(String::isNotEmpty)
+                ?.let { KMeetUrlState.Filled(TextFieldState(it)) }
+                ?: KMeetUrlState.Empty,
             descriptionTextState = TextFieldState(description.orEmpty()),
             reminders = reminders,
             isOccupied = isOccupied,

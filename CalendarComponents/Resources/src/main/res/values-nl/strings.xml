@@ -76,6 +76,7 @@
         <item quantity="one">%d uur</item>
         <item quantity="other">%d uur</item>
     </plurals>
+    <string name="invalidLinkError">Ongeldige link, controleer het adres</string>
     <string name="kMeetMeeting">kMeet-vergadering</string>
     <string name="locationOrRoomLabel">Locatie of ruimte</string>
     <string name="locationSearchPlaceholder">Locatie toevoegen</string>
@@ -107,6 +108,7 @@
     </plurals>
     <string name="sectionCalendarHeader">Kalender</string>
     <string name="sectionOrganizerHeader">Organisator</string>
+    <string name="shareLabel">Delen</string>
     <string name="startLabel">Begin</string>
     <string name="statusAcceptedLabel">Geaccepteerd</string>
     <string name="statusDeclinedLabel">Afgewezen</string>

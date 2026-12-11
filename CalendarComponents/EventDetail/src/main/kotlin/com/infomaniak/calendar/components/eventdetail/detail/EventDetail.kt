@@ -36,7 +36,7 @@ import com.infomaniak.calendar.components.eventdetail.component.AttendeesButton
 import com.infomaniak.calendar.components.eventdetail.component.Calendar
 import com.infomaniak.calendar.components.eventdetail.component.ClassificationStatus
 import com.infomaniak.calendar.components.eventdetail.component.DateAndTime
-import com.infomaniak.calendar.components.eventdetail.component.KMeetButton
+import com.infomaniak.calendar.components.eventdetail.component.KMeet
 import com.infomaniak.calendar.components.eventdetail.component.OccupiedStatus
 import com.infomaniak.calendar.components.eventdetail.component.PlaceButton
 import com.infomaniak.calendar.components.eventdetail.component.Recurrence
@@ -63,7 +63,7 @@ import com.infomaniak.designsystem.core.theme.EsdsTheme
 fun EventDetail(
     eventDetail: EventDetailUi,
     onJoinKMeet: () -> Unit,
-    onCopyKMeet: () -> Unit,
+    onShareKMeet: () -> Unit,
     onLocationClick: () -> Unit,
     goToEventAttendees: () -> Unit,
     modifier: Modifier = Modifier,
@@ -114,10 +114,10 @@ fun EventDetail(
 
                 if (kMeetUrl?.isNotBlank() == true) {
                     item {
-                        KMeetButton(
+                        KMeet(
                             shapes = it,
                             onJoin = onJoinKMeet,
-                            onCopy = onCopyKMeet,
+                            onShare = onShareKMeet,
                             modifier = Modifier.eventSharedBounds(EventSharedElement.KMeet),
                         )
                     }
@@ -202,7 +202,7 @@ private fun PreviewEventDetail() {
                     EventDetail(
                         eventDetail = previewEventDetailUi,
                         onJoinKMeet = {},
-                        onCopyKMeet = {},
+                        onShareKMeet = {},
                         onLocationClick = {},
                         goToEventAttendees = {},
                         contentPadding = PaddingValues(horizontal = EsdsTheme.spacing.lg) + it,
