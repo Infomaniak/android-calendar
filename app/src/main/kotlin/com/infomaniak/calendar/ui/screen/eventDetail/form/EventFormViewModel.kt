@@ -72,9 +72,13 @@ class EventFormViewModel(
     var formState: EventFormState? by savedStateHandle.saveable(FORM_KEY, stateSaver = NullableFormSaver) { mutableStateOf(null) }
         private set
 
-    /** The edited event as loaded, to know whether the form changed it. */
-    var initialDraft: EventDraft? = null
-        private set
+    /** The edited event's form as loaded, saved like [formState] to know whether the form changed it. */
+    private var initialFormState: EventFormState? by savedStateHandle.saveable(
+        INITIAL_FORM_KEY,
+        stateSaver = NullableFormSaver,
+    ) { mutableStateOf(null) }
+
+    val initialDraft: EventDraft? get() = initialFormState?.toEventDraft()
 
     private var isInitialized = false
 
@@ -136,11 +140,10 @@ class EventFormViewModel(
         isInitialized = true
 
         viewModelScope.launch {
-            formState = FormInitializer.editForm(
-                event = event,
-                defaultTimeZone = timeZoneManager.timeZone.first(),
-                defaultEventDuration = settingsDataValues.defaultEventDuration.flow.first(),
-            ).also { initialDraft = it.toEventDraft() }
+            val defaultTimeZone = timeZoneManager.timeZone.first()
+            val defaultEventDuration = settingsDataValues.defaultEventDuration.flow.first()
+            initialFormState = FormInitializer.editForm(event, defaultTimeZone, defaultEventDuration)
+            formState = FormInitializer.editForm(event, defaultTimeZone, defaultEventDuration)
         }
     }
 
@@ -155,6 +158,7 @@ class EventFormViewModel(
 
     companion object {
         private const val FORM_KEY = "form"
+        private const val INITIAL_FORM_KEY = "initialForm"
 
         private val NullableFormSaver = Saver<EventFormState?, Any>(
             save = { formState -> formState?.let { with(EventFormState.Saver) { save(it) } } },
