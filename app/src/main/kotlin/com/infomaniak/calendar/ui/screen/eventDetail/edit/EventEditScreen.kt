@@ -167,9 +167,9 @@ private fun EventEditScreen(
 }
 
 private fun isSubmitEnabled(uiState: EventEditScreenState): Boolean {
-    return uiState is EventEditScreenState.Success &&
-            uiState.eventFormState.isValid() &&
-            uiState.eventFormState.toEventDraft() != uiState.initialDraft
+    return uiState is EventEditScreenState.Success
+            && uiState.eventFormState.isValid()
+            && uiState.eventFormState.toEventDraft() != uiState.initialDraft
 }
 
 private sealed interface EventEditScreenState {
