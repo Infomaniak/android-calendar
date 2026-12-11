@@ -17,9 +17,9 @@
  */
 package com.infomaniak.calendar.utils
 
-import com.infomaniak.calendar.components.eventdetail.models.DayRecurrenceType
 import com.infomaniak.calendar.components.eventdetail.form.component.RecurrenceState
-import com.infomaniak.calendar.components.eventdetail.models.EventRecurrence
+import com.infomaniak.calendar.components.eventdetail.models.DayRecurrenceType
+import com.infomaniak.calendar.components.eventdetail.models.EventRecurrenceUi
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.MonthlyMode
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.RecurrenceEnd
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.RecurrencePattern
@@ -30,63 +30,67 @@ import kotlinx.datetime.LocalDate
 import com.infomaniak.calendar.components.eventdetail.form.component.RecurrenceEnd as RecurrenceStateEnd
 
 /** Edits this recurrence, every unit it leaves unused starting at its default. */
-fun EventRecurrence.toRecurrenceState(eventStartDate: LocalDate): RecurrenceState = RecurrenceState(
+fun EventRecurrenceUi.toRecurrenceState(eventStartDate: LocalDate): RecurrenceState = RecurrenceState(
     eventStartDate = eventStartDate,
     initialDurationQuantity = interval,
-    initialDurationUnit = when (pattern) {
-        EventRecurrence.Pattern.Daily -> BigDurationScrollPickerUnit.Day
-        is EventRecurrence.Pattern.Weekly -> BigDurationScrollPickerUnit.Week
-        is EventRecurrence.Pattern.Monthly -> BigDurationScrollPickerUnit.Month
-        is EventRecurrence.Pattern.Yearly -> BigDurationScrollPickerUnit.Year
-    },
-    initialEnd = when (val end = end) {
-        EventRecurrence.End.Never -> RecurrenceStateEnd.Never
-        is EventRecurrence.End.After -> RecurrenceStateEnd.AfterNumberOfTime
-        // Moves the end date up to the event's start, in case the start moved past it.
-        // Otherwise, the recurrence ends before it begins.
-        is EventRecurrence.End.OnDate -> RecurrenceStateEnd.UntilDate(maxOf(end.date, eventStartDate))
-    },
-    initialOccurrenceLimitIndex = (end as? EventRecurrence.End.After)
+    initialDurationUnit = pattern.toBigDurationScrollPickerUnit(),
+    initialEnd = end.toRecurrenceStateEnd(eventStartDate),
+    initialOccurrenceLimitIndex = (end as? EventRecurrenceUi.End.After)
         ?.let { it.occurrences - RecurrenceState.OccurrenceLimitRange.first }
         ?: RecurrenceState.DefaultOccurrenceLimitIndex,
-    initialSelectedDays = (pattern as? EventRecurrence.Pattern.Weekly)?.days
+    initialSelectedDays = (pattern as? EventRecurrenceUi.Pattern.Weekly)?.days
         ?: RecurrenceState.defaultSelectedDays(eventStartDate),
-    initialSelectedMonthDay = (pattern as? EventRecurrence.Pattern.Monthly)?.day ?: RecurrenceState.DefaultDayRecurrenceType,
-    initialSelectedYearDay = (pattern as? EventRecurrence.Pattern.Yearly)?.day ?: RecurrenceState.DefaultDayRecurrenceType,
+    initialSelectedMonthDay = (pattern as? EventRecurrenceUi.Pattern.Monthly)?.day ?: RecurrenceState.DefaultDayRecurrenceType,
+    initialSelectedYearDay = (pattern as? EventRecurrenceUi.Pattern.Yearly)?.day ?: RecurrenceState.DefaultDayRecurrenceType,
 )
 
-fun RecurrenceState.toEventRecurrence(): EventRecurrence = EventRecurrence(
+fun RecurrenceState.toEventRecurrenceUi(): EventRecurrenceUi = EventRecurrenceUi(
     interval = durationState.quantity,
     pattern = when (durationState.unit) {
-        BigDurationScrollPickerUnit.Day -> EventRecurrence.Pattern.Daily
-        BigDurationScrollPickerUnit.Week -> EventRecurrence.Pattern.Weekly(selectedDays.toSet())
-        BigDurationScrollPickerUnit.Month -> EventRecurrence.Pattern.Monthly(selectedMonthDay.value)
-        BigDurationScrollPickerUnit.Year -> EventRecurrence.Pattern.Yearly(selectedYearDay.value)
+        BigDurationScrollPickerUnit.Day -> EventRecurrenceUi.Pattern.Daily
+        BigDurationScrollPickerUnit.Week -> EventRecurrenceUi.Pattern.Weekly(selectedDays.toSet())
+        BigDurationScrollPickerUnit.Month -> EventRecurrenceUi.Pattern.Monthly(selectedMonthDay.value)
+        BigDurationScrollPickerUnit.Year -> EventRecurrenceUi.Pattern.Yearly(selectedYearDay.value)
     },
     end = when (val end = selectedEnd) {
-        RecurrenceStateEnd.Never -> EventRecurrence.End.Never
-        RecurrenceStateEnd.AfterNumberOfTime -> EventRecurrence.End.After(
+        RecurrenceStateEnd.Never -> EventRecurrenceUi.End.Never
+        RecurrenceStateEnd.AfterNumberOfTime -> EventRecurrenceUi.End.After(
             RecurrenceState.OccurrenceLimitRange.first + occurrenceLimitPickerState.selectedIndex,
         )
-        is RecurrenceStateEnd.UntilDate -> EventRecurrence.End.OnDate(end.date)
+        is RecurrenceStateEnd.UntilDate -> EventRecurrenceUi.End.OnDate(end.date)
     },
 )
 
 /** [startDate] must be the event's recurrence start date (`EventTiming.recurrenceStartDate`). */
-fun EventRecurrence.toSimpleRecurrence(startDate: LocalDate): SimpleRecurrence = SimpleRecurrence(
+fun EventRecurrenceUi.toSimpleRecurrence(startDate: LocalDate): SimpleRecurrence = SimpleRecurrence(
     interval = interval,
     pattern = when (val pattern = pattern) {
-        EventRecurrence.Pattern.Daily -> RecurrencePattern.Daily
-        is EventRecurrence.Pattern.Weekly -> RecurrencePattern.Weekly(pattern.days)
-        is EventRecurrence.Pattern.Monthly -> RecurrencePattern.Monthly(pattern.day.toMonthlyMode(startDate))
-        is EventRecurrence.Pattern.Yearly -> RecurrencePattern.Yearly(pattern.day.toYearlyMode(startDate))
+        EventRecurrenceUi.Pattern.Daily -> RecurrencePattern.Daily
+        is EventRecurrenceUi.Pattern.Weekly -> RecurrencePattern.Weekly(pattern.days)
+        is EventRecurrenceUi.Pattern.Monthly -> RecurrencePattern.Monthly(pattern.day.toMonthlyMode(startDate))
+        is EventRecurrenceUi.Pattern.Yearly -> RecurrencePattern.Yearly(pattern.day.toYearlyMode(startDate))
     },
     end = when (val end = end) {
-        EventRecurrence.End.Never -> RecurrenceEnd.Never
-        is EventRecurrence.End.After -> RecurrenceEnd.After(end.occurrences)
-        is EventRecurrence.End.OnDate -> RecurrenceEnd.OnDate(end.date)
+        EventRecurrenceUi.End.Never -> RecurrenceEnd.Never
+        is EventRecurrenceUi.End.After -> RecurrenceEnd.After(end.occurrences)
+        is EventRecurrenceUi.End.OnDate -> RecurrenceEnd.OnDate(end.date)
     },
 )
+
+private fun EventRecurrenceUi.Pattern.toBigDurationScrollPickerUnit(): BigDurationScrollPickerUnit = when (this) {
+    EventRecurrenceUi.Pattern.Daily -> BigDurationScrollPickerUnit.Day
+    is EventRecurrenceUi.Pattern.Weekly -> BigDurationScrollPickerUnit.Week
+    is EventRecurrenceUi.Pattern.Monthly -> BigDurationScrollPickerUnit.Month
+    is EventRecurrenceUi.Pattern.Yearly -> BigDurationScrollPickerUnit.Year
+}
+
+private fun EventRecurrenceUi.End.toRecurrenceStateEnd(eventStartDate: LocalDate): RecurrenceStateEnd = when (this) {
+    EventRecurrenceUi.End.Never -> RecurrenceStateEnd.Never
+    is EventRecurrenceUi.End.After -> RecurrenceStateEnd.AfterNumberOfTime
+    // Moves the end date up to the event's start, in case the start moved past it.
+    // Otherwise, the recurrence ends before it begins.
+    is EventRecurrenceUi.End.OnDate -> RecurrenceStateEnd.UntilDate(maxOf(this.date, eventStartDate))
+}
 
 private fun DayRecurrenceType.toMonthlyMode(startDate: LocalDate): MonthlyMode = when (this) {
     DayRecurrenceType.OnTheDay -> MonthlyMode.DayOfMonth(startDate.day)

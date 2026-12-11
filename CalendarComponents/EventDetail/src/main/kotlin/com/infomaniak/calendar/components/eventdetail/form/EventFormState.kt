@@ -30,7 +30,7 @@ import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendarGroup
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.models.EventDraft
-import com.infomaniak.calendar.components.eventdetail.models.EventRecurrence
+import com.infomaniak.calendar.components.eventdetail.models.EventRecurrenceUi
 import com.infomaniak.calendar.components.eventdetail.state.DateAndTimeState
 import com.infomaniak.calendar.components.eventdetail.state.computeDefaultValues
 import com.infomaniak.calendar.components.foundation.models.AttendeeUi
@@ -61,7 +61,7 @@ class EventFormState(
     end: LocalDateTime,
     endTimeZone: TimeZone,
     hasEndEverBeenTouched: Boolean,
-    recurrence: EventRecurrence?,
+    recurrence: EventRecurrenceUi?,
     location: LocationUi?,
     participants: Set<ParticipantUi>,
     organizerSource: OrganizerSource?,
@@ -91,7 +91,7 @@ class EventFormState(
         hasEndEverBeenTouched = mutableStateOf(hasEndEverBeenTouched),
     )
     /** How the event repeats, `null` when it doesn't. */
-    var recurrence by mutableStateOf(recurrence)
+    var recurrenceUi by mutableStateOf(recurrence)
     var location by mutableStateOf(location)
     val participants = mutableStateSetOf<ParticipantUi>().apply { addAll(participants) }
     var organizerSource by mutableStateOf(organizerSource)

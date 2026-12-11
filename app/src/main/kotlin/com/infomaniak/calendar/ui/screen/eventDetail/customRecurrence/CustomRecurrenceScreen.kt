@@ -35,14 +35,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.infomaniak.calendar.components.eventdetail.form.EventFormState
 import com.infomaniak.calendar.components.eventdetail.form.component.CustomRecurrence
 import com.infomaniak.calendar.components.eventdetail.form.component.RecurrenceState
-import com.infomaniak.calendar.components.eventdetail.models.EventRecurrence
+import com.infomaniak.calendar.components.eventdetail.models.EventRecurrenceUi
 import com.infomaniak.calendar.ui.component.topAppBar.SubmitTopAppBar
 import com.infomaniak.calendar.ui.navigation.LocalSharedViewModelStoreOwner
 import com.infomaniak.calendar.ui.screen.eventDetail.form.EventFormViewModel
 import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import com.infomaniak.calendar.ui.theme.Dimens
 import com.infomaniak.calendar.utils.bounds
-import com.infomaniak.calendar.utils.toEventRecurrence
+import com.infomaniak.calendar.utils.toEventRecurrenceUi
 import com.infomaniak.calendar.utils.toRecurrenceState
 import com.infomaniak.calendar.utils.toSimpleRecurrence
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventTiming
@@ -71,7 +71,7 @@ class CustomRecurrenceViewModel : ViewModel() { // TODO: Move to its own file
         timeZone: TimeZone,
         eventTiming: EventTiming,
     ): Flow<String> =
-        snapshotFlow { recurrenceState.toEventRecurrence().toSimpleRecurrence(dateTime.date) }
+        snapshotFlow { recurrenceState.toEventRecurrenceUi().toSimpleRecurrence(dateTime.date) }
             .mapLatest { it.toRecurrenceRule(eventTiming).toLocalizedString(dateTime, timeZone) }
 }
 
@@ -84,7 +84,7 @@ fun CustomRecurrenceScreen(
 ) {
     val formState = eventFormViewModel.formState ?: return // The parent provides it right away, so nothing to show
     val recurrenceState = rememberSaveable(saver = RecurrenceState.Saver) {
-        (formState.recurrence ?: EventRecurrence.Default).toRecurrenceState(formState.dateAndTimeState.start.date)
+        (formState.recurrenceUi ?: EventRecurrenceUi.Default).toRecurrenceState(formState.dateAndTimeState.start.date)
     }
 
     // TODO: Check if these are the correct date inputs. Fix first day/last mismatch
@@ -101,7 +101,7 @@ fun CustomRecurrenceScreen(
         recurrenceState = recurrenceState,
         recurrenceText = { recurrenceText },
         onSubmit = {
-            formState.recurrence = recurrenceState.toEventRecurrence()
+            formState.recurrenceUi = recurrenceState.toEventRecurrenceUi()
             goBack()
         },
         goBack = goBack,
@@ -149,7 +149,7 @@ private fun Preview() {
     CalendarThemeForPreview {
         CustomRecurrenceScreen(
             recurrenceText = { "Every 2 days, forever" },
-            recurrenceState = EventRecurrence.Default.toRecurrenceState(LocalDate(2026, 1, 1)),
+            recurrenceState = EventRecurrenceUi.Default.toRecurrenceState(LocalDate(2026, 1, 1)),
             goBack = {},
             onSubmit = {},
         )

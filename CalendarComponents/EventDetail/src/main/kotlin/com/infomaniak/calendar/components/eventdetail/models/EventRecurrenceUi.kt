@@ -26,7 +26,7 @@ import kotlinx.parcelize.Parcelize
 /** How an event repeats, every [interval] [pattern] until its [end], with days relative to the event's start date. */
 @Immutable
 @Parcelize
-data class EventRecurrence(val interval: Int, val pattern: Pattern, val end: End) : Parcelable {
+data class EventRecurrenceUi(val interval: Int, val pattern: Pattern, val end: End) : Parcelable {
 
     sealed interface Pattern : Parcelable {
         @Parcelize
@@ -54,7 +54,7 @@ data class EventRecurrence(val interval: Int, val pattern: Pattern, val end: End
     }
 
     companion object {
-        val Default = EventRecurrence(interval = 1, pattern = Pattern.Daily, end = End.Never)
+        val Default = EventRecurrenceUi(interval = 1, pattern = Pattern.Daily, end = End.Never)
     }
 }
 
