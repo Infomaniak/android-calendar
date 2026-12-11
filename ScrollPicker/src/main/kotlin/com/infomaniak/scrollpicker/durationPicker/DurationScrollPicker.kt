@@ -159,19 +159,19 @@ class DurationScrollPickerState<T>(
     internal val unitScrollPickerState = ScrollPickerState(initialIndex = units.indexOf(initialUnit), group = group)
 
     /** Range of the quantities on the quantity wheel, which [quantityScrollPickerState]'s index counts from. */
-    internal var quantityRange by mutableStateOf(initialUnit.quantityRange)
-        private set
+    private var _quantityRange by mutableStateOf(initialUnit.quantityRange)
+    internal val quantityRange get() = _quantityRange
 
-    val quantity: Int get() = quantityRange.first + quantityScrollPickerState.selectedIndex
+    val quantity: Int get() = _quantityRange.first + quantityScrollPickerState.selectedIndex
     val unit: T get() = units[unitScrollPickerState.selectedIndex]
 
     /** Keeps the selected quantity when the unit changes and when not all unit ranges start on the same value. */
     internal suspend fun keepQuantityAcrossUnits() {
         snapshotFlow { unit.quantityRange }
-            .filter { it != quantityRange }
+            .filter { it != _quantityRange }
             .collect { range ->
                 val quantity = quantity.coerceIn(range)
-                quantityRange = range
+                _quantityRange = range
                 quantityScrollPickerState.selectedIndex = quantity - range.first
             }
     }
