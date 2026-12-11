@@ -146,9 +146,10 @@ app/
   `LocalTimeZone`, which `rememberToday()`, `rememberCurrentDateTime()` and the date formatters default to.
   Every new feature must use this time zone: never `TimeZone.currentSystemDefault()` or a zone-less `Clock.today()` outside
   previews, and pass the zone explicitly to KMP APIs whose `timeZone` parameter defaults to the device's.
-- **Week numbers**: the "Show week numbers" setting (`SettingsDataValues.showWeekNumbers`, off by default, like iOS) is provided by
-  `MainActivity` as Foundation's `LocalShowWeekNumbers`; Planning's week header and the Day / multi-day headers hide the
-  number when it is off. Any new view showing a week number must honor it.
+- **Week numbers**: the "Show week numbers" setting (`SettingsDataValues.showWeekNumbers`, off by default, like iOS) is read by
+  the ViewModel of each screen showing a week number (Planning, Day, multi-day), which hands it to the components as an
+  explicit `showWeekNumbers` parameter: components never read settings through a CompositionLocal. Any new view showing a
+  week number must do the same.
   To audit, start from where the device zone is read rather than from the call sites. A device-zone read rarely shows
   at the call site; it hides in a default parameter or inside a library:
   1. List every function that reads the device zone, in this repository and its libraries:

@@ -44,7 +44,6 @@ import com.infomaniak.calendar.components.event.EventQuickAction
 import com.infomaniak.calendar.components.event.EventQuickActionsBox
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.models.WeekNumbering
-import com.infomaniak.calendar.components.foundation.state.LocalShowWeekNumbers
 import com.infomaniak.calendar.components.foundation.models.YearWeek
 import com.infomaniak.calendar.components.foundation.state.DateState
 import com.infomaniak.calendar.components.foundation.state.rememberCurrentInstant
@@ -68,6 +67,7 @@ fun Planning(
     goToEventCreation: (LocalDate) -> Unit,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     onEventQuickAction: (EventSummaryUi.Normal, EventQuickAction) -> Unit,
+    showWeekNumbers: Boolean,
     modifier: Modifier = Modifier,
     lazyListState: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(),
@@ -86,7 +86,7 @@ fun Planning(
             contentType = { index -> if (timeline.isWeekHeader(index)) ContentType.WeekHeader else ContentType.Day },
         ) { index ->
             if (timeline.isWeekHeader(index)) {
-                Text(timeline.weekAt(index).label, modifier = Modifier.padding(bottom = EsdsTheme.spacing.xl))
+                Text(timeline.weekAt(index).label(showWeekNumbers), modifier = Modifier.padding(bottom = EsdsTheme.spacing.xl))
             } else {
                 val date = timeline.dateAt(index)
                 Day(
@@ -175,13 +175,13 @@ private fun DayEvent(
 
 private enum class ContentType { WeekHeader, Day }
 
-private val YearWeek.label: String
-    @Composable get() {
-        val dateRange = stringResource(R.string.weekHeaderDateRange, firstDay.day, lastDay.day, monthDisplayName, year)
-        if (!LocalShowWeekNumbers.current) return dateRange
-        val week = stringResource(R.string.weekHeaderWeekNumber, weekNumber)
-        return "$week - $dateRange"
-    }
+@Composable
+private fun YearWeek.label(showWeekNumbers: Boolean): String {
+    val dateRange = stringResource(R.string.weekHeaderDateRange, firstDay.day, lastDay.day, monthDisplayName, year)
+    if (!showWeekNumbers) return dateRange
+    val week = stringResource(R.string.weekHeaderWeekNumber, weekNumber)
+    return "$week - $dateRange"
+}
 
 @Preview
 @Composable
@@ -197,6 +197,7 @@ private fun PreviewPlanning(
             goToEventCreation = {},
             onEventClick = {},
             onEventQuickAction = { _, _ -> },
+            showWeekNumbers = true,
             lazyListState = rememberLazyListState(timeline.indexOf(eventsByDate.keys.min())),
         )
     }

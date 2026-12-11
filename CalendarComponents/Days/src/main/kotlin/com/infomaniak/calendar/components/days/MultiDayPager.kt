@@ -80,7 +80,6 @@ import com.infomaniak.calendar.components.event.hold.eventHoldArea
 import com.infomaniak.calendar.components.event.hold.releaseHoldOnSecondPointer
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.models.WeekNumbering
-import com.infomaniak.calendar.components.foundation.state.LocalShowWeekNumbers
 import com.infomaniak.calendar.components.foundation.state.rememberCurrentDateTime
 import com.infomaniak.calendar.components.foundation.utils.FollowSelectedPage
 import com.infomaniak.calendar.components.foundation.utils.HorizontalGridLine
@@ -122,6 +121,7 @@ fun MultiDayPager(
     eventsOf: (LocalDate) -> DayEvents,
     state: TimelineState,
     weekNumbering: WeekNumbering,
+    showWeekNumbers: Boolean,
     onVisibleDateChanged: (LocalDate) -> Unit,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     onEventQuickAction: (EventSummaryUi.Normal, EventQuickAction) -> Unit,
@@ -153,6 +153,7 @@ fun MultiDayPager(
             eventsOf = eventsOf,
             state = state,
             weekNumbering = weekNumbering,
+            showWeekNumbers = showWeekNumbers,
             onEventClick = onEventClick,
             onEventQuickAction = onEventQuickAction,
             modifier = modifier,
@@ -173,6 +174,7 @@ private fun MultiDayPagerContent(
     eventsOf: (LocalDate) -> DayEvents,
     state: TimelineState,
     weekNumbering: WeekNumbering,
+    showWeekNumbers: Boolean,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     onEventQuickAction: (EventSummaryUi.Normal, EventQuickAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -211,6 +213,7 @@ private fun MultiDayPagerContent(
             pages = pages,
             eventsOf = eventsOf,
             weekNumbering = weekNumbering,
+            showWeekNumbers = showWeekNumbers,
             onEventClick = onEventClick,
             eventTextOverflow = eventTextOverflow,
             holdState = holdState,
@@ -326,6 +329,7 @@ private fun OverlaidHeaders(
     pages: DayPages,
     eventsOf: (LocalDate) -> DayEvents,
     weekNumbering: WeekNumbering,
+    showWeekNumbers: Boolean,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     eventTextOverflow: TextOverflow,
     holdState: EventHoldState,
@@ -355,7 +359,7 @@ private fun OverlaidHeaders(
         Column(modifier = Modifier.padding(contentPadding.onlyHorizontal())) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.width(TimelineDefaults.HourGutterWidth)) {
-                    if (LocalShowWeekNumbers.current) {
+                    if (showWeekNumbers) {
                         Text(
                             text = stringResource(
                                 R.string.weekHeaderWeekNumber,
@@ -412,6 +416,7 @@ private fun MultiDayPagerPreview() {
             eventsOf = { previewDayEvents },
             state = rememberDayTimelineState({}, scrollState = rememberScrollState(initial = 430)),
             weekNumbering = WeekNumbering.ISO_8601,
+            showWeekNumbers = true,
             onVisibleDateChanged = {},
             headerModifier = Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)),
             onEventClick = {},

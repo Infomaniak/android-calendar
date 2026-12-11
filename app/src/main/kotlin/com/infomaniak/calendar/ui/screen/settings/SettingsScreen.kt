@@ -74,6 +74,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     settingThemeViewModel: SettingThemeViewModel = viewModel(),
     firstDayOfWeekViewModel: SettingFirstDayOfWeekViewModel = viewModel(),
+    settingViewModel: SettingViewModel = viewModel(),
     defaultEventDurationViewModel: SettingDefaultEventDurationViewModel = viewModel(),
     settingTimeZoneViewModel: SettingTimeZoneViewModel = viewModel(),
 ) {
@@ -81,13 +82,13 @@ fun SettingsScreen(
     val firstDayOfWeek by firstDayOfWeekViewModel.firstDayOfWeek.collectAsStateWithLifecycle()
     val defaultEventDuration by defaultEventDurationViewModel.defaultEventDuration.collectAsStateWithLifecycle()
     val timeZone by settingTimeZoneViewModel.timeZone.collectAsStateWithLifecycle()
-    val showWeekNumbers by firstDayOfWeekViewModel.showWeekNumbers.collectAsStateWithLifecycle()
+    val showWeekNumbers by settingViewModel.showWeekNumbers.collectAsStateWithLifecycle()
 
     SettingsScreen(
         theme = { theme },
         firstDayOfWeek = { firstDayOfWeek },
         showWeekNumbers = { showWeekNumbers },
-        onShowWeekNumbersChange = firstDayOfWeekViewModel::setShowWeekNumbers,
+        onShowWeekNumbersChange = settingViewModel::setShowWeekNumbers,
         defaultEventDuration = { defaultEventDuration },
         timeZone = { timeZone },
         goBack = goBack,
