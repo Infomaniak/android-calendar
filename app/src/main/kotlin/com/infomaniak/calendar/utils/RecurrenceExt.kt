@@ -42,7 +42,9 @@ fun EventRecurrence.toRecurrenceState(eventStartDate: LocalDate): RecurrenceStat
     initialEnd = when (val end = end) {
         EventRecurrence.End.Never -> RecurrenceStateEnd.Never
         is EventRecurrence.End.After -> RecurrenceStateEnd.AfterNumberOfTime
-        is EventRecurrence.End.OnDate -> RecurrenceStateEnd.UntilDate(end.date)
+        // Moves the end date up to the event's start, in case the start moved past it.
+        // Otherwise, the recurrence ends before it begins.
+        is EventRecurrence.End.OnDate -> RecurrenceStateEnd.UntilDate(maxOf(end.date, eventStartDate))
     },
     initialOccurrenceLimitIndex = (end as? EventRecurrence.End.After)
         ?.let { it.occurrences - RecurrenceState.OccurrenceLimitRange.first }

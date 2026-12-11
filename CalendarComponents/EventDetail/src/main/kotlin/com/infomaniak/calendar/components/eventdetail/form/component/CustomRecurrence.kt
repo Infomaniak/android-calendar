@@ -175,7 +175,10 @@ private fun DayOfWeekPicker(firstDayOfWeek: DayOfWeek, selectedDays: SnapshotSta
                 buttonGroupContent = {
                     FilledTonalToggleButton(
                         checked = day in selectedDays,
-                        onCheckedChange = { if (day in selectedDays) selectedDays.remove(day) else selectedDays.add(day) },
+                        onCheckedChange = { checked ->
+                            // Keeps the last selected day checked, because a weekly recurrence repeats on at least one day.
+                            if (checked) selectedDays.add(day) else if (selectedDays.size > 1) selectedDays.remove(day)
+                        },
                         interactionSource = interactionSources[day.ordinal],
                         buttonSize = ToggleButtonSize.ExtraSmall,
                         modifier = Modifier
