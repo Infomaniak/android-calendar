@@ -42,6 +42,8 @@ import com.infomaniak.calendar.ui.screen.eventDetail.form.EventFormViewModel
 import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import com.infomaniak.calendar.ui.theme.Dimens
 import com.infomaniak.calendar.utils.bounds
+import com.infomaniak.calendar.utils.toEventRecurrence
+import com.infomaniak.calendar.utils.toRecurrenceState
 import com.infomaniak.calendar.utils.toSimpleRecurrence
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventTiming
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.toRecurrenceRule
@@ -82,7 +84,7 @@ fun CustomRecurrenceScreen(
 ) {
     val formState = eventFormViewModel.formState ?: return // The parent provides it right away, so nothing to show
     val recurrenceState = rememberSaveable(saver = RecurrenceState.Saver) {
-        RecurrenceState(formState.dateAndTimeState.start.date, formState.recurrence ?: EventRecurrence.Default)
+        (formState.recurrence ?: EventRecurrence.Default).toRecurrenceState(formState.dateAndTimeState.start.date)
     }
 
     // TODO: Check if these are the correct date inputs. Fix first day/last mismatch
@@ -147,7 +149,7 @@ private fun Preview() {
     CalendarThemeForPreview {
         CustomRecurrenceScreen(
             recurrenceText = { "Every 2 days, forever" },
-            recurrenceState = RecurrenceState(LocalDate(2026, 1, 1), EventRecurrence.Default),
+            recurrenceState = EventRecurrence.Default.toRecurrenceState(LocalDate(2026, 1, 1)),
             goBack = {},
             onSubmit = {},
         )

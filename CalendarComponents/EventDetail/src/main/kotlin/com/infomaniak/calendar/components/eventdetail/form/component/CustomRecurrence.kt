@@ -68,7 +68,6 @@ import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.eventdetail.component.DateSelectionDialog
 import com.infomaniak.calendar.components.eventdetail.component.reminder.SectionTitle
 import com.infomaniak.calendar.components.eventdetail.models.DayRecurrenceType
-import com.infomaniak.calendar.components.eventdetail.models.EventRecurrence
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayAndFullMonth
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayAndFullMonthWithYear
@@ -429,47 +428,6 @@ class RecurrenceState(
     // Year
     val selectedYearDay = mutableStateOf(initialSelectedYearDay)
 
-    /** Edits [recurrence], every unit it leaves unused starting at its default. */
-    constructor(eventStartDate: LocalDate, recurrence: EventRecurrence) : this(
-        eventStartDate = eventStartDate,
-        initialDurationQuantity = recurrence.interval,
-        initialDurationUnit = when (recurrence.pattern) {
-            EventRecurrence.Pattern.Daily -> BigDurationScrollPickerUnit.Day
-            is EventRecurrence.Pattern.Weekly -> BigDurationScrollPickerUnit.Week
-            is EventRecurrence.Pattern.Monthly -> BigDurationScrollPickerUnit.Month
-            is EventRecurrence.Pattern.Yearly -> BigDurationScrollPickerUnit.Year
-        },
-        initialEnd = when (val end = recurrence.end) {
-            EventRecurrence.End.Never -> RecurrenceEnd.Never
-            is EventRecurrence.End.After -> RecurrenceEnd.AfterNumberOfTime
-            is EventRecurrence.End.OnDate -> RecurrenceEnd.UntilDate(end.date)
-        },
-        initialOccurrenceLimitIndex = (recurrence.end as? EventRecurrence.End.After)
-            ?.let { it.occurrences - OccurrenceLimitRange.first }
-            ?: DefaultOccurrenceLimitIndex,
-        initialSelectedDays = (recurrence.pattern as? EventRecurrence.Pattern.Weekly)?.days
-            ?: defaultSelectedDays(eventStartDate),
-        initialSelectedMonthDay = (recurrence.pattern as? EventRecurrence.Pattern.Monthly)?.day ?: DefaultDayRecurrenceType,
-        initialSelectedYearDay = (recurrence.pattern as? EventRecurrence.Pattern.Yearly)?.day ?: DefaultDayRecurrenceType,
-    )
-
-    fun toEventRecurrence(): EventRecurrence = EventRecurrence(
-        interval = durationState.quantity,
-        pattern = when (durationState.unit) {
-            BigDurationScrollPickerUnit.Day -> EventRecurrence.Pattern.Daily
-            BigDurationScrollPickerUnit.Week -> EventRecurrence.Pattern.Weekly(selectedDays.toSet())
-            BigDurationScrollPickerUnit.Month -> EventRecurrence.Pattern.Monthly(selectedMonthDay.value)
-            BigDurationScrollPickerUnit.Year -> EventRecurrence.Pattern.Yearly(selectedYearDay.value)
-        },
-        end = when (val end = selectedEnd) {
-            RecurrenceEnd.Never -> EventRecurrence.End.Never
-            RecurrenceEnd.AfterNumberOfTime -> EventRecurrence.End.After(
-                OccurrenceLimitRange.first + occurrenceLimitPickerState.selectedIndex,
-            )
-            is RecurrenceEnd.UntilDate -> EventRecurrence.End.OnDate(end.date)
-        },
-    )
-
     companion object {
         val OccurrenceLimitRange = 1..999
 
@@ -529,11 +487,13 @@ private fun Preview() {
                 recurrenceState = remember {
                     RecurrenceState(
                         eventStartDate = LocalDate(2026, 1, 1),
-                        recurrence = EventRecurrence(
-                            interval = 2,
-                            pattern = EventRecurrence.Pattern.Yearly(DayRecurrenceType.OnTheDay),
-                            end = EventRecurrence.End.After(occurrences = 1),
-                        ),
+                        initialDurationQuantity = 2,
+                        initialDurationUnit = BigDurationScrollPickerUnit.Year,
+                        initialEnd = RecurrenceEnd.AfterNumberOfTime,
+                        initialOccurrenceLimitIndex = RecurrenceState.DefaultOccurrenceLimitIndex,
+                        initialSelectedDays = setOf(DayOfWeek.THURSDAY),
+                        initialSelectedMonthDay = RecurrenceState.DefaultDayRecurrenceType,
+                        initialSelectedYearDay = DayRecurrenceType.OnTheDay,
                     )
                 },
             )
