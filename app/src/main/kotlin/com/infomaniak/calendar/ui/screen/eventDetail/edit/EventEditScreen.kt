@@ -89,10 +89,14 @@ fun EventEditScreen(
         formState?.let { locationSearchViewModel.followForm(it, editedOccurrenceId = occurrenceId) }
     }
 
-    val uiState = if (eventDetailUiState is EventDetailUiState.Displayable.Success && formState != null) {
+    val initialDraft = eventFormViewModel.initialDraft
+    val uiState = if (eventDetailUiState is EventDetailUiState.Displayable.Success
+        && formState != null
+        && initialDraft != null
+    ) {
         EventEditScreenState.Success(
             eventFormState = formState,
-            initialDraft = eventFormViewModel.initialDraft,
+            initialDraft = initialDraft,
             isRecurring = eventDetailUiState.eventDetail.isRecurring,
         )
     } else {
@@ -170,14 +174,14 @@ private fun EventEditScreen(
 private fun isSubmitEnabled(uiState: EventEditScreenState): Boolean {
     return uiState is EventEditScreenState.Success
             && uiState.eventFormState.isValid()
-            && uiState.eventFormState.toEventDraft().withoutUiState() != uiState.initialDraft?.withoutUiState()
+            && uiState.eventFormState.toEventDraft().withoutUiState() != uiState.initialDraft.withoutUiState()
 }
 
 private sealed interface EventEditScreenState {
     object Loading : EventEditScreenState
     data class Success(
         val eventFormState: EventFormState,
-        val initialDraft: EventDraft?,
+        val initialDraft: EventDraft,
         val isRecurring: Boolean,
     ) : EventEditScreenState
 }
@@ -198,7 +202,7 @@ private fun Preview() {
             }
 
             EventEditScreen(
-                uiState = EventEditScreenState.Success(formState, initialDraft = null, isRecurring = false),
+                uiState = EventEditScreenState.Success(formState, initialDraft = formState.toEventDraft(), isRecurring = false),
                 goBack = {},
                 navigation = EventFormNavigation(
                     goToAttendees = {},

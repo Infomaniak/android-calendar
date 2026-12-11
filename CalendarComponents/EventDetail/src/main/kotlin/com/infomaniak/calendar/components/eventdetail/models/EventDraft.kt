@@ -17,13 +17,22 @@
  */
 package com.infomaniak.calendar.components.eventdetail.models
 
+import android.os.Parcel
+import android.os.Parcelable
 import androidx.compose.ui.graphics.Color
+import com.infomaniak.calendar.components.eventdetail.utils.ColorParceler
 import com.infomaniak.calendar.components.foundation.models.AttendeeUi
 import com.infomaniak.calendar.components.foundation.models.LocationUi
 import com.infomaniak.calendar.components.foundation.models.OrganizerUi
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.parcelize.Parceler
+import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.TypeParceler
 
+@Parcelize
+@TypeParceler<Color, ColorParceler>
+@TypeParceler<TimeZone, TimeZoneParceler>
 data class EventDraft(
     val title: String,
     val color: Color?,
@@ -41,4 +50,10 @@ data class EventDraft(
     val reminders: List<EventDetailUi.Reminder>,
     val isOccupied: Boolean,
     val isPublic: Boolean,
-)
+) : Parcelable
+
+private object TimeZoneParceler : Parceler<TimeZone> {
+    override fun create(parcel: Parcel): TimeZone = TimeZone.of(checkNotNull(parcel.readString()))
+
+    override fun TimeZone.write(parcel: Parcel, flags: Int) = parcel.writeString(id)
+}

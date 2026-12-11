@@ -72,13 +72,8 @@ class EventFormViewModel(
     var formState: EventFormState? by savedStateHandle.saveable(FORM_KEY, stateSaver = NullableFormSaver) { mutableStateOf(null) }
         private set
 
-    /** The edited event's form as loaded, saved like [formState] to know whether the form changed it. */
-    private var initialFormState: EventFormState? by savedStateHandle.saveable(
-        INITIAL_FORM_KEY,
-        stateSaver = NullableFormSaver,
-    ) { mutableStateOf(null) }
-
-    val initialDraft: EventDraft? get() = initialFormState?.toEventDraft()
+    var initialDraft: EventDraft? by savedStateHandle.saveable(INITIAL_DRAFT_KEY) { mutableStateOf<EventDraft?>(null) }
+        private set
 
     private var isInitialized = false
 
@@ -140,14 +135,14 @@ class EventFormViewModel(
         isInitialized = true
 
         viewModelScope.launch {
-            val defaultTimeZone = timeZoneManager.timeZone.first()
-            val defaultEventDuration = settingsDataValues.defaultEventDuration.flow.first()
-            if (initialFormState == null) {
-                initialFormState = FormInitializer.editForm(event, defaultTimeZone, defaultEventDuration)
-            }
-            if (formState == null) {
-                formState = FormInitializer.editForm(event, defaultTimeZone, defaultEventDuration)
-            }
+            if (formState != null && initialDraft != null) return@launch
+            val loadedForm = FormInitializer.editForm(
+                event = event,
+                defaultTimeZone = timeZoneManager.timeZone.first(),
+                defaultEventDuration = settingsDataValues.defaultEventDuration.flow.first(),
+            )
+            if (initialDraft == null) initialDraft = loadedForm.toEventDraft()
+            if (formState == null) formState = loadedForm
         }
     }
 
@@ -162,7 +157,7 @@ class EventFormViewModel(
 
     companion object {
         private const val FORM_KEY = "form"
-        private const val INITIAL_FORM_KEY = "initialForm"
+        private const val INITIAL_DRAFT_KEY = "initialDraft"
 
         private val NullableFormSaver = Saver<EventFormState?, Any>(
             save = { formState -> formState?.let { with(EventFormState.Saver) { save(it) } } },

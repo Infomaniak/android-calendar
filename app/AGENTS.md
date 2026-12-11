@@ -196,14 +196,15 @@ app/
   state's own saver or `autoSaver` where one exists), read live from the states when Android saves, and restores it when the
   ViewModel is created, so a child screen restored alone after a process death still gets it. The form's screen initializes
   it with `initCreation(date)` / `initEdition(event)`, which only run once per ViewModel instance; a restored form wins over
-  the loaded one, so no saved "initialized" flag is needed. The calendars the form can be put in are never saved (empty
-  after a restoration), and `EventFormState.selectCalendar` makes a new event's owner follow the selected calendar. A new
+  the loaded one, so no saved "initialized" flag is needed. Editing also saves the initial `EventDraft` directly in
+  `SavedStateHandle` so the submit button can compare against it after restoration. The calendars the form can be put in
+  are never saved (empty after a restoration), and `EventFormState.selectCalendar` makes a new event's owner follow the selected calendar. A new
   form field goes in `EventFormState` (its constructor, state and `default` / `toEventDraft`), its key in
   `EventFormStateSaver.kt`, `initEdition`, and the `EventForm` composable. The edit screen calls `initEdition` from a
   `LaunchedEffect` once `EventDetailSharedDataViewModel` has loaded the event. Each form screen combines its sources into a
   single private screen state (`EventCreationScreenState`, `EventEditScreenState`) that its stateless content draws:
-  `Success` only once `formState` is there. `EventCreationViewModel` / `EventEditViewModel` only keep the calendars'
-  availability (creation) and the submission.
+  `Success` only once `formState` is there (and the initial draft for editing). `EventCreationViewModel` /
+  `EventEditViewModel` only keep the calendars' availability (creation) and the submission.
 - **Screens opened by the event form** (time zone, custom reminder, attendees, location) follow the screens' usual split: a public
   composable reading `EventFormViewModel` from its parent's store (`viewModel(LocalSharedViewModelStoreOwner.current)` as a
   default parameter; its `formState` is `null` until the form is loaded), and a private stateless one taking initial values,
