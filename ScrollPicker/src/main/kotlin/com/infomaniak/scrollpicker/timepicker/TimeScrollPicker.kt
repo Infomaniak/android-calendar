@@ -23,7 +23,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -81,7 +81,7 @@ fun TimeScrollPicker(
         // Wheels share the width left by the separators, shrinking below MinWheelWidth when it runs out.
         val wheelModifier = Modifier
             .weight(1f, fill = false)
-            .width(ScrollPickerDefaults.MinWheelWidth)
+            .widthIn(min = ScrollPickerDefaults.MinWheelWidth)
 
         if (is24Hour) {
             HourPicker24(state, modifier = wheelModifier)
