@@ -39,6 +39,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.infomaniak.calendar.components.eventdetail.form.EventForm
 import com.infomaniak.calendar.components.eventdetail.form.EventFormState
+import com.infomaniak.calendar.components.eventdetail.models.EventDraft
 import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailCalendarGroups
 import com.infomaniak.calendar.ui.component.topAppBar.SubmitTopAppBar
@@ -86,7 +87,11 @@ fun EventEditScreen(
     }
 
     val uiState = if (eventDetailUiState is EventDetailUiState.Displayable.Success && formState != null) {
-        EventEditScreenState.Success(formState, isRecurring = eventDetailUiState.eventDetail.isRecurring)
+        EventEditScreenState.Success(
+            eventFormState = formState,
+            initialDraft = eventFormViewModel.initialDraft,
+            isRecurring = eventDetailUiState.eventDetail.isRecurring,
+        )
     } else {
         EventEditScreenState.Loading
     }
@@ -159,12 +164,18 @@ private fun EventEditScreen(
 }
 
 private fun isSubmitEnabled(uiState: EventEditScreenState): Boolean {
-    return uiState is EventEditScreenState.Success && uiState.eventFormState.isValid()
+    return uiState is EventEditScreenState.Success &&
+            uiState.eventFormState.isValid() &&
+            uiState.eventFormState.toEventDraft() != uiState.initialDraft
 }
 
 private sealed interface EventEditScreenState {
     object Loading : EventEditScreenState
-    data class Success(val eventFormState: EventFormState, val isRecurring: Boolean) : EventEditScreenState
+    data class Success(
+        val eventFormState: EventFormState,
+        val initialDraft: EventDraft?,
+        val isRecurring: Boolean,
+    ) : EventEditScreenState
 }
 
 @Preview
@@ -183,7 +194,7 @@ private fun Preview() {
             }
 
             EventEditScreen(
-                uiState = EventEditScreenState.Success(formState, isRecurring = false),
+                uiState = EventEditScreenState.Success(formState, initialDraft = null, isRecurring = false),
                 goBack = {},
                 navigation = EventFormNavigation(
                     goToAttendees = {},

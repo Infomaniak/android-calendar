@@ -31,6 +31,7 @@ import androidx.lifecycle.viewmodel.compose.saveable
 import com.infomaniak.calendar.components.eventdetail.form.EventFormState
 import com.infomaniak.calendar.components.eventdetail.form.Saver
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
+import com.infomaniak.calendar.components.eventdetail.models.EventDraft
 import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.calendar.manager.TimeZoneManager
 import com.infomaniak.calendar.ui.screen.eventDetail.EventCreationCalendarsUseCase
@@ -69,6 +70,10 @@ class EventFormViewModel(
 ) : ViewModel() {
     /** The form once loaded, for the screens it opens. */
     var formState: EventFormState? by savedStateHandle.saveable(FORM_KEY, stateSaver = NullableFormSaver) { mutableStateOf(null) }
+        private set
+
+    /** The edited event as loaded, to know whether the form changed it. */
+    var initialDraft: EventDraft? = null
         private set
 
     private var isInitialized = false
@@ -135,7 +140,7 @@ class EventFormViewModel(
                 event = event,
                 defaultTimeZone = timeZoneManager.timeZone.first(),
                 defaultEventDuration = settingsDataValues.defaultEventDuration.flow.first(),
-            )
+            ).also { initialDraft = it.toEventDraft() }
         }
     }
 
