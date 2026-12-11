@@ -26,13 +26,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.infomaniak.calendar.components.eventdetail.form.EventFormState
 import com.infomaniak.calendar.components.eventdetail.form.component.CustomRecurrence
 import com.infomaniak.calendar.components.eventdetail.form.component.RecurrenceState
 import com.infomaniak.calendar.components.eventdetail.models.EventRecurrenceUi
@@ -41,45 +38,16 @@ import com.infomaniak.calendar.ui.navigation.LocalSharedViewModelStoreOwner
 import com.infomaniak.calendar.ui.screen.eventDetail.form.EventFormViewModel
 import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import com.infomaniak.calendar.ui.theme.Dimens
-import com.infomaniak.calendar.utils.bounds
+import com.infomaniak.calendar.utils.recurrenceText
 import com.infomaniak.calendar.utils.toEventRecurrenceUi
 import com.infomaniak.calendar.utils.toRecurrenceState
-import com.infomaniak.calendar.utils.toSimpleRecurrence
-import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventTiming
-import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.toRecurrenceRule
-import com.infomaniak.multiplatform_calendar.recurrence.domain.model.event.recurrenceRule.toLocalizedString
-import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metrox.viewmodel.ViewModelKey
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-
-@Inject
-@ContributesIntoMap(AppScope::class)
-@ViewModelKey
-class CustomRecurrenceViewModel : ViewModel() { // TODO: Move to its own file
-    @OptIn(ExperimentalCoroutinesApi::class)
-    fun recurrenceText(
-        recurrenceState: RecurrenceState,
-        dateTime: LocalDateTime,
-        timeZone: TimeZone,
-        eventTiming: EventTiming,
-    ): Flow<String> =
-        snapshotFlow { recurrenceState.toEventRecurrenceUi().toSimpleRecurrence(dateTime.date) }
-            .mapLatest { it.toRecurrenceRule(eventTiming).toLocalizedString(dateTime, timeZone) }
-}
 
 @Composable
 fun CustomRecurrenceScreen(
     goBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: CustomRecurrenceViewModel = viewModel(LocalSharedViewModelStoreOwner.current), // shared from parent
     eventFormViewModel: EventFormViewModel = viewModel(LocalSharedViewModelStoreOwner.current), // shared from parent
 ) {
     val formState = eventFormViewModel.formState ?: return // The parent provides it right away, so nothing to show
@@ -87,14 +55,8 @@ fun CustomRecurrenceScreen(
         (formState.recurrenceUi ?: EventRecurrenceUi.Default).toRecurrenceState(formState.dateAndTimeState.start.date)
     }
 
-    // TODO: Check if these are the correct date inputs. Fix first day/last mismatch
     val recurrenceText by remember(recurrenceState, formState) {
-        viewModel.recurrenceText(
-            recurrenceState = recurrenceState,
-            dateTime = formState.dateAndTimeState.start.dateTime,
-            timeZone = formState.dateAndTimeState.start.timeZone,
-            eventTiming = formState.toEventTiming(),
-        )
+        formState.recurrenceText { recurrenceState.toEventRecurrenceUi() }
     }.collectAsStateWithLifecycle(initialValue = "")
 
     CustomRecurrenceScreen(
@@ -155,5 +117,3 @@ private fun Preview() {
         )
     }
 }
-
-private fun EventFormState.toEventTiming(): EventTiming = EventTiming(bounds = toEventDraft().bounds())

@@ -18,11 +18,10 @@
 package com.infomaniak.calendar.ui.screen.eventDetail.locationSearch
 
 import com.infomaniak.calendar.components.eventdetail.form.EventFormState
-import com.infomaniak.calendar.utils.eventBounds
+import com.infomaniak.calendar.utils.bounds
 import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventBounds
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
-import kotlinx.datetime.atTime
 
 /**
  * The rooms of [calendarId] must be free over [bounds], and on every occurrence when [editedOccurrenceId] belongs to a recurring
@@ -30,17 +29,8 @@ import kotlinx.datetime.atTime
  */
 data class RoomAvailabilityRequest(val calendarId: CalendarId, val bounds: EventBounds, val editedOccurrenceId: OccurrenceId?)
 
-fun EventFormState.toRoomAvailabilityRequest(editedOccurrenceId: OccurrenceId?): RoomAvailabilityRequest {
-    val (start, end) = dateAndTimeState.start to dateAndTimeState.end
-    return RoomAvailabilityRequest(
-        calendarId = CalendarId(calendar.id),
-        bounds = eventBounds(
-            isAllDay = isAllDay,
-            start = start.date.atTime(start.time),
-            startTimeZone = start.timeZone,
-            end = end.date.atTime(end.time),
-            endTimeZone = end.timeZone,
-        ),
-        editedOccurrenceId = editedOccurrenceId,
-    )
-}
+fun EventFormState.toRoomAvailabilityRequest(editedOccurrenceId: OccurrenceId?): RoomAvailabilityRequest = RoomAvailabilityRequest(
+    calendarId = CalendarId(calendar.id),
+    bounds = bounds(),
+    editedOccurrenceId = editedOccurrenceId,
+)

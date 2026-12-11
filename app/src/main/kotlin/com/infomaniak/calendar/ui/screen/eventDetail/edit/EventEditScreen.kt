@@ -31,6 +31,7 @@ import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -80,6 +81,7 @@ fun EventEditScreen(
     }
 
     val formState = eventFormViewModel.formState
+    val recurrenceText by eventFormViewModel.recurrenceText.collectAsStateWithLifecycle()
 
     LaunchedEffect(formState) {
         formState?.let { locationSearchViewModel.followForm(it, editedOccurrenceId = occurrenceId) }
@@ -101,6 +103,7 @@ fun EventEditScreen(
 
     EventEditScreen(
         uiState = uiState,
+        recurrenceText = { recurrenceText },
         goBack = goBack,
         navigation = navigation,
         modifier = modifier,
@@ -116,6 +119,7 @@ fun EventEditScreen(
 @Composable
 private fun EventEditScreen(
     uiState: EventEditScreenState,
+    recurrenceText: () -> String,
     goBack: () -> Unit,
     navigation: EventFormNavigation,
     onSubmit: (RecurrentEventScope) -> Unit,
@@ -144,6 +148,7 @@ private fun EventEditScreen(
             is EventEditScreenState.Success -> {
                 EventForm(
                     state = uiState.eventFormState,
+                    recurrenceText = recurrenceText,
                     onAttendeesClick = navigation.goToAttendees,
                     onLocationClick = navigation.goToLocationSearch,
                     onTimeZoneClick = navigation.goToTimeZoneSearch,
@@ -185,6 +190,7 @@ private fun Preview() {
 
             EventEditScreen(
                 uiState = EventEditScreenState.Success(formState, isRecurring = false),
+                recurrenceText = { "Every day" },
                 goBack = {},
                 navigation = EventFormNavigation(
                     goToAttendees = {},

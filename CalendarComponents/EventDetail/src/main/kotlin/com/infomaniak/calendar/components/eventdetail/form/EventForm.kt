@@ -83,11 +83,14 @@ import kotlin.time.Duration.Companion.minutes
 /**
  * Reusable component for both the creation and the edition of an event.
  *
+ * [recurrenceText] describes [EventFormState.recurrenceUi] in the user's language, localized by the host.
+ *
  * [sharedTransitionScope] and [animatedVisibilityScope] animate associated components between detail and editing.
  */
 @Composable
 fun EventForm(
     state: EventFormState,
+    recurrenceText: () -> String,
     onAttendeesClick: () -> Unit,
     onLocationClick: () -> Unit,
     onTimeZoneClick: (isStart: Boolean) -> Unit,
@@ -130,7 +133,13 @@ fun EventForm(
                 onTimeZoneClick = onTimeZoneClick,
             )
 
-            item { RecurrenceEditable(onClick = onCustomRecurrenceClick, shapes = it) }
+            item {
+                RecurrenceEditable(
+                    text = state.recurrenceUi?.let { recurrenceText } ?: ({ "TODO" }),
+                    onClick = onCustomRecurrenceClick,
+                    shapes = it,
+                )
+            }
         }
 
         Section {
@@ -356,6 +365,7 @@ private fun Preview() {
             }
             EventForm(
                 state = state,
+                recurrenceText = { "Every day" },
                 onAttendeesClick = {},
                 onLocationClick = {},
                 onTimeZoneClick = {},

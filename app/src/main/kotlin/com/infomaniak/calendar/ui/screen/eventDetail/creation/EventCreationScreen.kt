@@ -71,6 +71,7 @@ fun EventCreationScreen(
     }
 
     val formState = eventFormViewModel.formState
+    val recurrenceText by eventFormViewModel.recurrenceText.collectAsStateWithLifecycle()
     LaunchedEffect(formState) {
         formState?.let { locationSearchViewModel.followForm(it, editedOccurrenceId = null) }
     }
@@ -85,6 +86,7 @@ fun EventCreationScreen(
 
     EventCreationScreen(
         uiState = uiState,
+        recurrenceText = { recurrenceText },
         onSubmit = {
             val eventDraft = eventFormViewModel.formState?.toEventDraft() ?: return@EventCreationScreen
             if (eventCreationViewModel.submitEvent(eventDraft)) goBack()
@@ -98,6 +100,7 @@ fun EventCreationScreen(
 @Composable
 private fun EventCreationScreen(
     uiState: EventCreationScreenState,
+    recurrenceText: () -> String,
     onSubmit: () -> Unit,
     goBack: () -> Unit,
     navigation: EventFormNavigation,
@@ -126,6 +129,7 @@ private fun EventCreationScreen(
             )
             is EventCreationScreenState.Success -> EventForm(
                 state = uiState.eventFormState,
+                recurrenceText = recurrenceText,
                 onAttendeesClick = navigation.goToAttendees,
                 onLocationClick = navigation.goToLocationSearch,
                 onTimeZoneClick = navigation.goToTimeZoneSearch,
@@ -164,6 +168,7 @@ private fun EventCreationScreenPreview() {
 
         EventCreationScreen(
             uiState = EventCreationScreenState.Success(state),
+            recurrenceText = { "Every day" },
             onSubmit = {},
             goBack = {},
             navigation = EventFormNavigation(
@@ -183,6 +188,7 @@ private fun PreviewEmptyWritableCalendar() {
     CalendarThemeForPreview {
         EventCreationScreen(
             uiState = EventCreationScreenState.NoWritableCalendar,
+            recurrenceText = { "" },
             onSubmit = {},
             goBack = {},
             navigation = EventFormNavigation(

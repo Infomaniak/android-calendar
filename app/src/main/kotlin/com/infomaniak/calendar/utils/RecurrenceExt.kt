@@ -17,16 +17,28 @@
  */
 package com.infomaniak.calendar.utils
 
+import androidx.compose.runtime.snapshotFlow
+import com.infomaniak.calendar.components.eventdetail.form.EventFormState
 import com.infomaniak.calendar.components.eventdetail.form.component.RecurrenceState
 import com.infomaniak.calendar.components.eventdetail.models.DayRecurrenceType
 import com.infomaniak.calendar.components.eventdetail.models.EventRecurrenceUi
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventBounds
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventTiming
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.MonthlyMode
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.RecurrenceEnd
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.RecurrencePattern
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.SimpleRecurrence
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.YearlyMode
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.recurrenceStartDate
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.toRecurrenceRule
+import com.infomaniak.multiplatform_calendar.recurrence.domain.model.event.recurrenceRule.toLocalizedString
 import com.infomaniak.scrollpicker.durationPicker.BigDurationScrollPickerUnit
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.atTime
 import com.infomaniak.calendar.components.eventdetail.form.component.RecurrenceEnd as RecurrenceStateEnd
 
 /** Edits this recurrence, every unit it leaves unused starting at its default. */
@@ -61,6 +73,27 @@ fun RecurrenceState.toEventRecurrenceUi(): EventRecurrenceUi = EventRecurrenceUi
     },
 )
 
+/**
+ * The localized text of the recurrence [recurrence] reads, following the form's timing as it is edited.
+ * Emits nothing while [recurrence] reads `null`, since there is then no recurrence to describe.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+fun EventFormState.recurrenceText(recurrence: () -> EventRecurrenceUi?): Flow<String> {
+    return snapshotFlow { recurrence() to toEventTiming() }
+        .mapLatest { (recurrence, timing) -> recurrence?.toLocalizedString(timing) }
+        .filterNotNull()
+}
+
+/** Describes this recurrence in the user's language, as it repeats an event happening at [timing]. */
+private suspend fun EventRecurrenceUi.toLocalizedString(timing: EventTiming): String {
+    val rule = toSimpleRecurrence(timing.recurrenceStartDate).toRecurrenceRule(timing)
+    return when (val bounds = timing.bounds) {
+        is EventBounds.AllDay -> rule.toLocalizedString(bounds.start.atTime(0, 0))
+        is EventBounds.Floating -> rule.toLocalizedString(bounds.start)
+        is EventBounds.Zoned -> rule.toLocalizedString(bounds.start.wallClock, bounds.start.timeZone)
+    }
+}
+
 /** [startDate] must be the event's recurrence start date (`EventTiming.recurrenceStartDate`). */
 fun EventRecurrenceUi.toSimpleRecurrence(startDate: LocalDate): SimpleRecurrence = SimpleRecurrence(
     interval = interval,
@@ -73,9 +106,11 @@ fun EventRecurrenceUi.toSimpleRecurrence(startDate: LocalDate): SimpleRecurrence
     end = when (val end = end) {
         EventRecurrenceUi.End.Never -> RecurrenceEnd.Never
         is EventRecurrenceUi.End.After -> RecurrenceEnd.After(end.occurrences)
-        is EventRecurrenceUi.End.OnDate -> RecurrenceEnd.OnDate(end.date)
+        is EventRecurrenceUi.End.OnDate -> RecurrenceEnd.OnDate(end.dateFrom(startDate))
     },
 )
+
+private fun EventFormState.toEventTiming(): EventTiming = EventTiming(bounds = bounds())
 
 private fun EventRecurrenceUi.Pattern.toBigDurationScrollPickerUnit(): BigDurationScrollPickerUnit = when (this) {
     EventRecurrenceUi.Pattern.Daily -> BigDurationScrollPickerUnit.Day
@@ -87,10 +122,14 @@ private fun EventRecurrenceUi.Pattern.toBigDurationScrollPickerUnit(): BigDurati
 private fun EventRecurrenceUi.End.toRecurrenceStateEnd(eventStartDate: LocalDate): RecurrenceStateEnd = when (this) {
     EventRecurrenceUi.End.Never -> RecurrenceStateEnd.Never
     is EventRecurrenceUi.End.After -> RecurrenceStateEnd.AfterNumberOfTime
-    // Moves the end date up to the event's start, in case the start moved past it.
-    // Otherwise, the recurrence ends before it begins.
-    is EventRecurrenceUi.End.OnDate -> RecurrenceStateEnd.UntilDate(maxOf(this.date, eventStartDate))
+    is EventRecurrenceUi.End.OnDate -> RecurrenceStateEnd.UntilDate(dateFrom(eventStartDate))
 }
+
+/**
+ * Moves the end date up to the event's start, in case the start moved past it.
+ * Otherwise, the recurrence ends before it begins.
+ */
+private fun EventRecurrenceUi.End.OnDate.dateFrom(eventStartDate: LocalDate): LocalDate = maxOf(date, eventStartDate)
 
 private fun DayRecurrenceType.toMonthlyMode(startDate: LocalDate): MonthlyMode = when (this) {
     DayRecurrenceType.OnTheDay -> MonthlyMode.DayOfMonth(startDate.day)

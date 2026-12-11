@@ -49,10 +49,11 @@ internal fun Recurrence(text: suspend () -> String?, shapes: ListItemShapes, mod
     )
 }
 
+/** @param text The recurrence's description, `null` when the event doesn't repeat. */
 @Composable
-internal fun RecurrenceEditable(onClick: () -> Unit, shapes: ListItemShapes, modifier: Modifier = Modifier) {
+internal fun RecurrenceEditable(text: () -> String?, onClick: () -> Unit, shapes: ListItemShapes, modifier: Modifier = Modifier) {
     ClickableItem(
-        text = "TODO", // TODO: Use a string resource
+        text = text() ?: "TODO", // TODO: Use a string resource
         leadingContent = { RecurrenceIcon() },
         onClick = onClick,
         shapes = shapes,
@@ -80,7 +81,17 @@ private fun PreviewRecurrence() {
 private fun PreviewRecurrenceEditable() {
     MaterialTheme {
         Surface {
-            RecurrenceEditable(onClick = {}, shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1))
+            RecurrenceEditable(text = "Every day", onClick = {}, shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1))
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewRecurrenceEditableNotRepeating() {
+    MaterialTheme {
+        Surface {
+            RecurrenceEditable(text = null, onClick = {}, shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1))
         }
     }
 }
