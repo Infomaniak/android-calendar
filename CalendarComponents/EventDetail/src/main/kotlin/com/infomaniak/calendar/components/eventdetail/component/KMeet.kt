@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.components.eventdetail.component
 
+import android.R.attr.value
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,8 +47,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -67,6 +70,7 @@ import com.infomaniak.designsystem.icons.symbols.Cross
 import com.infomaniak.designsystem.icons.symbols.ProductKmeet
 import com.infomaniak.designsystem.icons.symbols.Share
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import com.infomaniak.core.common.R as RCommon
@@ -112,14 +116,13 @@ internal fun KMeetEditable(
 ) {
     val text = stringResource(R.string.kMeetMeeting)
     val kMeetUrlState = state()
-    val isLoading = kMeetUrlState == KMeetUrlState.Loading
-    var showLoadingIndicator by remember { mutableStateOf(false) }
-
-    LaunchedEffect(isLoading) {
-        showLoadingIndicator = false
-        if (isLoading) {
-            delay(loadingIndicatorDelay)
-            showLoadingIndicator = true
+    val showLoadingIndicator by produceState(initialValue = false) {
+        snapshotFlow { state() == KMeetUrlState.Loading }.collectLatest { isLoading ->
+            value = false
+            if (isLoading) {
+                delay(loadingIndicatorDelay)
+                value = true
+            }
         }
     }
 
