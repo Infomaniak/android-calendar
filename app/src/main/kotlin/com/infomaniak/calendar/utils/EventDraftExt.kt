@@ -22,6 +22,7 @@ import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.models.EventDraft
 import com.infomaniak.calendar.components.eventdetail.models.ReminderTime
 import com.infomaniak.calendar.components.foundation.models.AttendeeUi
+import com.infomaniak.calendar.components.foundation.models.LocationUi
 import com.infomaniak.calendar.components.foundation.models.OrganizerUi
 import com.infomaniak.calendar.ui.screen.eventDetail.AttendeesUpdatePayload
 import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
@@ -45,6 +46,22 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 
 val EventDraft.typedCalendarId: CalendarId get() = CalendarId(calendarId)
+
+/** Drops UI-only distinctions so drafts with the same event settings compare equal. */
+fun EventDraft.withoutUiState(): EventDraft = copy(
+    location = when (val currentLocation = location) {
+        is LocationUi.Room -> LocationUi.Room(
+            id = currentLocation.id,
+            name = "",
+            seats = null,
+            floor = null,
+            address = null,
+            availability = null,
+        )
+        else -> currentLocation
+    },
+    reminders = reminders.withoutUiId(),
+)
 
 /**
  * Writes the form's fields for both creation and edition: a field added to the form only needs its line here.
@@ -125,7 +142,7 @@ private fun Boolean.toClassification(): Classification = if (this) Classificatio
 private fun OrganizerUi.toOrganizer(): Organizer = Organizer(email, displayName)
 
 /** Alarms stored without id get a new random [EventDetailUi.Reminder.uiId] each time they're read. */
-private fun List<EventDetailUi.Reminder>.withoutUiId() = map { it.copy(uiId = "") }
+fun List<EventDetailUi.Reminder>.withoutUiId() = map { it.copy(uiId = "") }
 
 /**
  * A notification read from a stored alarm gives that alarm back, found by its id, so it keeps the properties the form doesn't show.

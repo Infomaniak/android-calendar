@@ -31,6 +31,7 @@ import androidx.lifecycle.viewmodel.compose.saveable
 import com.infomaniak.calendar.components.eventdetail.form.EventFormState
 import com.infomaniak.calendar.components.eventdetail.form.Saver
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
+import com.infomaniak.calendar.components.eventdetail.models.EventDraft
 import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.calendar.manager.TimeZoneManager
 import com.infomaniak.calendar.ui.screen.eventDetail.EventCreationCalendarsUseCase
@@ -69,6 +70,9 @@ class EventFormViewModel(
 ) : ViewModel() {
     /** The form once loaded, for the screens it opens. */
     var formState: EventFormState? by savedStateHandle.saveable(FORM_KEY, stateSaver = NullableFormSaver) { mutableStateOf(null) }
+        private set
+
+    var initialDraft: EventDraft? by savedStateHandle.saveable(INITIAL_DRAFT_KEY) { mutableStateOf<EventDraft?>(null) }
         private set
 
     private var isInitialized = false
@@ -131,11 +135,14 @@ class EventFormViewModel(
         isInitialized = true
 
         viewModelScope.launch {
-            formState = FormInitializer.editForm(
+            if (formState != null && initialDraft != null) return@launch
+            val loadedForm = FormInitializer.editForm(
                 event = event,
                 defaultTimeZone = timeZoneManager.timeZone.first(),
                 defaultEventDuration = settingsDataValues.defaultEventDuration.flow.first(),
             )
+            if (initialDraft == null) initialDraft = loadedForm.toEventDraft()
+            if (formState == null) formState = loadedForm
         }
     }
 
@@ -150,6 +157,7 @@ class EventFormViewModel(
 
     companion object {
         private const val FORM_KEY = "form"
+        private const val INITIAL_DRAFT_KEY = "initialDraft"
 
         private val NullableFormSaver = Saver<EventFormState?, Any>(
             save = { formState -> formState?.let { with(EventFormState.Saver) { save(it) } } },

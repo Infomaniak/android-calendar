@@ -31,6 +31,8 @@ import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -39,6 +41,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.infomaniak.calendar.components.eventdetail.form.EventForm
 import com.infomaniak.calendar.components.eventdetail.form.EventFormState
+import com.infomaniak.calendar.components.eventdetail.models.EventDraft
 import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailCalendarGroups
 import com.infomaniak.calendar.ui.component.topAppBar.SubmitTopAppBar
@@ -52,6 +55,7 @@ import com.infomaniak.calendar.ui.screen.eventDetail.locationSearch.LocationSear
 import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventScope
 import com.infomaniak.calendar.ui.theme.CalendarTheme
 import com.infomaniak.calendar.ui.theme.Dimens
+import com.infomaniak.calendar.utils.withoutUiState
 import com.infomaniak.core.common.utils.today
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import kotlinx.coroutines.flow.filterIsInstance
@@ -85,8 +89,16 @@ fun EventEditScreen(
         formState?.let { locationSearchViewModel.followForm(it, editedOccurrenceId = occurrenceId) }
     }
 
-    val uiState = if (eventDetailUiState is EventDetailUiState.Displayable.Success && formState != null) {
-        EventEditScreenState.Success(formState, isRecurring = eventDetailUiState.eventDetail.isRecurring)
+    val initialDraft = eventFormViewModel.initialDraft
+    val uiState = if (eventDetailUiState is EventDetailUiState.Displayable.Success
+        && formState != null
+        && initialDraft != null
+    ) {
+        EventEditScreenState.Success(
+            eventFormState = formState,
+            initialDraft = initialDraft,
+            isRecurring = eventDetailUiState.eventDetail.isRecurring,
+        )
     } else {
         EventEditScreenState.Loading
     }
@@ -124,13 +136,14 @@ private fun EventEditScreen(
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val scrollState = rememberScrollState()
+    val isSubmitEnabled by remember(uiState) { derivedStateOf { isSubmitEnabled(uiState) } }
 
     Scaffold(
         topBar = {
             SubmitTopAppBar(
                 goBack = goBack,
                 onSubmit = onSubmit,
-                isSubmitEnabled = { isSubmitEnabled(uiState) },
+                isSubmitEnabled = { isSubmitEnabled },
                 isRecurring = (uiState as? EventEditScreenState.Success)?.isRecurring ?: false,
             )
         },
@@ -159,12 +172,18 @@ private fun EventEditScreen(
 }
 
 private fun isSubmitEnabled(uiState: EventEditScreenState): Boolean {
-    return uiState is EventEditScreenState.Success && uiState.eventFormState.isValid()
+    return uiState is EventEditScreenState.Success
+            && uiState.eventFormState.isValid()
+            && uiState.eventFormState.toEventDraft().withoutUiState() != uiState.initialDraft.withoutUiState()
 }
 
 private sealed interface EventEditScreenState {
     object Loading : EventEditScreenState
-    data class Success(val eventFormState: EventFormState, val isRecurring: Boolean) : EventEditScreenState
+    data class Success(
+        val eventFormState: EventFormState,
+        val initialDraft: EventDraft,
+        val isRecurring: Boolean,
+    ) : EventEditScreenState
 }
 
 @Preview
@@ -183,7 +202,7 @@ private fun Preview() {
             }
 
             EventEditScreen(
-                uiState = EventEditScreenState.Success(formState, isRecurring = false),
+                uiState = EventEditScreenState.Success(formState, initialDraft = formState.toEventDraft(), isRecurring = false),
                 goBack = {},
                 navigation = EventFormNavigation(
                     goToAttendees = {},
