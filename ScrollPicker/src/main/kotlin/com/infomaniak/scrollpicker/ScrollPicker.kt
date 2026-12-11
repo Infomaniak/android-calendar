@@ -41,13 +41,13 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScrollField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,11 +72,11 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -119,15 +119,17 @@ import kotlin.math.roundToInt
  * @param state hoisted selection and scroll state, see [rememberScrollPickerState].
  * @param contentDescription text used by accessibility services to describe what this picker selects, e.g. "Hours".
  * @param loop whether the wheel wraps around infinitely instead of stopping at the first and last item.
- * @param itemLabel the text displayed for an item.
+ * @param itemLabel the text displayed for an item. It may read Compose state.
  * @param itemAccessibilityDescription the text accessibility services announce for an item, e.g. "9 hours" for "09".
- * It should match the text rendered by [itemLabel].
+ * It defaults to the text rendered by [itemLabel].
  * @param onInput parses the text typed after clicking the selected item, returning `null` to reject it.
  * When `null`, the selected item isn't clickable and values can only be picked by scrolling.
  * @param keyboardOptions keyboard used for manual input, e.g. [androidx.compose.ui.text.input.KeyboardType.Number].
  * @param horizontalAlignment where the labels sit within the picker's width, e.g. to line up hours on their end and
  * minutes on their start.
  * @param itemHeight height of each row, which must round to at least one pixel.
+ * @param intrinsicWidth pre-measured width of every possible label, in both [textStyle] and [inactiveTextStyle]
+ * (see [rememberWidestTextWidth]). Supplying it avoids remeasuring dynamic labels when they change while scrolling.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -139,7 +141,7 @@ fun <T> ScrollPicker(
     loop: Boolean = false,
     enabled: Boolean = true,
     itemLabel: (T) -> String = { it.toString() },
-    itemAccessibilityDescription: (T) -> String = itemLabel,
+    itemAccessibilityDescription: ((T) -> String)? = null,
     onInput: ((String) -> T?)? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
@@ -147,9 +149,18 @@ fun <T> ScrollPicker(
     textStyle: TextStyle = ScrollPickerDefaults.textStyle,
     inactiveTextStyle: TextStyle = ScrollPickerDefaults.inactiveTextStyle,
     colors: ScrollPickerColors = ScrollPickerDefaults.colors(),
+    intrinsicWidth: Dp? = null,
 ) {
-    val labels = remember(items, itemLabel) { items.map(itemLabel) }
-    val descriptions = remember(items, itemAccessibilityDescription) { items.map(itemAccessibilityDescription) }
+    val currentItems by rememberUpdatedState(items)
+    val currentItemLabel by rememberUpdatedState(itemLabel)
+    val currentItemDescription by rememberUpdatedState(itemAccessibilityDescription)
+    val labels by remember { derivedStateOf { currentItems.map(currentItemLabel) } }
+    val descriptions by remember {
+        derivedStateOf {
+            currentItemDescription?.let { description -> currentItems.map(description) } ?: labels
+        }
+    }
+
     val itemCount = labels.size
     val listState = state.lazyListState
     val listItemCount = remember(state, itemCount, loop) { state.setItems(itemCount, loop) }
@@ -182,9 +193,7 @@ fun <T> ScrollPicker(
     }
 
     val textMeasurer = rememberTextMeasurer()
-    val width = remember(labels, textStyle, inactiveTextStyle, textMeasurer, density) {
-        with(density) { textMeasurer.widestWidth(labels, textStyle, inactiveTextStyle).toDp() }
-    }
+    val width = intrinsicWidth ?: rememberWidestTextWidth(labels, textStyle, inactiveTextStyle)
 
     val scope = rememberCoroutineScope()
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -279,16 +288,6 @@ fun <T> ScrollPicker(
         // Sizes the picker by default, in pixels so the selection lines up with whole items.
         Spacer(Modifier.size(width, with(density) { (itemHeightPx * VISIBLE_ITEM_COUNT).toDp() }))
     }
-}
-
-/** Width of the widest of [labels], in whichever style is wider. Measured once, so skips the measurer's cache. */
-private fun TextMeasurer.widestWidth(labels: List<String>, textStyle: TextStyle, inactiveTextStyle: TextStyle): Int {
-    return labels.maxOfOrNull { label ->
-        maxOf(
-            measure(label, textStyle, skipCache = true).size.width,
-            measure(label, inactiveTextStyle, skipCache = true).size.width,
-        )
-    } ?: 0
 }
 
 /** Exposes one adjustable value until editing, when the input field exposes its own semantics. */

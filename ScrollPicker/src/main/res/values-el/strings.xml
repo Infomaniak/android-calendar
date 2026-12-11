@@ -16,6 +16,8 @@
   ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
   -->
 <resources>
+    <string name="contentDescriptionAmount">Ποσότητα</string>
+    <string name="contentDescriptionUnit">Μονάδα</string>
     <plurals name="hourAmount">
         <item quantity="one">%d ώρα</item>
         <item quantity="other">%d ώρες</item>
@@ -24,6 +26,10 @@
         <item quantity="one">%d λεπτό</item>
         <item quantity="other">%d λεπτά</item>
     </plurals>
+    <plurals name="unitDays">
+        <item quantity="one">ημέρα</item>
+        <item quantity="other">ημέρες</item>
+    </plurals>
     <plurals name="unitHours">
         <item quantity="one">ώρα</item>
         <item quantity="other">ώρες</item>
@@ -31,5 +37,17 @@
     <plurals name="unitMinutes">
         <item quantity="one">λεπτό</item>
         <item quantity="other">λεπτά</item>
+    </plurals>
+    <plurals name="unitMonths">
+        <item quantity="one">μήνας</item>
+        <item quantity="other">μήνες</item>
+    </plurals>
+    <plurals name="unitWeeks">
+        <item quantity="one">εβδομάδα</item>
+        <item quantity="other">εβδομάδες</item>
+    </plurals>
+    <plurals name="unitYears">
+        <item quantity="one">έτος</item>
+        <item quantity="other">έτη</item>
     </plurals>
 </resources>

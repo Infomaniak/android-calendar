@@ -16,6 +16,8 @@
   ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
   -->
 <resources>
+    <string name="contentDescriptionAmount">Aantal</string>
+    <string name="contentDescriptionUnit">Eenheid</string>
     <plurals name="hourAmount">
         <item quantity="one">%d uur</item>
         <item quantity="other">%d uur</item>
@@ -24,6 +26,10 @@
         <item quantity="one">%d minuut</item>
         <item quantity="other">%d minuten</item>
     </plurals>
+    <plurals name="unitDays">
+        <item quantity="one">dag</item>
+        <item quantity="other">dagen</item>
+    </plurals>
     <plurals name="unitHours">
         <item quantity="one">uur</item>
         <item quantity="other">uur</item>
@@ -31,5 +37,17 @@
     <plurals name="unitMinutes">
         <item quantity="one">minuut</item>
         <item quantity="other">minuten</item>
+    </plurals>
+    <plurals name="unitMonths">
+        <item quantity="one">maand</item>
+        <item quantity="other">maanden</item>
+    </plurals>
+    <plurals name="unitWeeks">
+        <item quantity="one">week</item>
+        <item quantity="other">weken</item>
+    </plurals>
+    <plurals name="unitYears">
+        <item quantity="one">jaar</item>
+        <item quantity="other">jaar</item>
     </plurals>
 </resources>
