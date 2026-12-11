@@ -23,10 +23,13 @@ import com.infomaniak.calendar.ui.screen.eventDetail.DeleteEventResult
 import com.infomaniak.calendar.ui.screen.eventDetail.EventComposerUseCase
 import com.infomaniak.calendar.ui.screen.eventDetail.SaveEventResult
 import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventScope
+import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventThisOrAllEventsScope
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.ParticipationReply
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -68,6 +71,19 @@ class BackgroundEventComposer @Inject constructor(private val eventComposerUseCa
 
     fun updateEvent(occurrenceId: OccurrenceId, scope: RecurrentEventScope, eventDraft: EventDraft) {
         enqueue { eventComposerUseCase.updateEvent(occurrenceId, scope, eventDraft) == SaveEventResult.Success }
+    }
+
+    suspend fun updateParticipationStatus(
+        occurrenceId: OccurrenceId,
+        scope: RecurrentEventThisOrAllEventsScope,
+        reply: ParticipationReply,
+    ): Boolean {
+        val result = CompletableDeferred<Boolean>()
+        enqueue {
+            (eventComposerUseCase.updateParticipationStatus(occurrenceId, scope, reply) == SaveEventResult.Success)
+                .also(result::complete)
+        }
+        return result.await()
     }
 
     fun deleteEvent(occurrenceId: OccurrenceId, scope: RecurrentEventScope) {

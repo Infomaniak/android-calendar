@@ -69,8 +69,6 @@ fun ParticipationStatusButtonsToolbar(
     windowInsets: WindowInsets = BottomAppBarDefaults.windowInsets,
     scrollBehavior: FloatingToolbarScrollBehavior? = null,
 ) {
-    var selectedStatus by remember(participationStatus) { mutableStateOf(participationStatus()) }
-
     HorizontalFloatingToolbar(
         expanded = true,
         scrollBehavior = scrollBehavior,
@@ -86,10 +84,9 @@ fun ParticipationStatusButtonsToolbar(
         Row(horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.md)) {
             ParticipationStatusButton.entries.forEach { participationStatusButton ->
                 ToggleButton(
-                    checked = selectedStatus == participationStatusButton.status,
-                    onCheckedChange = {
-                        selectedStatus = participationStatusButton.status
-                        onParticipationStatusChange(participationStatusButton.status)
+                    checked = participationStatus() == participationStatusButton.status,
+                    onCheckedChange = { isChecked ->
+                        if (isChecked) onParticipationStatusChange(participationStatusButton.status)
                     },
                     colors = participationStatusButton.colors(),
                     modifier = Modifier.semantics { role = Role.RadioButton },

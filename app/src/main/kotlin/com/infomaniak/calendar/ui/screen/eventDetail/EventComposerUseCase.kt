@@ -24,6 +24,7 @@ import com.infomaniak.calendar.data.CalendarDataValues
 import com.infomaniak.calendar.manager.CachedCalendarManager
 import com.infomaniak.calendar.manager.TimeZoneManager
 import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventScope
+import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventThisOrAllEventsScope
 import com.infomaniak.calendar.utils.account.AccountUtils
 import com.infomaniak.calendar.utils.account.accountId
 import com.infomaniak.calendar.utils.applyTo
@@ -36,6 +37,7 @@ import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.Calendar
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.Event
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.Organizer
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.ParticipationReply
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrence.RecurrenceScope
 import com.infomaniak.multiplatform_calendar.core.managers.CalendarManager
 import dev.zacsweers.metro.Inject
@@ -104,6 +106,18 @@ class EventComposerUseCase @Inject constructor(
         }.cancellable().getOrDefault(SaveEventResult.Error)
     }
 
+    suspend fun updateParticipationStatus(
+        occurrenceId: OccurrenceId,
+        scope: RecurrentEventThisOrAllEventsScope,
+        reply: ParticipationReply,
+    ): SaveEventResult {
+        return runCatching {
+            val event = calendarManager.getOccurrence(occurrenceId) ?: return SaveEventResult.Error
+            calendarManager.updateParticipationStatus(event.targetFor(scope.toRecurrenceScope()), reply)
+            SaveEventResult.Success
+        }.cancellable().getOrDefault(SaveEventResult.Error)
+    }
+
     suspend fun deleteEvent(occurrenceId: OccurrenceId, scope: RecurrentEventScope): DeleteEventResult {
         return runCatching {
             val event = getOccurrence(occurrenceId) ?: return DeleteEventResult.Error
@@ -114,6 +128,11 @@ class EventComposerUseCase @Inject constructor(
 
     private suspend fun getOccurrence(occurrenceId: OccurrenceId): Event? {
         return calendarManager.getOccurrence(occurrenceId, timeZoneManager.timeZone.first())
+    }
+
+    private fun RecurrentEventThisOrAllEventsScope.toRecurrenceScope(): RecurrenceScope = when (this) {
+        RecurrentEventThisOrAllEventsScope.ThisEvent -> RecurrenceScope.ThisOccurrence
+        RecurrentEventThisOrAllEventsScope.AllEvents -> RecurrenceScope.AllOccurrences
     }
 
     private suspend fun CalendarId.toOrganizer(): Organizer? {

@@ -32,8 +32,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -55,6 +58,7 @@ import com.infomaniak.calendar.ui.screen.eventDetail.EventDetailUiState
 import com.infomaniak.calendar.ui.screen.eventDetail.delete.DeleteEventDialog
 import com.infomaniak.calendar.ui.screen.eventDetail.model.EditAttendeesConfig
 import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventScope
+import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventThisOrAllEventsScope
 import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import com.infomaniak.calendar.ui.theme.Dimens
 import com.infomaniak.calendar.utils.nestedScrollToolbar
@@ -77,6 +81,7 @@ fun EventDetailScreen(
 ) {
     val context = LocalContext.current
     val uiState by eventDetailSharedDataViewModel.eventDetailUi.collectAsStateWithLifecycle()
+    val participationStatus by viewModel.participationStatus.collectAsStateWithLifecycle()
 
     LaunchedEffect(occurrenceId) {
         eventDetailSharedDataViewModel.setOccurrenceId(occurrenceId)
@@ -98,6 +103,8 @@ fun EventDetailScreen(
         goToEventAttendees = { canEdit, isRecurring, calendarId ->
             goToEventAttendees(EditAttendeesConfig(occurrenceId, canEdit, isRecurring, calendarId))
         },
+        participationStatus = { participationStatus },
+        onParticipationStatusChange = { status, scope -> viewModel.updateParticipationStatus(occurrenceId, status, scope) },
         modifier = modifier,
     )
 }
@@ -110,6 +117,8 @@ private fun EventDetailScreen(
     goToEventAttendees: (canEdit: Boolean, isRecurring: Boolean, calendarId: String) -> Unit,
     onDelete: (RecurrentEventScope) -> Unit,
     onLocationClick: (String) -> Unit,
+    participationStatus: () -> ParticipationStatus?,
+    onParticipationStatusChange: (ParticipationStatus, RecurrentEventThisOrAllEventsScope) -> Unit,
     onJoinKMeet: (String) -> Unit,
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -120,6 +129,18 @@ private fun EventDetailScreen(
     val scrollState = rememberScrollState()
     val floatingToolbarScrollBehavior = rememberFloatingToolbarExitScrollBehavior(scrollState.canScrollForward)
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+    var statusToConfirm by rememberSaveable { mutableStateOf<ParticipationStatus?>(null) }
+
+    val eventDetail = (state as? EventDetailUiState.Displayable.Success)?.eventDetail
+    val me = eventDetail?.attendees?.me
+    val currentParticipationStatus = rememberUpdatedState(participationStatus)
+    val meStatus = rememberUpdatedState(me?.status)
+
+    val displayedParticipationStatus by remember {
+        derivedStateOf {
+            currentParticipationStatus.value() ?: meStatus.value ?: ParticipationStatus.NeedsAction
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -137,10 +158,16 @@ private fun EventDetailScreen(
             )
         },
         bottomBar = {
-            (state as? EventDetailUiState.Displayable.Success)?.eventDetail?.attendees?.me?.let { me ->
+            me?.let {
                 ParticipationStatusButtonsToolbar(
-                    participationStatus = { me.status ?: ParticipationStatus.NeedsAction }, // me.status can never be null here
-                    onParticipationStatusChange = { /*TODO[eventDetail]*/ },
+                    participationStatus = { displayedParticipationStatus },
+                    onParticipationStatusChange = { status ->
+                        if (eventDetail.isRecurring) {
+                            statusToConfirm = status
+                        } else {
+                            onParticipationStatusChange(status, RecurrentEventThisOrAllEventsScope.ThisEvent)
+                        }
+                    },
                     scrollBehavior = floatingToolbarScrollBehavior,
                 )
             }
@@ -168,6 +195,13 @@ private fun EventDetailScreen(
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                 )
+
+                statusToConfirm?.let { status ->
+                    ReplyRecurrentEventDialog(
+                        onReply = { scope -> onParticipationStatusChange(status, scope) },
+                        onDismissRequest = { statusToConfirm = null },
+                    )
+                }
 
                 if (showDeleteDialog) {
                     DeleteEventDialog(
@@ -204,6 +238,8 @@ private fun Preview() {
                 goToEventAttendees = { _, _, _ -> },
                 onDelete = {},
                 onLocationClick = {},
+                participationStatus = { null },
+                onParticipationStatusChange = { _, _ -> },
                 onJoinKMeet = {},
             )
         }

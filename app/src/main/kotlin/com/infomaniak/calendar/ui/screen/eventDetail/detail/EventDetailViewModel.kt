@@ -20,14 +20,17 @@ package com.infomaniak.calendar.ui.screen.eventDetail.detail
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.infomaniak.calendar.components.foundation.models.OrganizerSource
+import com.infomaniak.calendar.components.foundation.models.ParticipationStatus
 import com.infomaniak.calendar.components.foundation.state.AttendeesSearchState
 import com.infomaniak.calendar.manager.BackgroundEventComposer
 import com.infomaniak.calendar.ui.screen.eventDetail.EventDetailUiState
 import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventScope
-import com.infomaniak.calendar.utils.saveableAttendeesSearchState
+import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventThisOrAllEventsScope
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.ParticipationReply
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -35,8 +38,11 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.launch
 
 @AssistedInject
 class EventDetailViewModel(
@@ -44,6 +50,10 @@ class EventDetailViewModel(
     private val backgroundEventComposer: BackgroundEventComposer,
 ) : ViewModel() {
     private var isDeleteRequested = false
+
+    /** The status picked by the user, `null` if none was picked or it couldn't be saved. */
+    private val _participationStatus = MutableStateFlow<ParticipationStatus?>(null)
+    val participationStatus: StateFlow<ParticipationStatus?> = _participationStatus.asStateFlow()
 
     /** `false` when the deletion was already requested: the request is ignored. */
     fun deleteEvent(occurrenceId: OccurrenceId, scope: RecurrentEventScope): Boolean {
@@ -53,6 +63,26 @@ class EventDetailViewModel(
         backgroundEventComposer.deleteEvent(occurrenceId, scope)
 
         return true
+    }
+
+    fun updateParticipationStatus(
+        occurrenceId: OccurrenceId,
+        status: ParticipationStatus,
+        scope: RecurrentEventThisOrAllEventsScope,
+    ) {
+        val reply = when (status) {
+            ParticipationStatus.Accepted -> ParticipationReply.Accepted
+            ParticipationStatus.Declined -> ParticipationReply.Declined
+            ParticipationStatus.Tentative -> ParticipationReply.Tentative
+            else -> return
+        }
+
+        _participationStatus.value = status
+        viewModelScope.launch {
+            val isSaved = backgroundEventComposer.updateParticipationStatus(occurrenceId, scope, reply)
+            // Only clear it if no other status was picked since
+            if (!isSaved) _participationStatus.compareAndSet(status, null)
+        }
     }
 
     @AssistedFactory
