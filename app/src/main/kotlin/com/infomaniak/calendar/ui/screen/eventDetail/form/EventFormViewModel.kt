@@ -38,7 +38,6 @@ import com.infomaniak.calendar.ui.screen.eventDetail.EventCreationCalendarsUseCa
 import com.infomaniak.calendar.ui.screen.eventDetail.EventDetailUiState
 import com.infomaniak.calendar.ui.screen.eventDetail.EventLoader
 import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
-import com.infomaniak.core.common.cancellable
 import com.infomaniak.core.sentry.SentryLog
 import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
 import com.infomaniak.multiplatform_calendar.core.managers.CalendarBookableResourcesManager
@@ -55,6 +54,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Holds the [EventFormState] of an event form, shared with the screens it opens through its ViewModelStore.
@@ -158,20 +158,14 @@ class EventFormViewModel(
 
         formState.beginKMeetUrlGeneration()
         generateKMeetJob = viewModelScope.launch {
-            try {
-                runCatching {
-                    calendarManager.generateMeetRoom(CalendarId(formState.calendar.id))
-                }
-                    .cancellable()
-                    .onSuccess { room ->
-                        formState.setKMeetUrl(room.url)
-                    }
-                    .onFailure {
-                        SentryLog.e(TAG, "generateKMeetUrl() failed", it)
-                        formState.restoreKMeetUrlAfterGeneration()
-                    }
-            } finally {
+            runCatching {
+                calendarManager.generateMeetRoom(CalendarId(formState.calendar.id))
+            }.onSuccess { room ->
+                formState.setKMeetUrl(room.url)
+            }.onFailure {
                 formState.restoreKMeetUrlAfterGeneration()
+                if (it is CancellationException) throw it
+                SentryLog.e(TAG, "generateKMeetUrl() failed", it)
             }
         }
     }
