@@ -42,6 +42,7 @@ import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetail
 import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailCalendarGroups
 import com.infomaniak.calendar.components.foundation.component.EmptyState
 import com.infomaniak.calendar.ui.component.topAppBar.SubmitTopAppBar
+import com.infomaniak.calendar.ui.navigation.state.LocalSharedSnackbarHostState
 import com.infomaniak.calendar.ui.screen.eventDetail.form.EventFormNavigation
 import com.infomaniak.calendar.ui.screen.eventDetail.form.EventFormViewModel
 import com.infomaniak.calendar.ui.screen.eventDetail.locationSearch.LocationSearchViewModel
@@ -53,6 +54,7 @@ import com.infomaniak.designsystem.icons.symbols.CalendarCross
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
+import com.infomaniak.core.common.R as RCore
 
 @Composable
 fun EventCreationScreen(
@@ -68,6 +70,13 @@ fun EventCreationScreen(
 
     LaunchedEffect(Unit) {
         eventFormViewModel.initCreation(mode)
+    }
+
+    val snackbarHostState = LocalSharedSnackbarHostState.current
+    val errorText = stringResource(RCore.string.anErrorHasOccurred)
+
+    LaunchedEffect(Unit) {
+        for (error in eventFormViewModel.kMeetGenerationError) snackbarHostState?.showSnackbar(errorText)
     }
 
     val formState = eventFormViewModel.formState

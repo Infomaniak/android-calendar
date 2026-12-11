@@ -50,6 +50,8 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
@@ -83,6 +85,9 @@ class EventFormViewModel(
     private var isInitialized = false
 
     private var generateKMeetJob: Job? = null
+    private val _kMeetGenerationError = Channel<Unit>(Channel.CONFLATED)
+    val kMeetGenerationError: ReceiveChannel<Unit> = _kMeetGenerationError
+
     fun initCreation(mode: EventCreationMode) {
         if (isInitialized) return
         isInitialized = true
@@ -166,6 +171,7 @@ class EventFormViewModel(
                 formState.restoreKMeetUrlAfterGeneration()
                 if (it is CancellationException) throw it
                 SentryLog.e(TAG, "generateKMeetUrl() failed", it)
+                _kMeetGenerationError.trySend(Unit)
             }
         }
     }
