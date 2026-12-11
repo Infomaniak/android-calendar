@@ -18,6 +18,7 @@
 package com.infomaniak.calendar.manager
 
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventDaySlice
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.MultiDayGrouping
 import com.infomaniak.multiplatform_calendar.core.managers.CalendarManager
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -47,9 +48,9 @@ import kotlin.time.Duration.Companion.seconds
 @SingleIn(AppScope::class)
 @Inject
 class VisibleEventsManager(
-    calendarManager: CalendarManager,
+    private val calendarManager: CalendarManager,
     visibleDateManager: VisibleDateManager,
-    timeZoneManager: TimeZoneManager,
+    private val timeZoneManager: TimeZoneManager,
 ) {
     private val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -59,16 +60,25 @@ class VisibleEventsManager(
         }
         .distinctUntilChanged()
 
+    /** One slice per day an event covers. */
+    val loadedEvents: StateFlow<LoadedEvents?> = loadedEventsWith(MultiDayGrouping.None)
+
+    /** The all-day events over several days are one slice, listed under their first day only. */
+    val loadedEventsWithGroupedAllDay: StateFlow<LoadedEvents?> = loadedEventsWith(MultiDayGrouping.UntimedEvents)
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    val loadedEvents: StateFlow<LoadedEvents?> = combine(loadedDays, timeZoneManager.timeZone, ::Pair)
-        .flatMapLatest { (days, timeZone) ->
-            calendarManager.observeDaySlices(
-                start = days.start.atStartOfDayIn(timeZone),
-                end = days.endInclusive.plus(1, DateTimeUnit.DAY).atStartOfDayIn(timeZone),
-                timeZone = timeZone,
-            ).map { slicesByDay -> LoadedEvents(days, timeZone, slicesByDay) }
-        }
-        .stateIn(scope = managerScope, started = SharingStarted.WhileSubscribed(5.seconds), initialValue = null)
+    private fun loadedEventsWith(multiDayGrouping: MultiDayGrouping): StateFlow<LoadedEvents?> {
+        return combine(loadedDays, timeZoneManager.timeZone, ::Pair)
+            .flatMapLatest { (days, timeZone) ->
+                calendarManager.observeDaySlices(
+                    start = days.start.atStartOfDayIn(timeZone),
+                    end = days.endInclusive.plus(1, DateTimeUnit.DAY).atStartOfDayIn(timeZone),
+                    timeZone = timeZone,
+                    multiDayGrouping = multiDayGrouping,
+                ).map { slicesByDay -> LoadedEvents(days, timeZone, slicesByDay) }
+            }
+            .stateIn(scope = managerScope, started = SharingStarted.WhileSubscribed(5.seconds), initialValue = null)
+    }
 
     private fun neededDaysAround(date: LocalDate): ClosedRange<LocalDate> {
         return date.minus(NEEDED_DAYS_BEFORE, DateTimeUnit.DAY)..date.plus(NEEDED_DAYS_AFTER, DateTimeUnit.DAY)
