@@ -37,6 +37,7 @@
     <string name="generalSettingsEventLabel">Tapahtuma</string>
     <string name="generalSettingsHelpAndPrivacyLabel">Ohjeet ja Yksityisyys</string>
     <string name="generalSettingsNotificationsLabel">Ilmoitukset</string>
+    <string name="generalSettingsShowWeekNumbersLabel">Näytä viikkonumerot</string>
     <string name="generalSettingsStartOfWeekLabel">Viikon aloituspäivä</string>
     <string name="generalSettingsUseDeviceTimeZoneLabel">Automaattinen aikavyöhyke</string>
     <string name="monthTitle">Kuukausi</string>

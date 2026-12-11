@@ -29,6 +29,7 @@ sealed interface MainUiState {
         val lastCalendarView: NavDestination.CalendarView,
         val theme: SettingThemeOption,
         val weekNumbering: WeekNumbering,
+        val showWeekNumbers: Boolean,
         val timeZone: TimeZone,
     ) : MainUiState
 }

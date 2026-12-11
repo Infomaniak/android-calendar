@@ -80,6 +80,7 @@ import com.infomaniak.calendar.components.event.hold.eventHoldArea
 import com.infomaniak.calendar.components.event.hold.releaseHoldOnSecondPointer
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.models.WeekNumbering
+import com.infomaniak.calendar.components.foundation.state.LocalShowWeekNumbers
 import com.infomaniak.calendar.components.foundation.state.rememberCurrentDateTime
 import com.infomaniak.calendar.components.foundation.utils.FollowSelectedPage
 import com.infomaniak.calendar.components.foundation.utils.HorizontalGridLine
@@ -354,14 +355,16 @@ private fun OverlaidHeaders(
         Column(modifier = Modifier.padding(contentPadding.onlyHorizontal())) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.width(TimelineDefaults.HourGutterWidth)) {
-                    Text(
-                        text = stringResource(
-                            R.string.weekHeaderWeekNumber,
-                            weekNumbering.weekOf(firstVisibleDate).weekNumber,
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (LocalShowWeekNumbers.current) {
+                        Text(
+                            text = stringResource(
+                                R.string.weekHeaderWeekNumber,
+                                weekNumbering.weekOf(firstVisibleDate).weekNumber,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
 
                 PagerAlignedPages(pagerState = pagerState, modifier = Modifier.weight(1f)) { page ->
