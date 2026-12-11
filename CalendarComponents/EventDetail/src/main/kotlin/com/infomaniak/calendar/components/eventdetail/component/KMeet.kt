@@ -43,6 +43,11 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -61,7 +66,9 @@ import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Cross
 import com.infomaniak.designsystem.icons.symbols.ProductKmeet
 import com.infomaniak.designsystem.icons.symbols.Share
-import java.net.URI
+import kotlinx.coroutines.delay
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import com.infomaniak.core.common.R as RCommon
 
 @Composable
@@ -92,6 +99,8 @@ internal fun KMeet(
     )
 }
 
+private val LOADING_INDICATOR_DELAY = 600.milliseconds
+
 @Composable
 internal fun KMeetEditable(
     state: KMeetUrlState,
@@ -99,8 +108,20 @@ internal fun KMeetEditable(
     onGenerateKMeetUrl: () -> Unit,
     onClearKMeetUrl: () -> Unit,
     modifier: Modifier = Modifier,
+    loadingIndicatorDelay: Duration = LOADING_INDICATOR_DELAY,
 ) {
     val text = stringResource(R.string.kMeetMeeting)
+    val isLoading = state == KMeetUrlState.Loading
+    var showLoadingIndicator by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isLoading) {
+        showLoadingIndicator = false
+        if (isLoading) {
+            delay(loadingIndicatorDelay)
+            showLoadingIndicator = true
+        }
+    }
+
     SegmentedListItem(
         colors = CustomColors.EventFormItemColors,
         onClick = {
@@ -134,7 +155,7 @@ internal fun KMeetEditable(
         shapes = shapes,
         leadingContent = { KMeetIcon() },
         trailingContent = {
-            if (state is KMeetUrlState.Loading && state.showIndicator) {
+            if (showLoadingIndicator) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(24.dp),
                     color = MaterialTheme.colorScheme.primary,
@@ -240,7 +261,8 @@ private fun PreviewKMeetTextFieldLoading() {
     MaterialTheme {
         Surface {
             KMeetEditable(
-                state = KMeetUrlState.Loading(showIndicator = true),
+                state = KMeetUrlState.Loading,
+                loadingIndicatorDelay = Duration.ZERO,
                 onGenerateKMeetUrl = {},
                 onClearKMeetUrl = {},
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),

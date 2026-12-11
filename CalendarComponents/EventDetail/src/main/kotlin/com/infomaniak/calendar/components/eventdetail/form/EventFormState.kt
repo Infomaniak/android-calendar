@@ -114,7 +114,7 @@ class EventFormState(
             && isKMeetUrlValid()
 
     private fun isKMeetUrlValid(): Boolean {
-        val text = kMeetUrlState.text
+        val text = kMeetUrlState.text ?: return true
         return text.isEmpty() || isKMeetUrl(text)
     }
 
@@ -123,12 +123,7 @@ class EventFormState(
     }
 
     fun beginKMeetUrlGeneration() {
-        kMeetUrlState = KMeetUrlState.Loading()
-    }
-
-    fun showKMeetUrlLoadingIndicator() {
-        val loading = kMeetUrlState as? KMeetUrlState.Loading ?: return
-        kMeetUrlState = loading.copy(showIndicator = true)
+        kMeetUrlState = KMeetUrlState.Loading
     }
 
     fun setKMeetUrl(url: String) {
@@ -136,7 +131,7 @@ class EventFormState(
     }
 
     fun restoreKMeetUrlAfterGeneration() {
-        if (kMeetUrlState is KMeetUrlState.Loading) {
+        if (kMeetUrlState == KMeetUrlState.Loading) {
             kMeetUrlState = KMeetUrlState.Empty
         }
     }
@@ -171,7 +166,7 @@ class EventFormState(
             location = location,
             attendees = attendees,
             initialOrganizer = (organizerSource as? OrganizerSource.Static)?.organizer,
-            kMeetUrl = kMeetUrlState.text.trim().ifEmpty { null },
+            kMeetUrl = kMeetUrlState.text?.trim()?.ifEmpty { null },
             description = descriptionTextState.text.toString().ifEmpty { null },
             reminders = reminders.toList(),
             isOccupied = isOccupied.value,
@@ -231,11 +226,11 @@ sealed interface KMeetUrlState {
 
     data class Filled(val textFieldState: TextFieldState) : KMeetUrlState
 
-    data class Loading(val showIndicator: Boolean = false) : KMeetUrlState
+    data object Loading : KMeetUrlState
 }
 
-private val KMeetUrlState.text: String
+private val KMeetUrlState.text: String?
     get() = when (this) {
-        KMeetUrlState.Empty, is KMeetUrlState.Loading -> ""
+        KMeetUrlState.Empty, KMeetUrlState.Loading -> null
         is KMeetUrlState.Filled -> textFieldState.text.toString()
     }

@@ -51,12 +51,10 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Holds the [EventFormState] of an event form, shared with the screens it opens through its ViewModelStore.
@@ -160,11 +158,6 @@ class EventFormViewModel(
 
         formState.beginKMeetUrlGeneration()
         generateKMeetJob = viewModelScope.launch {
-            val loadingIndicatorJob = launch {
-                delay(LOADING_INDICATOR_DELAY)
-                formState.showKMeetUrlLoadingIndicator()
-            }
-
             try {
                 runCatching {
                     calendarManager.generateMeetRoom(CalendarId(formState.calendar.id))
@@ -178,7 +171,6 @@ class EventFormViewModel(
                         formState.restoreKMeetUrlAfterGeneration()
                     }
             } finally {
-                loadingIndicatorJob.cancel()
                 formState.restoreKMeetUrlAfterGeneration()
             }
         }
@@ -197,7 +189,6 @@ class EventFormViewModel(
         private const val FORM_KEY = "form"
         private const val INITIAL_DRAFT_KEY = "initialDraft"
         private const val TAG = "EventFormViewModel"
-        private val LOADING_INDICATOR_DELAY = 600.milliseconds
 
         private val NullableFormSaver = Saver<EventFormState?, Any>(
             save = { formState -> formState?.let { with(EventFormState.Saver) { save(it) } } },

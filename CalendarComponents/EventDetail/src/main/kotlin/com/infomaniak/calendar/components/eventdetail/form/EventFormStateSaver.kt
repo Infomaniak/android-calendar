@@ -108,7 +108,7 @@ private val saver = mapSaver(
 
 private fun SaverScope.saveKMeetUrlState(state: KMeetUrlState): Any? {
     return when (state) {
-        KMeetUrlState.Empty, is KMeetUrlState.Loading -> null
+        KMeetUrlState.Empty, KMeetUrlState.Loading -> null
         is KMeetUrlState.Filled -> with(TextFieldState.Saver) { save(state.textFieldState) }
     }
 }
