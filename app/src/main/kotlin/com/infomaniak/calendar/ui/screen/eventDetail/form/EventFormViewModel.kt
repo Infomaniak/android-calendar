@@ -142,8 +142,12 @@ class EventFormViewModel(
         viewModelScope.launch {
             val defaultTimeZone = timeZoneManager.timeZone.first()
             val defaultEventDuration = settingsDataValues.defaultEventDuration.flow.first()
-            initialFormState = FormInitializer.editForm(event, defaultTimeZone, defaultEventDuration)
-            formState = FormInitializer.editForm(event, defaultTimeZone, defaultEventDuration)
+            if (initialFormState == null) {
+                initialFormState = FormInitializer.editForm(event, defaultTimeZone, defaultEventDuration)
+            }
+            if (formState == null) {
+                formState = FormInitializer.editForm(event, defaultTimeZone, defaultEventDuration)
+            }
         }
     }
 

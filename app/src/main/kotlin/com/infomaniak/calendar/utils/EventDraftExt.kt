@@ -47,10 +47,20 @@ import kotlinx.datetime.plus
 
 val EventDraft.typedCalendarId: CalendarId get() = CalendarId(calendarId)
 
-/** Drops what only the UI tells apart (a room's availability, reminder ids), so drafts setting the same event are equal. */
+/** Drops UI-only distinctions so drafts with the same event settings compare equal. */
 fun EventDraft.withoutUiState(): EventDraft = copy(
-    location = (location as? LocationUi.Room)?.copy(availability = null) ?: location,
-    reminders = reminders.map { it.copy(sourceId = null, uiId = "") },
+    location = when (val currentLocation = location) {
+        is LocationUi.Room -> LocationUi.Room(
+            id = currentLocation.id,
+            name = "",
+            seats = null,
+            floor = null,
+            address = null,
+            availability = null,
+        )
+        else -> currentLocation
+    },
+    reminders = reminders.withoutUiId(),
 )
 
 /**
@@ -132,7 +142,7 @@ private fun Boolean.toClassification(): Classification = if (this) Classificatio
 private fun OrganizerUi.toOrganizer(): Organizer = Organizer(email, displayName)
 
 /** Alarms stored without id get a new random [EventDetailUi.Reminder.uiId] each time they're read. */
-private fun List<EventDetailUi.Reminder>.withoutUiId() = map { it.copy(uiId = "") }
+fun List<EventDetailUi.Reminder>.withoutUiId() = map { it.copy(uiId = "") }
 
 /**
  * A notification read from a stored alarm gives that alarm back, found by its id, so it keeps the properties the form doesn't show.
