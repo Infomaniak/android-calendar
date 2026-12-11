@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.days.TimelineDefaults
 import com.infomaniak.calendar.components.foundation.models.WeekNumbering
+import com.infomaniak.calendar.components.foundation.state.LocalShowWeekNumbers
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayWithShortMonth
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.core.common.utils.today
@@ -52,11 +53,13 @@ internal fun DayHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.md),
     ) {
-        Text(
-            text = stringResource(R.string.weekHeaderWeekNumber, weekNumbering.weekOf(date).weekNumber),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (LocalShowWeekNumbers.current) {
+            Text(
+                text = stringResource(R.string.weekHeaderWeekNumber, weekNumbering.weekOf(date).weekNumber),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         Text(
             text = date.formatDayWithShortMonth(),
