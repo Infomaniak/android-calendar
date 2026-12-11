@@ -22,6 +22,7 @@ import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.models.EventDraft
 import com.infomaniak.calendar.components.eventdetail.models.ReminderTime
 import com.infomaniak.calendar.components.foundation.models.AttendeeUi
+import com.infomaniak.calendar.components.foundation.models.LocationUi
 import com.infomaniak.calendar.components.foundation.models.OrganizerUi
 import com.infomaniak.calendar.ui.screen.eventDetail.AttendeesUpdatePayload
 import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
@@ -45,6 +46,12 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 
 val EventDraft.typedCalendarId: CalendarId get() = CalendarId(calendarId)
+
+/** Drops what only the UI tells apart (a room's availability, reminder ids), so drafts setting the same event are equal. */
+fun EventDraft.withoutUiState(): EventDraft = copy(
+    location = (location as? LocationUi.Room)?.copy(availability = null) ?: location,
+    reminders = reminders.map { it.copy(sourceId = null, uiId = "") },
+)
 
 /**
  * Writes the form's fields for both creation and edition: a field added to the form only needs its line here.

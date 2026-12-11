@@ -55,6 +55,7 @@ import com.infomaniak.calendar.ui.screen.eventDetail.locationSearch.LocationSear
 import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventScope
 import com.infomaniak.calendar.ui.theme.CalendarTheme
 import com.infomaniak.calendar.ui.theme.Dimens
+import com.infomaniak.calendar.utils.withoutUiState
 import com.infomaniak.core.common.utils.today
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import kotlinx.coroutines.flow.filterIsInstance
@@ -169,7 +170,7 @@ private fun EventEditScreen(
 private fun isSubmitEnabled(uiState: EventEditScreenState): Boolean {
     return uiState is EventEditScreenState.Success
             && uiState.eventFormState.isValid()
-            && uiState.eventFormState.toEventDraft() != uiState.initialDraft
+            && uiState.eventFormState.toEventDraft().withoutUiState() != uiState.initialDraft?.withoutUiState()
 }
 
 private sealed interface EventEditScreenState {
