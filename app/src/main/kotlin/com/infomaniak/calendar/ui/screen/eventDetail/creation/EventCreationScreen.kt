@@ -65,6 +65,7 @@ fun EventCreationScreen(
     locationSearchViewModel: LocationSearchViewModel = viewModel(),
 ) {
     val calendarsUiState by eventCreationViewModel.uiState.collectAsStateWithLifecycle()
+
     LaunchedEffect(Unit) {
         eventFormViewModel.initCreation(mode)
     }

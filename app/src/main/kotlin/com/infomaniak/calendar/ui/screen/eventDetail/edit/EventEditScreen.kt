@@ -77,6 +77,7 @@ fun EventEditScreen(
     locationSearchViewModel: LocationSearchViewModel = viewModel(),
 ) {
     val eventDetailUiState = eventDetailSharedDataViewModel.eventDetailUi.collectAsStateWithLifecycle().value
+
     LaunchedEffect(Unit) {
         val event = eventDetailSharedDataViewModel.eventDetailUi.filterIsInstance<EventDetailUiState.Displayable.Success>().first()
         eventFormViewModel.initEdition(event.eventDetail)

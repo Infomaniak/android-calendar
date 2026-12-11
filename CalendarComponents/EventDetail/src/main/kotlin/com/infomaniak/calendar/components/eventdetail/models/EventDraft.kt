@@ -45,7 +45,6 @@ data class EventDraft(
     val location: LocationUi?,
     val attendees: List<AttendeeUi>,
     val initialOrganizer: OrganizerUi?,
-    val isKMeetUrlEnabled: Boolean,
     val kMeetUrl: String?,
     val description: String?,
     val reminders: List<EventDetailUi.Reminder>,
