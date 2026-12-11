@@ -32,7 +32,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.days.TimelineDefaults
 import com.infomaniak.calendar.components.foundation.models.WeekNumbering
-import com.infomaniak.calendar.components.foundation.state.LocalShowWeekNumbers
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayWithShortMonth
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.core.common.utils.today
@@ -44,6 +43,7 @@ import kotlin.time.Clock
 internal fun DayHeader(
     date: LocalDate,
     weekNumbering: WeekNumbering,
+    showWeekNumbers: Boolean,
     modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
 ) {
@@ -53,7 +53,7 @@ internal fun DayHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.md),
     ) {
-        if (LocalShowWeekNumbers.current) {
+        if (showWeekNumbers) {
             Text(
                 text = stringResource(R.string.weekHeaderWeekNumber, weekNumbering.weekOf(date).weekNumber),
                 style = MaterialTheme.typography.bodyMedium,
@@ -78,6 +78,6 @@ internal fun DayHeader(
 @Composable
 private fun DayHeaderPreview() {
     Surface {
-        DayHeader(date = Clock.today(), weekNumbering = WeekNumbering.ISO_8601)
+        DayHeader(date = Clock.today(), weekNumbering = WeekNumbering.ISO_8601, showWeekNumbers = true)
     }
 }

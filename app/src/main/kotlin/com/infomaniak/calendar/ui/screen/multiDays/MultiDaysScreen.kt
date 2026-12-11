@@ -81,6 +81,7 @@ fun MultiDaysScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isLoadingEvents by viewModel.isLoadingEvents.collectAsStateWithLifecycle(initialValue = false)
     val eventDots by viewModel.eventDots.collectAsStateWithLifecycle()
+    val showWeekNumbers by viewModel.showWeekNumbers.collectAsStateWithLifecycle()
 
     val visibleDayState = LocalVisibleDayState.current ?: return
     // The timeline scrolls to its opening hour as soon as it is measured, and counts that scroll in
@@ -106,6 +107,7 @@ fun MultiDaysScreen(
         uiState = { uiState },
         isLoadingEvents = { isLoadingEvents },
         eventsDots = { eventDots },
+        showWeekNumbers = { showWeekNumbers },
         visibleDayState = visibleDayState,
         timelineState = timelineState,
         modifier = modifier,
@@ -120,6 +122,7 @@ private fun MultiDaysScreen(
     uiState: () -> TimelineUiState,
     isLoadingEvents: () -> Boolean,
     eventsDots: () -> Map<LocalDate, List<EventColorsUi>>,
+    showWeekNumbers: () -> Boolean,
     visibleDayState: VisibleDayState,
     timelineState: TimelineState,
     modifier: Modifier = Modifier,
@@ -161,6 +164,7 @@ private fun MultiDaysScreen(
             eventsOf = { uiState().eventsOf(it) },
             state = timelineState,
             weekNumbering = weekNumbering,
+            showWeekNumbers = showWeekNumbers(),
             onVisibleDateChanged = { visibleDayState.updateVisibleDate(it) },
             onEventClick = { goToEventDetail(it.occurrenceId) },
             onEventQuickAction = onEventQuickAction,
@@ -193,6 +197,7 @@ private fun Preview() {
                 uiState = { TimelineUiState.Success(emptyMap()) },
                 isLoadingEvents = { false },
                 eventsDots = { emptyMap() },
+                showWeekNumbers = { true },
                 visibleDayState = visibleDayState,
                 timelineState = rememberDayTimelineState({}),
             )

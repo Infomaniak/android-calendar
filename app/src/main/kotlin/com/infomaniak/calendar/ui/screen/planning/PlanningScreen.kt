@@ -75,6 +75,7 @@ fun PlanningScreen(
     val planningUiState: PlanningUiState by viewModel.planningUiState.collectAsStateWithLifecycle()
     val isLoadingEvents by viewModel.isLoadingEvents.collectAsStateWithLifecycle(initialValue = false)
     val eventsDots by viewModel.eventDots.collectAsStateWithLifecycle(initialValue = emptyMap())
+    val showWeekNumbers by viewModel.showWeekNumbers.collectAsStateWithLifecycle()
     val visibleDayState = LocalVisibleDayState.current ?: return
 
     @SuppressLint("ComposeViewModelForwarding")
@@ -90,6 +91,7 @@ fun PlanningScreen(
         planningUiState = { planningUiState },
         isLoadingEvents = { isLoadingEvents },
         eventsDots = { eventsDots },
+        showWeekNumbers = { showWeekNumbers },
         visibleDayState = visibleDayState,
         modifier = modifier,
     )
@@ -103,6 +105,7 @@ private fun PlanningScreen(
     planningUiState: () -> PlanningUiState,
     isLoadingEvents: () -> Boolean,
     eventsDots: () -> Map<LocalDate, List<EventColorsUi>>,
+    showWeekNumbers: () -> Boolean,
     visibleDayState: VisibleDayState,
     modifier: Modifier = Modifier,
 ) {
@@ -136,6 +139,7 @@ private fun PlanningScreen(
                     goToEventCreation = goToEventCreation,
                     goToEventDetail = goToEventDetail,
                     onEventQuickAction = onEventQuickAction,
+                    showWeekNumbers = showWeekNumbers,
                     visibleDayState = visibleDayState,
                     modifier = Modifier
                         .hazeSource(hazeState)
@@ -156,6 +160,7 @@ private fun SuccessPlanning(
     goToEventCreation: (LocalDate) -> Unit,
     goToEventDetail: (occurrenceId: OccurrenceId) -> Unit,
     onEventQuickAction: (EventSummaryUi.Normal, EventQuickAction) -> Unit,
+    showWeekNumbers: () -> Boolean,
     visibleDayState: VisibleDayState,
     modifier: Modifier = Modifier,
 ) {
@@ -180,6 +185,7 @@ private fun SuccessPlanning(
             goToEventCreation = goToEventCreation,
             onEventClick = { goToEventDetail(it.occurrenceId) },
             onEventQuickAction = onEventQuickAction,
+            showWeekNumbers = showWeekNumbers(),
         )
     }
 }
@@ -197,6 +203,7 @@ private fun Preview(@PreviewParameter(PlanningPreviewParameter::class) eventsByD
                 onEventQuickAction = { _, _ -> },
                 isLoadingEvents = { false },
                 eventsDots = { emptyMap() },
+                showWeekNumbers = { true },
                 visibleDayState = visibleDayState,
             )
         }
