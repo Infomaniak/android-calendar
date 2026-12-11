@@ -37,6 +37,7 @@
     <string name="generalSettingsEventLabel">Γεγονός</string>
     <string name="generalSettingsHelpAndPrivacyLabel">Βοήθεια &amp; Απόρρητο</string>
     <string name="generalSettingsNotificationsLabel">Ειδοποιήσεις</string>
+    <string name="generalSettingsShowWeekNumbersLabel">Εμφάνιση αριθμών εβδομάδων</string>
     <string name="generalSettingsStartOfWeekLabel">Έναρξη εβδομάδας</string>
     <string name="generalSettingsUseDeviceTimeZoneLabel">Αυτόματη ζώνη ώρας</string>
     <string name="monthTitle">Μήνας</string>

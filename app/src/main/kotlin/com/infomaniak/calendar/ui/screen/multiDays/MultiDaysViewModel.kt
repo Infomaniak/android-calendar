@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.infomaniak.calendar.data.CalendarDataValues
+import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.calendar.manager.DayEventsLoader
 import com.infomaniak.calendar.manager.SyncEventsManager
 import com.infomaniak.calendar.manager.VisibleMonthManager
@@ -32,7 +33,9 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.stateIn
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * View model for all the logic that's shared between the three days and week screens.
@@ -45,6 +48,7 @@ class MultiDaysViewModel(
     syncEventsManager: SyncEventsManager,
     visibleMonthManager: VisibleMonthManager,
     private val calendarDataValues: CalendarDataValues,
+    settingsDataValues: SettingsDataValues,
 ) : ViewModel() {
     val isLoadingEvents: Flow<Boolean> = syncEventsManager.isLoadingEvents
 
@@ -52,6 +56,9 @@ class MultiDaysViewModel(
 
     val eventDots = visibleMonthManager.eventDots
         .stateIn(scope = viewModelScope, started = SharingStarted.Lazily, initialValue = emptyMap())
+
+    val showWeekNumbers: StateFlow<Boolean> = settingsDataValues.showWeekNumbers.flow
+        .stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5.seconds), initialValue = false)
 
     // Kept across configuration changes, so a recreated screen has it from its first frame.
     val hourHeight: StateFlow<Dp?> = calendarDataValues.dayViewHourHeight.flow

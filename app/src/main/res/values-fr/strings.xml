@@ -37,6 +37,7 @@
     <string name="generalSettingsEventLabel">Évènement</string>
     <string name="generalSettingsHelpAndPrivacyLabel">Aide &amp; Confidentialité</string>
     <string name="generalSettingsNotificationsLabel">Notifications</string>
+    <string name="generalSettingsShowWeekNumbersLabel">Afficher les numéros de semaine</string>
     <string name="generalSettingsStartOfWeekLabel">Début de la semaine</string>
     <string name="generalSettingsUseDeviceTimeZoneLabel">Fuseau horaire automatique</string>
     <string name="monthTitle">Mois</string>

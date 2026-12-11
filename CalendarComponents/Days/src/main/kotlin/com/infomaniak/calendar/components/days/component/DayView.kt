@@ -65,6 +65,7 @@ internal fun DayView(
     events: DayEvents,
     state: TimelineState,
     weekNumbering: WeekNumbering,
+    showWeekNumbers: Boolean,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     modifier: Modifier = Modifier,
     headerModifier: Modifier = Modifier,
@@ -111,6 +112,7 @@ internal fun DayView(
                 DayHeader(
                     date = date,
                     weekNumbering = weekNumbering,
+                    showWeekNumbers = showWeekNumbers,
                     trailing = headerTrailingContent,
                     modifier = Modifier.padding(horizontal = EsdsTheme.spacing.md),
                 )
@@ -140,6 +142,7 @@ private fun DayViewPreview() {
             events = previewDayEvents,
             state = rememberDayTimelineState({}, scrollState = rememberScrollState(initial = 430)),
             weekNumbering = WeekNumbering.ISO_8601,
+            showWeekNumbers = true,
             onEventClick = {},
         )
     }
