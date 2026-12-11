@@ -155,6 +155,7 @@ object FormInitializer {
             end = end,
             endTimeZone = this.end.timeZoneOr(defaultTimeZone),
             hasEndEverBeenTouched = false,
+            recurrence = null, // TODO: Read the recurrence once EventDetailUi carries its structured form
             location = location,
             participants = participants,
             organizerSource = organizerSource,

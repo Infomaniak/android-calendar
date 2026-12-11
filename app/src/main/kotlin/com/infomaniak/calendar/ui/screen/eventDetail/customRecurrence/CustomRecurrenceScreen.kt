@@ -35,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.infomaniak.calendar.components.eventdetail.form.EventFormState
 import com.infomaniak.calendar.components.eventdetail.form.component.CustomRecurrence
 import com.infomaniak.calendar.components.eventdetail.form.component.RecurrenceState
+import com.infomaniak.calendar.components.eventdetail.models.EventRecurrence
 import com.infomaniak.calendar.ui.component.topAppBar.SubmitTopAppBar
 import com.infomaniak.calendar.ui.navigation.LocalSharedViewModelStoreOwner
 import com.infomaniak.calendar.ui.screen.eventDetail.form.EventFormViewModel
@@ -68,7 +69,7 @@ class CustomRecurrenceViewModel : ViewModel() { // TODO: Move to its own file
         timeZone: TimeZone,
         eventTiming: EventTiming,
     ): Flow<String> =
-        snapshotFlow { recurrenceState.toSimpleRecurrence(dateTime.date) }
+        snapshotFlow { recurrenceState.toEventRecurrence().toSimpleRecurrence(dateTime.date) }
             .mapLatest { it.toRecurrenceRule(eventTiming).toLocalizedString(dateTime, timeZone) }
 }
 
@@ -80,7 +81,9 @@ fun CustomRecurrenceScreen(
     eventFormViewModel: EventFormViewModel = viewModel(LocalSharedViewModelStoreOwner.current), // shared from parent
 ) {
     val formState = eventFormViewModel.formState ?: return // The parent provides it right away, so nothing to show
-    val recurrenceState = rememberSaveable(saver = RecurrenceState.Saver) { RecurrenceState.default(LocalDate(2027, 1, 1)) }
+    val recurrenceState = rememberSaveable(saver = RecurrenceState.Saver) {
+        RecurrenceState(formState.dateAndTimeState.start.date, formState.recurrence ?: EventRecurrence.Default)
+    }
 
     // TODO: Check if these are the correct date inputs. Fix first day/last mismatch
     val recurrenceText by remember(recurrenceState, formState) {
@@ -96,7 +99,7 @@ fun CustomRecurrenceScreen(
         recurrenceState = recurrenceState,
         recurrenceText = { recurrenceText },
         onSubmit = {
-            // TODO: Write the picked recurrence into eventFormViewModel.formState
+            formState.recurrence = recurrenceState.toEventRecurrence()
             goBack()
         },
         goBack = goBack,
@@ -144,7 +147,7 @@ private fun Preview() {
     CalendarThemeForPreview {
         CustomRecurrenceScreen(
             recurrenceText = { "Every 2 days, forever" },
-            recurrenceState = RecurrenceState.default(LocalDate(2026, 1, 1)),
+            recurrenceState = RecurrenceState(LocalDate(2026, 1, 1), EventRecurrence.Default),
             goBack = {},
             onSubmit = {},
         )

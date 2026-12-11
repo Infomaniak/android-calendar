@@ -25,6 +25,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.infomaniak.calendar.components.eventdetail.models.EventColorChoice
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
+import com.infomaniak.calendar.components.eventdetail.models.EventRecurrence
 import com.infomaniak.calendar.components.eventdetail.state.TimeZoneSaver
 import com.infomaniak.calendar.components.foundation.models.LocationUi
 import com.infomaniak.calendar.components.foundation.models.OrganizerSource
@@ -40,6 +41,7 @@ private const val START_TIME_ZONE_KEY = "startTimeZone"
 private const val END_KEY = "end"
 private const val END_TIME_ZONE_KEY = "endTimeZone"
 private const val HAS_END_EVER_BEEN_TOUCHED_KEY = "hasEndEverBeenTouched"
+private const val RECURRENCE_KEY = "recurrence"
 private const val LOCATION_KEY = "location"
 private const val PARTICIPANTS_KEY = "participants"
 private const val ORGANIZER_SOURCE_KEY = "organizerSource"
@@ -66,6 +68,7 @@ private val saver = mapSaver(
             END_KEY to it.end,
             END_TIME_ZONE_KEY to with(TimeZoneSaver) { save(it.dateAndTimeState.end.timeZone) },
             HAS_END_EVER_BEEN_TOUCHED_KEY to it.dateAndTimeState.hasEndEverBeenTouched.value,
+            RECURRENCE_KEY to it.recurrence,
             LOCATION_KEY to it.location,
             // TODO: Use autoSaver once on Compose 1.13+, SnapshotStateSet only parcels its first element before (b/537461421)
             PARTICIPANTS_KEY to ArrayList(it.participants),
@@ -89,6 +92,7 @@ private val saver = mapSaver(
             end = it[END_KEY] as LocalDateTime,
             endTimeZone = TimeZoneSaver.restore(it[END_TIME_ZONE_KEY] as String)!!,
             hasEndEverBeenTouched = it[HAS_END_EVER_BEEN_TOUCHED_KEY] as Boolean,
+            recurrence = it[RECURRENCE_KEY] as EventRecurrence?,
             location = it[LOCATION_KEY] as LocationUi?,
             participants = (it[PARTICIPANTS_KEY] as ArrayList<ParticipantUi>).toSet(),
             organizerSource = it[ORGANIZER_SOURCE_KEY] as OrganizerSource?,
