@@ -103,7 +103,7 @@ private val LOADING_INDICATOR_DELAY = 600.milliseconds
 
 @Composable
 internal fun KMeetEditable(
-    state: KMeetUrlState,
+    state: () -> KMeetUrlState,
     shapes: ListItemShapes,
     onGenerateKMeetUrl: () -> Unit,
     onClearKMeetUrl: () -> Unit,
@@ -111,7 +111,8 @@ internal fun KMeetEditable(
     loadingIndicatorDelay: Duration = LOADING_INDICATOR_DELAY,
 ) {
     val text = stringResource(R.string.kMeetMeeting)
-    val isLoading = state == KMeetUrlState.Loading
+    val kMeetUrlState = state()
+    val isLoading = kMeetUrlState == KMeetUrlState.Loading
     var showLoadingIndicator by remember { mutableStateOf(false) }
 
     LaunchedEffect(isLoading) {
@@ -125,14 +126,14 @@ internal fun KMeetEditable(
     SegmentedListItem(
         colors = CustomColors.EventFormItemColors,
         onClick = {
-            if (state == KMeetUrlState.Empty) {
+            if (kMeetUrlState == KMeetUrlState.Empty) {
                 onGenerateKMeetUrl()
             }
         },
         content = {
-            if (state is KMeetUrlState.Filled) {
+            if (kMeetUrlState is KMeetUrlState.Filled) {
                 KMeetTextField(
-                    state = state.textFieldState,
+                    state = kMeetUrlState.textFieldState,
                 )
             } else {
                 Row(
@@ -161,7 +162,7 @@ internal fun KMeetEditable(
                     color = MaterialTheme.colorScheme.primary,
                     strokeWidth = 2.dp,
                 )
-            } else if (state is KMeetUrlState.Filled) {
+            } else if (kMeetUrlState is KMeetUrlState.Filled) {
                 IconButton(
                     onClick = onClearKMeetUrl,
                 ) {
@@ -246,7 +247,7 @@ private fun PreviewKMeetTextField() {
     MaterialTheme {
         Surface {
             KMeetEditable(
-                state = KMeetUrlState.Empty,
+                state = { KMeetUrlState.Empty },
                 onGenerateKMeetUrl = {},
                 onClearKMeetUrl = {},
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
@@ -261,7 +262,7 @@ private fun PreviewKMeetTextFieldLoading() {
     MaterialTheme {
         Surface {
             KMeetEditable(
-                state = KMeetUrlState.Loading,
+                state = { KMeetUrlState.Loading },
                 loadingIndicatorDelay = Duration.ZERO,
                 onGenerateKMeetUrl = {},
                 onClearKMeetUrl = {},
@@ -277,7 +278,7 @@ private fun PreviewKMeetTextFieldWithUrl() {
     MaterialTheme {
         Surface {
             KMeetEditable(
-                state = KMeetUrlState.Filled(TextFieldState("https://kmeet.infomaniak.com/uid")),
+                state = { KMeetUrlState.Filled(TextFieldState("https://kmeet.infomaniak.com/uid")) },
                 onGenerateKMeetUrl = {},
                 onClearKMeetUrl = {},
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
