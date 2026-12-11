@@ -31,6 +31,8 @@ import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -129,13 +131,14 @@ private fun EventEditScreen(
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val scrollState = rememberScrollState()
+    val isSubmitEnabled by remember(uiState) { derivedStateOf { isSubmitEnabled(uiState) } }
 
     Scaffold(
         topBar = {
             SubmitTopAppBar(
                 goBack = goBack,
                 onSubmit = onSubmit,
-                isSubmitEnabled = { isSubmitEnabled(uiState) },
+                isSubmitEnabled = { isSubmitEnabled },
                 isRecurring = (uiState as? EventEditScreenState.Success)?.isRecurring ?: false,
             )
         },
