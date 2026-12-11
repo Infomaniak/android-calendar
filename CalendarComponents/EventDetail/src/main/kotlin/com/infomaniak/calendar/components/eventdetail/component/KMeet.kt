@@ -177,7 +177,7 @@ internal fun KMeetEditable(
 }
 
 @Composable
-internal fun TrailingButtonIcon(imageVector: ImageVector, contentDescription: String, onClick: () -> Unit) {
+private fun TrailingButtonIcon(imageVector: ImageVector, contentDescription: String, onClick: () -> Unit) {
     FilledTonalIconButton(
         onClick = onClick,
         colors = IconButtonDefaults.filledTonalIconButtonColors(
@@ -190,7 +190,7 @@ internal fun TrailingButtonIcon(imageVector: ImageVector, contentDescription: St
 }
 
 @Composable
-internal fun KMeetTextField(
+private fun KMeetTextField(
     state: TextFieldState,
     modifier: Modifier = Modifier,
 ) {
