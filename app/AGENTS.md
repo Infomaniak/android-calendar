@@ -137,17 +137,23 @@ app/
   declares `configChanges="uiMode"`: a mode change updates its configuration without recreating it, so Compose
   (`isSystemInDarkTheme()`) and the system bars follow the configuration, never the setting directly. The splash stays
   up until the stored theme has been applied, to avoid drawing a first frame in the wrong mode.
+- **Display settings**: the app-wide settings changing how dates are displayed (week numbering, show week numbers, time
+  zone) are grouped in `DisplaySettings` (`ui/state`). `DisplaySettingsManager` builds it from the stored settings and
+  `MainUiState.Loaded.displaySettings` carries it; `MainActivity` provides it with a single `ProvideDisplaySettings`, the only
+  place mapping it to the composition locals (`LocalWeekNumbering`, Foundation's `LocalShowWeekNumbers` and `LocalTimeZone`).
+  A new such setting is added to `DisplaySettings`, `DisplaySettingsManager` and `ProvideDisplaySettings`, never to
+  `MainViewModel`'s `combine` or `MainActivity`. The theme stays out of it: it drives the night mode and splash.
 - **First day of week**: `SettingsDataValues.firstDayOfWeek` (defaulting to the locale's) is the single source of the
-  week layout. `MainViewModel` turns it into a `WeekNumbering`, which `MainActivity` provides through
-  `LocalWeekNumbering` to every calendar screen; `MonthViewModel` reads the setting directly to lay out its weeks.
+  week layout. `DisplaySettingsManager` turns it into a `WeekNumbering`, read through `LocalWeekNumbering` by every
+  calendar screen; `MonthViewModel` reads the setting directly to lay out its weeks.
 - **Time zone**: `SettingsDataValues.timeZone` is the single source of the time zone dates are shown in, resolved by
   `SettingTimeZone.toTimeZone()` (the device's unless a custom one is picked). Outside Compose, `TimeZoneManager.timeZone`
-  follows it (event loading, sync, form defaults, reminders); in Compose, `MainActivity` provides it as Foundation's
+  follows it (event loading, sync, form defaults, reminders); in Compose, `ProvideDisplaySettings` provides it as Foundation's
   `LocalTimeZone`, which `rememberToday()`, `rememberCurrentDateTime()` and the date formatters default to.
   Every new feature must use this time zone: never `TimeZone.currentSystemDefault()` or a zone-less `Clock.today()` outside
   previews, and pass the zone explicitly to KMP APIs whose `timeZone` parameter defaults to the device's.
 - **Week numbers**: the "Show week numbers" setting (`SettingsDataValues.showWeekNumbers`, off by default, like iOS) is provided by
-  `MainActivity` as Foundation's `LocalShowWeekNumbers`; Planning's week header and the Day / multi-day headers hide the
+  `ProvideDisplaySettings` as Foundation's `LocalShowWeekNumbers`; Planning's week header and the Day / multi-day headers hide the
   number when it is off. Any new view showing a week number must honor it.
   To audit, start from where the device zone is read rather than from the call sites. A device-zone read rarely shows
   at the call site; it hides in a default parameter or inside a library:

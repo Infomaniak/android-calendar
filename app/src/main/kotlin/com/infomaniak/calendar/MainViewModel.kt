@@ -24,12 +24,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.infomaniak.calendar.components.foundation.manager.AvatarFinder
 import com.infomaniak.calendar.data.CalendarDataValues
-import com.infomaniak.calendar.components.foundation.models.WeekNumbering
 import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.calendar.manager.AppAvatarFinder
 import com.infomaniak.calendar.manager.BackgroundEventComposer
+import com.infomaniak.calendar.manager.DisplaySettingsManager
 import com.infomaniak.calendar.manager.SyncEventsManager
-import com.infomaniak.calendar.manager.TimeZoneManager
 import com.infomaniak.calendar.manager.VisibleDateManager
 import com.infomaniak.calendar.ui.navigation.NavDestination
 import com.infomaniak.calendar.utils.account.AccountUtils
@@ -59,7 +58,7 @@ class MainViewModel(
     backgroundEventComposer: BackgroundEventComposer,
     private val calendarDataValues: CalendarDataValues,
     settingsDataValues: SettingsDataValues,
-    timeZoneManager: TimeZoneManager,
+    displaySettingsManager: DisplaySettingsManager,
     visibleDateManager: VisibleDateManager,
     appAvatarFinder: AppAvatarFinder,
 ) : ViewModel() {
@@ -70,16 +69,13 @@ class MainViewModel(
         accountUtils.users,
         calendarDataValues.lastCalendarView.flow,
         settingsDataValues.theme.flow,
-        combine(settingsDataValues.firstDayOfWeek.flow, settingsDataValues.showWeekNumbers.flow, ::Pair),
-        timeZoneManager.timeZone,
-    ) { users, lastCalendarView, theme, (firstDayOfWeek, showWeekNumbers), timeZone ->
+        displaySettingsManager.displaySettings,
+    ) { users, lastCalendarView, theme, displaySettings ->
         MainUiState.Loaded(
             isUserConnected = users.isNotEmpty(),
             lastCalendarView = lastCalendarView,
             theme = theme,
-            weekNumbering = WeekNumbering(firstDayOfWeek),
-            showWeekNumbers = showWeekNumbers,
-            timeZone = timeZone,
+            displaySettings = displaySettings,
         )
     }.stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = MainUiState.Loading)
 

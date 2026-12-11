@@ -17,10 +17,9 @@
  */
 package com.infomaniak.calendar
 
-import com.infomaniak.calendar.components.foundation.models.WeekNumbering
 import com.infomaniak.calendar.model.settings.SettingThemeOption
 import com.infomaniak.calendar.ui.navigation.NavDestination
-import kotlinx.datetime.TimeZone
+import com.infomaniak.calendar.ui.state.DisplaySettings
 
 sealed interface MainUiState {
     data object Loading : MainUiState
@@ -28,8 +27,6 @@ sealed interface MainUiState {
         val isUserConnected: Boolean,
         val lastCalendarView: NavDestination.CalendarView,
         val theme: SettingThemeOption,
-        val weekNumbering: WeekNumbering,
-        val showWeekNumbers: Boolean,
-        val timeZone: TimeZone,
+        val displaySettings: DisplaySettings,
     ) : MainUiState
 }

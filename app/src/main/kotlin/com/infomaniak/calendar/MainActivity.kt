@@ -49,8 +49,6 @@ import androidx.navigation3.runtime.serialization.NavBackStackSerializer
 import androidx.navigation3.runtime.serialization.NavKeySerializer
 import com.infomaniak.calendar.components.foundation.manager.AvatarFinder
 import com.infomaniak.calendar.components.foundation.state.LocalAvatarFinder
-import com.infomaniak.calendar.components.foundation.state.LocalShowWeekNumbers
-import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
 import com.infomaniak.calendar.components.foundation.state.VisibleDayState
 import com.infomaniak.calendar.components.foundation.state.rememberVisibleDayState
 import com.infomaniak.calendar.extensions.appGraph
@@ -66,7 +64,7 @@ import com.infomaniak.calendar.ui.navigation.state.LocalToolbarScrollableState
 import com.infomaniak.calendar.ui.navigation.state.rememberCustomSnackbarHostState
 import com.infomaniak.calendar.ui.navigation.state.rememberToolbarScrollableState
 import com.infomaniak.calendar.ui.state.LocalVisibleDayState
-import com.infomaniak.calendar.ui.state.LocalWeekNumbering
+import com.infomaniak.calendar.ui.state.ProvideDisplaySettings
 import com.infomaniak.calendar.ui.theme.CalendarTheme
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import kotlinx.coroutines.channels.ReceiveChannel
@@ -203,18 +201,17 @@ private fun MainContent(
                 LocalToolbarScrollableState provides rememberToolbarScrollableState(),
                 LocalDrawerState provides rememberDrawerState(initialValue = DrawerValue.Closed),
                 LocalAvatarFinder provides avatarFinder,
-                LocalWeekNumbering provides uiState.weekNumbering,
-                LocalShowWeekNumbers provides uiState.showWeekNumbers,
-                LocalTimeZone provides uiState.timeZone,
             ) {
-                ObserveSyncError(loadingEventsError)
-                ObserveSaveEventError(savingEventError)
-                NavigateToOnboardingIfLastUserIsDisconnected(backStack, isUserLoaded = isUserConnected)
-                MainNavHost(
-                    backStack = backStack,
-                    defaultCalendarView = uiState.lastCalendarView,
-                    onCalendarViewSelected = onCalendarViewSelected,
-                )
+                ProvideDisplaySettings(uiState.displaySettings) {
+                    ObserveSyncError(loadingEventsError)
+                    ObserveSaveEventError(savingEventError)
+                    NavigateToOnboardingIfLastUserIsDisconnected(backStack, isUserLoaded = isUserConnected)
+                    MainNavHost(
+                        backStack = backStack,
+                        defaultCalendarView = uiState.lastCalendarView,
+                        onCalendarViewSelected = onCalendarViewSelected,
+                    )
+                }
             }
         }
     }
