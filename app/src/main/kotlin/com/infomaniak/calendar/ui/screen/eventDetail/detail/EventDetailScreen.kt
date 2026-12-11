@@ -32,8 +32,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -130,6 +133,14 @@ private fun EventDetailScreen(
 
     val eventDetail = (state as? EventDetailUiState.Displayable.Success)?.eventDetail
     val me = eventDetail?.attendees?.me
+    val currentParticipationStatus = rememberUpdatedState(participationStatus)
+    val meStatus = rememberUpdatedState(me?.status)
+
+    val displayedParticipationStatus by remember {
+        derivedStateOf {
+            currentParticipationStatus.value() ?: meStatus.value ?: ParticipationStatus.NeedsAction
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -149,7 +160,7 @@ private fun EventDetailScreen(
         bottomBar = {
             me?.let {
                 ParticipationStatusButtonsToolbar(
-                    participationStatus = { participationStatus() ?: me.status ?: ParticipationStatus.NeedsAction },
+                    participationStatus = { displayedParticipationStatus },
                     onParticipationStatusChange = { status ->
                         if (eventDetail.isRecurring) {
                             statusToConfirm = status
