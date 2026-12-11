@@ -44,6 +44,7 @@ import com.infomaniak.calendar.components.event.EventQuickAction
 import com.infomaniak.calendar.components.event.EventQuickActionsBox
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.models.WeekNumbering
+import com.infomaniak.calendar.components.foundation.state.LocalShowWeekNumbers
 import com.infomaniak.calendar.components.foundation.models.YearWeek
 import com.infomaniak.calendar.components.foundation.state.DateState
 import com.infomaniak.calendar.components.foundation.state.rememberCurrentInstant
@@ -176,8 +177,9 @@ private enum class ContentType { WeekHeader, Day }
 
 private val YearWeek.label: String
     @Composable get() {
-        val week = stringResource(R.string.weekHeaderWeekNumber, weekNumber)
         val dateRange = stringResource(R.string.weekHeaderDateRange, firstDay.day, lastDay.day, monthDisplayName, year)
+        if (!LocalShowWeekNumbers.current) return dateRange
+        val week = stringResource(R.string.weekHeaderWeekNumber, weekNumber)
         return "$week - $dateRange"
     }
 

@@ -37,6 +37,7 @@
     <string name="generalSettingsEventLabel">Hendelse</string>
     <string name="generalSettingsHelpAndPrivacyLabel">Hjelp &amp; Personvern</string>
     <string name="generalSettingsNotificationsLabel">Varsler</string>
+    <string name="generalSettingsShowWeekNumbersLabel">Vis ukenumre</string>
     <string name="generalSettingsStartOfWeekLabel">Ukestart</string>
     <string name="generalSettingsUseDeviceTimeZoneLabel">Automatisk tidssone</string>
     <string name="monthTitle">Måned</string>

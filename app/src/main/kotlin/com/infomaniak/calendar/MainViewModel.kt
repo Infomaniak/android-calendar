@@ -70,14 +70,15 @@ class MainViewModel(
         accountUtils.users,
         calendarDataValues.lastCalendarView.flow,
         settingsDataValues.theme.flow,
-        settingsDataValues.firstDayOfWeek.flow,
+        combine(settingsDataValues.firstDayOfWeek.flow, settingsDataValues.showWeekNumbers.flow, ::Pair),
         timeZoneManager.timeZone,
-    ) { users, lastCalendarView, theme, firstDayOfWeek, timeZone ->
+    ) { users, lastCalendarView, theme, (firstDayOfWeek, showWeekNumbers), timeZone ->
         MainUiState.Loaded(
             isUserConnected = users.isNotEmpty(),
             lastCalendarView = lastCalendarView,
             theme = theme,
             weekNumbering = WeekNumbering(firstDayOfWeek),
+            showWeekNumbers = showWeekNumbers,
             timeZone = timeZone,
         )
     }.stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = MainUiState.Loading)
