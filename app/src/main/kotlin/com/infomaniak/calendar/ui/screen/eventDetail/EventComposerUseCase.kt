@@ -28,7 +28,6 @@ import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventThisOrA
 import com.infomaniak.calendar.utils.account.AccountUtils
 import com.infomaniak.calendar.utils.account.accountId
 import com.infomaniak.calendar.utils.applyTo
-import com.infomaniak.calendar.utils.resolveMeetRoom
 import com.infomaniak.calendar.utils.toNewEventEditData
 import com.infomaniak.calendar.utils.typedCalendarId
 import com.infomaniak.calendar.utils.updateWithAttendeesAndOrganizer
@@ -60,8 +59,7 @@ class EventComposerUseCase @Inject constructor(
     suspend fun createEvent(eventDraft: EventDraft): SaveEventResult {
         return runCatching {
             val defaultOrganizer = eventDraft.typedCalendarId.toOrganizer()
-            val meetRoom = eventDraft.resolveMeetRoom(existing = null, calendarManager::meetRoomOf)
-            calendarManager.createEvent(eventDraft.toNewEventEditData(defaultOrganizer, meetRoom))
+            calendarManager.createEvent(eventDraft.toNewEventEditData(defaultOrganizer, calendarManager::meetRoomOf))
 
             calendarDataValues.saveLastUsedCalendar(eventDraft)
 
@@ -79,7 +77,7 @@ class EventComposerUseCase @Inject constructor(
                     editData = editData,
                     storedAlarms = event.alarms,
                     defaultOrganizer = eventDraft.typedCalendarId.toOrganizer(),
-                    meetRoom = eventDraft.resolveMeetRoom(existing = editData.meetRoom, calendarManager::meetRoomOf),
+                    meetRoomOf = calendarManager::meetRoomOf,
                 ),
             )
 
