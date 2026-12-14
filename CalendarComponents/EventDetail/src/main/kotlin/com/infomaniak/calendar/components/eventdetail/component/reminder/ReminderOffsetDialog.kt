@@ -24,7 +24,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -38,8 +37,6 @@ import com.infomaniak.calendar.components.eventdetail.models.ReminderPreset
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatReminderOffset
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.designsystem.core.theme.EsdsTheme
-import com.infomaniak.designsystem.icons.EsdsIcons
-import com.infomaniak.designsystem.icons.symbols.Check
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
@@ -67,14 +64,7 @@ internal fun ReminderOffsetDialog(
                 val colors = ListItemDefaults.colors(containerColor = AlertDialogDefaults.containerColor)
 
                 ReminderPreset.presetsFor(isAllDay).forEach { preset ->
-                    val isSelected = preset.offset == selectedOffset
-
-                    ListItem(
-                        selected = isSelected,
-                        onClick = { onOffsetSelect(preset.offset) },
-                        trailingContent = if (isSelected) ({ Icon(EsdsIcons.Check.Small, null) }) else null,
-                        colors = colors,
-                    ) {
+                    ListItem(onClick = { onOffsetSelect(preset.offset) }, colors = colors) {
                         Text(preset.offset.formatReminderOffset(isAllDay))
                     }
                 }
