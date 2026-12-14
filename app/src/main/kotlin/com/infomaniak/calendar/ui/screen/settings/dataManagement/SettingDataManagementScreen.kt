@@ -39,7 +39,11 @@ fun SettingDataManagementScreen(
     goBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    DataManagementScaffold(stringResource(RCore.string.trackingManagementTitle), goBack, modifier) { contentModifier, contentPadding ->
+    DataManagementScaffold(
+        title = stringResource(RCore.string.trackingManagementTitle),
+        goBack = goBack,
+        modifier = modifier,
+    ) { contentModifier, contentPadding ->
         PrivacyManagementHomeContent(
             sourceUrl = SOURCE_CODE_URL,
             trackerList = Tracker.entries.toImmutableList(),
