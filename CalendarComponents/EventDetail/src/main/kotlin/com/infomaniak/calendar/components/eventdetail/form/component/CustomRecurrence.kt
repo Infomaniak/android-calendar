@@ -61,6 +61,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -189,7 +191,11 @@ private fun DayOfWeekPicker(
                             .weight(1f)
                             .animateWidth(interactionSources[day.ordinal]),
                     ) {
-                        Text(text = day.formatNarrowDayName(locale))
+                        val fullDayName = day.formatFullDayName()
+                        Text(
+                            text = day.formatNarrowDayName(locale),
+                            modifier = Modifier.clearAndSetSemantics { contentDescription = fullDayName },
+                        )
                     }
                 },
                 menuContent = {}, // Required by API, unused here
