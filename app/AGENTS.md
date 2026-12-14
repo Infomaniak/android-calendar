@@ -488,6 +488,9 @@ fun MyComponent(
   Each tracker's consent, edited in the "Data management" setting (`SettingTrackerViewModel`), has a single source:
   `SettingsDataValues.isSentryAuthorized` for Sentry, read by `MainApplication`'s Sentry filter, and Matomo's own SDK
   for Matomo (`MatomoCalendar.tracker.isOptOut`, which it persists itself), as in the other Infomaniak apps.
+  `MainApplication` starts Sentry only once that choice is read: Core sets Sentry's session tracking from it at start,
+  so a refusal stops error reports at once and sessions from the next launch. It attaches the accounts (Sentry user and
+  `AccountIds` tag) only then, as Sentry ignores what is set before it starts. Session Replay is always off (Core).
 - **Submodule**: Run `git submodule update --init --recursive` after a fresh clone before building.
 
 ## Learned Preferences

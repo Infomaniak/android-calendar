@@ -40,6 +40,5 @@ class SettingsDataValues @Inject constructor(appContext: Context) : DataValues(a
     val showWeekNumbers = dataValue(key = "showWeekNumbers", defaultValue = false)
     val timeZone = dataValue<SettingTimeZone>(key = "timeZone", defaultValue = SettingTimeZone.Automatic)
 
-    /** Matomo's consent isn't kept here: its SDK stores it itself, as `MatomoCalendar.tracker.isOptOut`. */
     val isSentryAuthorized = dataValue(key = "isSentryAuthorized", defaultValue = true)
 }
