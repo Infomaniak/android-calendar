@@ -101,6 +101,9 @@ app/src/main/kotlin/com/infomaniak/calendar/
     │                              # permissions/ (PermissionsOnboardingScreen + PermissionsOnboardingPage + NextStepButton): a pager
     │                              # without swipe, one page per missing permission (notifications, contacts), then "Start". After
     │                              # the login, the navigation only goes to the second one if a permission is missing.
+    ├── state/
+    │   └── timeline/              # Day and MultiDays each own TimelineData in their ViewModel scope. rememberTimelineScreenState
+    │                              # collects it with the lifecycle and waits for the saved hour height before opening the grid.
     └── theme/
         ├── Theme.kt                # CalendarTheme Composable (Material 3 color schemes)
         ├── Color.kt / ColorLight.kt / ColorDark.kt  # Color tokens
