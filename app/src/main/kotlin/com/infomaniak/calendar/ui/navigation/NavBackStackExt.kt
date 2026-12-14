@@ -19,7 +19,6 @@ package com.infomaniak.calendar.ui.navigation
 
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import com.infomaniak.calendar.ui.navigation.replaceRoot
 
 fun <T : NavKey> NavBackStack<T>.replaceRoot(destination: T) {
     if (isEmpty()) {
@@ -38,6 +37,15 @@ fun <T : NavKey> NavBackStack<T>.popOrReplaceRoot(fallback: T) {
 fun NavBackStack<NavDestination>.popUntilCalendarView(fallback: NavDestination.CalendarView) {
     val calendarViewIndex = indexOfLast { it is NavDestination.CalendarView }
     if (calendarViewIndex == -1) replaceRoot(fallback) else subList(calendarViewIndex + 1, size).clear()
+}
+
+/** Closes every settings page at once, going back to what they were opened from, or to [fallback] if they're the root. */
+fun NavBackStack<NavDestination>.leaveSettings(fallback: NavDestination) {
+    when (val settingsIndex = indexOfFirst { it is NavDestination.Settings }) {
+        -1 -> Unit // Already left
+        0 -> replaceRoot(fallback) // Nothing below the settings to go back to
+        else -> subList(settingsIndex, size).clear() // Settings opened from the drawer, above a calendar view
+    }
 }
 
 fun <T : NavKey> NavBackStack<T>.addOnce(destination: T) {
