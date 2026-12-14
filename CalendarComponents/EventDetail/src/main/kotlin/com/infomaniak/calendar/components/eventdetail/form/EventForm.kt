@@ -238,7 +238,6 @@ private fun ReminderDialog(
     if (isReminderOffsetDialogVisible) {
         ReminderOffsetDialog(
             isAllDay = isAllDay(),
-            selectedOffset = null,
             onOffsetSelect = { offset ->
                 if (offset != null) {
                     reminders.add(
