@@ -31,6 +31,7 @@ import com.infomaniak.calendar.notification.AlarmScheduler
 import com.infomaniak.calendar.notification.CalendarNotificationChannels
 import com.infomaniak.calendar.utils.ConfigUtils
 import com.infomaniak.calendar.utils.account.AccountUtils
+import com.infomaniak.core.common.utils.buildUserAgent
 import com.infomaniak.core.login.InfomaniakLogin
 import com.infomaniak.core.network.ApiEnvironment
 import com.infomaniak.core.network.LOGIN_ENDPOINT_URL
@@ -38,6 +39,7 @@ import com.infomaniak.multiplatform_calendar.core.managers.AccountManager
 import com.infomaniak.multiplatform_core.appenvironment.AppEnvironment
 import com.infomaniak.multiplatform_core.crashreport.AndroidCrashReport
 import com.infomaniak.multiplatform_core.crashreport.CrashReport
+import com.infomaniak.multiplatform_core.network.NetworkSettings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
@@ -78,6 +80,7 @@ interface AppGraph : AndroidComponentProvider, ViewModelGraph {
 
     val alarmScheduler: AlarmScheduler
     val timeZoneManager: TimeZoneManager
+    val networkSettings: NetworkSettings
 
     val calendarNotificationChannels: CalendarNotificationChannels
 
@@ -95,6 +98,16 @@ interface AppGraph : AndroidComponentProvider, ViewModelGraph {
     @Provides
     @SingleIn(AppScope::class)
     fun provideCrashReportInterface(): CrashReport = AndroidCrashReport()
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun provideNetworkSettings(): NetworkSettings = NetworkSettings(
+        userAgent = buildUserAgent(
+            appId = ConfigUtils.safePackage,
+            appVersionCode = BuildConfig.VERSION_CODE,
+            appVersionName = BuildConfig.VERSION_NAME,
+        ),
+    )
 
     @Provides
     fun provideAppEnvironment(): AppEnvironment = when (val apiEnvironment = ApiEnvironment.current) {
