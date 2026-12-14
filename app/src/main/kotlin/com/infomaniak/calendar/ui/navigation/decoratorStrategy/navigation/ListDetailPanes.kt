@@ -33,3 +33,13 @@ fun isDetailBesideList(): Boolean {
     val scaffoldValue = transitionScope?.scaffoldStateTransition?.targetState
     return isInDetailPane && scaffoldValue?.get(ListDetailPaneScaffoldRole.List) == PaneAdaptedValue.Expanded
 }
+
+/** Whether this content is drawn in the list pane while the detail pane, or its placeholder, is shown beside it. */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+fun isListBesideDetail(): Boolean {
+    val transitionScope = LocalListDetailSceneScope.current?.scaffoldTransitionScope
+    val isInListPane = (transitionScope as? ThreePaneScaffoldPaneScope)?.paneRole == ListDetailPaneScaffoldRole.List
+    val scaffoldValue = transitionScope?.scaffoldStateTransition?.targetState
+    return isInListPane && scaffoldValue?.get(ListDetailPaneScaffoldRole.Detail) == PaneAdaptedValue.Expanded
+}
