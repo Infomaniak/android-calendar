@@ -19,12 +19,15 @@ package com.infomaniak.calendar.ui.screen.settings.dataManagement
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.infomaniak.calendar.MatomoCalendar
 import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.core.privacymanagement.tracker.Tracker
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
@@ -36,16 +39,28 @@ import kotlin.time.Duration.Companion.seconds
 @ContributesIntoMap(AppScope::class)
 @ViewModelKey
 class SettingTrackerViewModel(private val settingsDataValues: SettingsDataValues) : ViewModel() {
-    private val isAuthorizedByTracker = Tracker.entries.associateWith { tracker ->
-        settingsDataValues.isTrackingAuthorized(tracker).flow
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), initialValue = null)
+    private val isSentryAuthorized = settingsDataValues.isSentryAuthorized.flow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), initialValue = null)
+
+    // Matomo's SDK stores the consent itself. Its first read builds the tracker, which reads its preferences: off the main thread.
+    private val isMatomoAuthorized by lazy {
+        MutableStateFlow<Boolean?>(null).also { state ->
+            viewModelScope.launch(Dispatchers.IO) { state.value = !MatomoCalendar.tracker.isOptOut }
+        }
     }
 
-    fun isAuthorized(tracker: Tracker): StateFlow<Boolean?> = isAuthorizedByTracker.getValue(tracker)
+    fun isAuthorized(tracker: Tracker): StateFlow<Boolean?> = when (tracker) {
+        Tracker.Sentry -> isSentryAuthorized
+        Tracker.Matomo -> isMatomoAuthorized
+    }
 
     fun setAuthorized(tracker: Tracker, isAuthorized: Boolean) {
-        viewModelScope.launch {
-            settingsDataValues.isTrackingAuthorized(tracker).setValue(isAuthorized)
+        when (tracker) {
+            Tracker.Sentry -> viewModelScope.launch { settingsDataValues.isSentryAuthorized.setValue(isAuthorized) }
+            Tracker.Matomo -> {
+                MatomoCalendar.tracker.isOptOut = !isAuthorized
+                isMatomoAuthorized.value = isAuthorized
+            }
         }
     }
 }

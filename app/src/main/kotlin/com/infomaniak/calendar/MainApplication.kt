@@ -28,7 +28,6 @@ import com.infomaniak.calendar.utils.ConfigUtils
 import com.infomaniak.core.common.AssociatedUserDataCleanable
 import com.infomaniak.core.crossapplogin.back.internal.deviceinfo.DeviceInfoUpdateManager
 import com.infomaniak.core.network.NetworkConfiguration
-import com.infomaniak.core.privacymanagement.tracker.Tracker
 import com.infomaniak.core.sentry.SentryConfig.configureSentry
 import com.infomaniak.multiplatform_calendar.data.remote.caldav.CaldavClientConfig
 import com.infomaniak.multiplatform_calendar.data.remote.caldav.configureCaldavClient
@@ -65,7 +64,6 @@ class MainApplication : Application(), MetroApplication {
         configureSentry()
 
         MatomoCalendar.addTrackingCallbackForDebugLog()
-        applyMatomoAuthorization()
         initCrossAppLogin()
 
         appGraph.calendarNotificationChannels.startObserving(applicationScope)
@@ -109,7 +107,7 @@ class MainApplication : Application(), MetroApplication {
      */
     private fun configureSentry() {
         // Starts unauthorized until the stored choice is read. Otherwise, an event captured meanwhile ignores a user's refusal.
-        val isSentryAuthorized = appGraph.settingsDataValues.isTrackingAuthorized(Tracker.Sentry).flow
+        val isSentryAuthorized = appGraph.settingsDataValues.isSentryAuthorized.flow
             .stateIn(applicationScope, SharingStarted.Eagerly, initialValue = false)
 
         configureSentry(isDebug = BuildConfig.DEBUG, isSentryTrackingEnabled = { isSentryAuthorized.value })
@@ -122,14 +120,6 @@ class MainApplication : Application(), MetroApplication {
             appGraph.accountUtils.users.collect { users ->
                 Sentry.setUser(users.firstOrNull()?.let { user -> SentryUser().apply { id = user.id.toString() } })
                 Sentry.setTag("AccountIds", users.joinToString(",") { it.id.toString() })
-            }
-        }
-    }
-
-    private fun applyMatomoAuthorization() {
-        applicationScope.launch {
-            appGraph.settingsDataValues.isTrackingAuthorized(Tracker.Matomo).flow.collect { isAuthorized ->
-                MatomoCalendar.tracker.isOptOut = !isAuthorized
             }
         }
     }

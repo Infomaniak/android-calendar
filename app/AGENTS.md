@@ -485,8 +485,9 @@ fun MyComponent(
   required for `release` builds (the build fails fast otherwise), optional for debug builds.
 - **Analytics & crash reporting**: Sentry (`io.sentry.dsn` + `auto-init=false` in the manifest, initialised via Core's
   `configureSentry` in `MainApplication`) and Matomo (`MatomoCalendar`, built on Core's `Matomo` module).
-  `SettingsDataValues.isTrackingAuthorized(tracker)` is the single source of each tracker's consent, edited in the
-  "Data management" setting: `MainApplication` reads it for Sentry and mirrors it into Matomo's `isOptOut`.
+  Each tracker's consent, edited in the "Data management" setting (`SettingTrackerViewModel`), has a single source:
+  `SettingsDataValues.isSentryAuthorized` for Sentry, read by `MainApplication`'s Sentry filter, and Matomo's own SDK
+  for Matomo (`MatomoCalendar.tracker.isOptOut`, which it persists itself), as in the other Infomaniak apps.
 - **Submodule**: Run `git submodule update --init --recursive` after a fresh clone before building.
 
 ## Learned Preferences
