@@ -16,6 +16,8 @@
   ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
   -->
 <resources>
+    <string name="contentDescriptionAmount">Mengde</string>
+    <string name="contentDescriptionUnit">Enhet</string>
     <plurals name="hourAmount">
         <item quantity="one">%d time</item>
         <item quantity="other">%d timer</item>
@@ -24,6 +26,10 @@
         <item quantity="one">%d minutt</item>
         <item quantity="other">%d minutter</item>
     </plurals>
+    <plurals name="unitDays">
+        <item quantity="one">dag</item>
+        <item quantity="other">dager</item>
+    </plurals>
     <plurals name="unitHours">
         <item quantity="one">time</item>
         <item quantity="other">timer</item>
@@ -31,5 +37,17 @@
     <plurals name="unitMinutes">
         <item quantity="one">minutt</item>
         <item quantity="other">minutter</item>
+    </plurals>
+    <plurals name="unitMonths">
+        <item quantity="one">måned</item>
+        <item quantity="other">måneder</item>
+    </plurals>
+    <plurals name="unitWeeks">
+        <item quantity="one">uke</item>
+        <item quantity="other">uker</item>
+    </plurals>
+    <plurals name="unitYears">
+        <item quantity="one">år</item>
+        <item quantity="other">år</item>
     </plurals>
 </resources>

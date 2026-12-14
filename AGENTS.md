@@ -238,6 +238,8 @@ and an edit action to accessibility services, following Material's `ScrollField`
 preserving its native text-editing actions. `TimeScrollPicker` describes its wheels with
 its own copy of the `unitHours` / `unitMinutes` and `hourAmount` / `minuteAmount` plurals, duplicated from
 `:CalendarComponents:Resources` (with their translations) since the module can't depend on it.
+`ScrollPicker` can reserve a stable width with `rememberWidestTextWidth` and `intrinsicWidth`; callers should cache the
+complete label set once, using one integer representative per reachable ICU plural category for pluralized labels.
 `TimeScrollPicker`'s 12-hour wheel holds all 24 hours (labelled 12 to 11 twice), so one
 `hourState` serves both clocks and its index is the hour of the day; the AM/PM wheel only mirrors its half.
 Like `TextFieldState`, `TimeScrollPickerState` (`rememberTimeScrollPickerState`) is the single source of truth of the
