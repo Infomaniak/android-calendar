@@ -25,27 +25,19 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.infomaniak.calendar.components.calendar.component.ExpandableCalendar
 import com.infomaniak.calendar.components.calendar.component.collapseCalendarOnScroll
 import com.infomaniak.calendar.components.calendar.component.rememberCalendarExpansionState
 import com.infomaniak.calendar.components.days.DayPager
-import com.infomaniak.calendar.components.days.state.TimelineState
-import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
 import com.infomaniak.calendar.components.event.EventQuickAction
-import com.infomaniak.calendar.components.foundation.models.EventColorsUi
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
-import com.infomaniak.calendar.components.foundation.state.VisibleDayState
 import com.infomaniak.calendar.components.foundation.state.rememberVisibleDayState
 import com.infomaniak.calendar.components.foundation.utils.NAVIGABLE_DATES
 import com.infomaniak.calendar.ui.component.OverlaidTopBarScaffold
 import com.infomaniak.calendar.ui.component.topAppBar.CalendarTopAppBar
-import com.infomaniak.calendar.ui.effects.ApplyJumpRequests
-import com.infomaniak.calendar.ui.model.TimelineUiState
 import com.infomaniak.calendar.ui.model.occurrenceId
 import com.infomaniak.calendar.ui.modifier.backgroundBlur
 import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
@@ -53,12 +45,14 @@ import com.infomaniak.calendar.ui.screen.eventQuickActions.EventQuickActionViewM
 import com.infomaniak.calendar.ui.screen.eventQuickActions.EventQuickActionsHost
 import com.infomaniak.calendar.ui.state.LocalVisibleDayState
 import com.infomaniak.calendar.ui.state.LocalWeekNumbering
+import com.infomaniak.calendar.ui.state.timeline.TimelineScreenState
+import com.infomaniak.calendar.ui.state.timeline.previewTimelineScreenState
+import com.infomaniak.calendar.ui.state.timeline.rememberTimelineScreenState
 import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import com.infomaniak.calendar.ui.theme.Dimens
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
-import kotlinx.datetime.LocalDate
 
 @Composable
 fun DayScreen(
@@ -68,35 +62,18 @@ fun DayScreen(
     viewModel: DayViewModel = viewModel(),
     quickActionsViewModel: EventQuickActionViewModel = viewModel(),
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val isLoadingEvents by viewModel.isLoadingEvents.collectAsStateWithLifecycle(initialValue = false)
-    val eventDots by viewModel.eventDots.collectAsStateWithLifecycle()
-
-    val visibleDayState = LocalVisibleDayState.current ?: return
-    // The timeline scrolls to its opening hour as soon as it is measured, and counts that scroll in
-    // hour heights: it is built once the stored height is known, or it would open hours off.
-    val storedHourHeight by viewModel.hourHeight.collectAsStateWithLifecycle()
-    val timelineState = rememberDayTimelineState(
-        initialHourHeight = storedHourHeight ?: return,
-        onHourHeightSaveRequest = viewModel::saveHourHeight,
-    )
-
-    ApplyJumpRequests(visibleDayState)
+    val state = rememberTimelineScreenState(viewModel.timeline) ?: return
 
     @SuppressLint("ComposeViewModelForwarding")
     EventQuickActionsHost(
         viewModel = quickActionsViewModel,
-        goToEventDuplication = { goToEventCreation(EventCreationMode.Duplicate(it, visibleDayState.visibleDate)) },
+        goToEventDuplication = { goToEventCreation(EventCreationMode.Duplicate(it, state.visibleDayState.visibleDate)) },
     )
 
     DayScreen(
         goToEventDetail = goToEventDetail,
         onEventQuickAction = quickActionsViewModel::onEventQuickAction,
-        uiState = { uiState },
-        isLoadingEvents = { isLoadingEvents },
-        eventsDots = { eventDots },
-        visibleDayState = visibleDayState,
-        timelineState = timelineState,
+        state = state,
         modifier = modifier,
     )
 }
@@ -105,11 +82,7 @@ fun DayScreen(
 private fun DayScreen(
     goToEventDetail: (occurrenceId: OccurrenceId) -> Unit,
     onEventQuickAction: (EventSummaryUi.Normal, EventQuickAction) -> Unit,
-    uiState: () -> TimelineUiState,
-    isLoadingEvents: () -> Boolean,
-    eventsDots: () -> Map<LocalDate, List<EventColorsUi>>,
-    visibleDayState: VisibleDayState,
-    timelineState: TimelineState,
+    state: TimelineScreenState,
     modifier: Modifier = Modifier,
 ) {
     val calendarExpansionState = rememberCalendarExpansionState()
@@ -118,16 +91,16 @@ private fun DayScreen(
     OverlaidTopBarScaffold(
         topBar = {
             CalendarTopAppBar(
-                isLoadingEvents = isLoadingEvents,
+                isLoadingEvents = state.isLoadingEvents,
                 onToggleCalendar = calendarExpansionState::toggle,
                 calendarExpansionProgress = { calendarExpansionState.progress },
                 hazeState = hazeState,
                 calendar = {
                     ExpandableCalendar(
-                        visibleDayState = visibleDayState,
+                        visibleDayState = state.visibleDayState,
                         expansionState = calendarExpansionState,
                         weekNumbering = LocalWeekNumbering.current,
-                        eventsDots = eventsDots,
+                        eventsDots = state.eventDots,
                     )
                 },
             )
@@ -136,11 +109,12 @@ private fun DayScreen(
     ) { contentPadding ->
         DayPager(
             dateRange = NAVIGABLE_DATES,
-            selectedDate = { visibleDayState.visibleDate },
-            eventsOf = { uiState().eventsOf(it) },
-            state = timelineState,
+            selectedDate = { state.visibleDayState.visibleDate },
+            eventsOf = state.eventsOf,
+            state = state.timelineState,
             weekNumbering = LocalWeekNumbering.current,
-            onVisibleDateChanged = { visibleDayState.updateVisibleDate(it) },
+            showWeekNumbers = state.showWeekNumbers(),
+            onVisibleDateChanged = { state.visibleDayState.updateVisibleDate(it) },
             onEventClick = { goToEventDetail(it.occurrenceId) },
             onEventQuickAction = onEventQuickAction,
             headerModifier = Modifier.backgroundBlur(TopAppBarDefaults.topAppBarColors().containerColor, hazeState),
@@ -167,11 +141,7 @@ private fun Preview() {
             DayScreen(
                 goToEventDetail = {},
                 onEventQuickAction = { _, _ -> },
-                uiState = { TimelineUiState.Success(emptyMap()) },
-                isLoadingEvents = { false },
-                eventsDots = { emptyMap() },
-                visibleDayState = visibleDayState,
-                timelineState = rememberDayTimelineState({}),
+                state = previewTimelineScreenState(visibleDayState),
             )
         }
     }

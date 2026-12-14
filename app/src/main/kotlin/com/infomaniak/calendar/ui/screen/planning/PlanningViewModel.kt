@@ -19,6 +19,7 @@ package com.infomaniak.calendar.ui.screen.planning
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.calendar.manager.SyncEventsManager
 import com.infomaniak.calendar.manager.VisibleEventsManager
 import com.infomaniak.calendar.manager.VisibleMonthManager
@@ -43,6 +44,7 @@ class PlanningViewModel(
     syncEventsManager: SyncEventsManager,
     visibleEventsManager: VisibleEventsManager,
     visibleMonthManager: VisibleMonthManager,
+    settingsDataValues: SettingsDataValues,
 ) : ViewModel() {
     val isLoadingEvents: Flow<Boolean> = syncEventsManager.isLoadingEvents
 
@@ -57,6 +59,9 @@ class PlanningViewModel(
             started = SharingStarted.WhileSubscribed(5.seconds),
             initialValue = PlanningUiState.Loading,
         )
+
+    val showWeekNumbers: StateFlow<Boolean> = settingsDataValues.showWeekNumbers.flow
+        .stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5.seconds), initialValue = false)
 
     val eventDots = visibleMonthManager.eventDots
         .stateIn(scope = viewModelScope, started = SharingStarted.Lazily, initialValue = emptyMap())

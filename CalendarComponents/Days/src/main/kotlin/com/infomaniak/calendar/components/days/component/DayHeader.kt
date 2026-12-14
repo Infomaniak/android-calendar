@@ -43,6 +43,7 @@ import kotlin.time.Clock
 internal fun DayHeader(
     date: LocalDate,
     weekNumbering: WeekNumbering,
+    showWeekNumbers: Boolean,
     modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
 ) {
@@ -52,11 +53,13 @@ internal fun DayHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.md),
     ) {
-        Text(
-            text = stringResource(R.string.weekHeaderWeekNumber, weekNumbering.weekOf(date).weekNumber),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (showWeekNumbers) {
+            Text(
+                text = stringResource(R.string.weekHeaderWeekNumber, weekNumbering.weekOf(date).weekNumber),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         Text(
             text = date.formatDayWithShortMonth(),
@@ -75,6 +78,6 @@ internal fun DayHeader(
 @Composable
 private fun DayHeaderPreview() {
     Surface {
-        DayHeader(date = Clock.today(), weekNumbering = WeekNumbering.ISO_8601)
+        DayHeader(date = Clock.today(), weekNumbering = WeekNumbering.ISO_8601, showWeekNumbers = true)
     }
 }

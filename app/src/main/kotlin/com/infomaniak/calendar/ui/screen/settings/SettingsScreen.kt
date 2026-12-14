@@ -74,6 +74,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     settingThemeViewModel: SettingThemeViewModel = viewModel(),
     firstDayOfWeekViewModel: SettingFirstDayOfWeekViewModel = viewModel(),
+    settingViewModel: SettingViewModel = viewModel(),
     defaultEventDurationViewModel: SettingDefaultEventDurationViewModel = viewModel(),
     settingTimeZoneViewModel: SettingTimeZoneViewModel = viewModel(),
 ) {
@@ -81,10 +82,13 @@ fun SettingsScreen(
     val firstDayOfWeek by firstDayOfWeekViewModel.firstDayOfWeek.collectAsStateWithLifecycle()
     val defaultEventDuration by defaultEventDurationViewModel.defaultEventDuration.collectAsStateWithLifecycle()
     val timeZone by settingTimeZoneViewModel.timeZone.collectAsStateWithLifecycle()
+    val showWeekNumbers by settingViewModel.showWeekNumbers.collectAsStateWithLifecycle()
 
     SettingsScreen(
         theme = { theme },
         firstDayOfWeek = { firstDayOfWeek },
+        showWeekNumbers = { showWeekNumbers },
+        onShowWeekNumbersChange = settingViewModel::setShowWeekNumbers,
         defaultEventDuration = { defaultEventDuration },
         timeZone = { timeZone },
         goBack = goBack,
@@ -101,6 +105,8 @@ fun SettingsScreen(
 private fun SettingsScreen(
     theme: () -> SettingThemeOption?,
     firstDayOfWeek: () -> DayOfWeek?,
+    showWeekNumbers: () -> Boolean,
+    onShowWeekNumbersChange: (Boolean) -> Unit,
     defaultEventDuration: () -> Duration?,
     timeZone: () -> SettingTimeZone?,
     goBack: () -> Unit,
@@ -123,11 +129,19 @@ private fun SettingsScreen(
                 supportingText = theme()?.title,
             )
             SettingItemClickable(
-                shapes = SettingShape.Last,
+                shapes = SettingShape.Middle,
                 text = stringResource(R.string.generalSettingsStartOfWeekLabel),
                 onClick = goToFirstDayOfWeek,
                 symbol = EsdsIcons.CalendarDots,
                 supportingText = firstDayOfWeek()?.formatFullDayName(),
+            )
+            SettingItemSwitch(
+                shapes = SettingShape.Last,
+                text = stringResource(R.string.generalSettingsShowWeekNumbersLabel),
+                checked = { showWeekNumbers() },
+                onCheckedChange = onShowWeekNumbersChange,
+                symbol = EsdsIcons.CalendarDots,
+                switchType = SwitchType.Switch,
             )
         }
 
@@ -197,6 +211,8 @@ private fun SettingScreenPreview() {
         SettingsScreen(
             theme = { SettingThemeOption.System },
             firstDayOfWeek = { DayOfWeek.MONDAY },
+            showWeekNumbers = { true },
+            onShowWeekNumbersChange = {},
             defaultEventDuration = { 1.hours },
             timeZone = { SettingTimeZone.Custom("Europe/Zurich") },
             goBack = {},

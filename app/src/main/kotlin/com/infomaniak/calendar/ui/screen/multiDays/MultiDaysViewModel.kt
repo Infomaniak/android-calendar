@@ -17,45 +17,17 @@
  */
 package com.infomaniak.calendar.ui.screen.multiDays
 
-import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.infomaniak.calendar.data.CalendarDataValues
-import com.infomaniak.calendar.manager.DayEventsLoader
-import com.infomaniak.calendar.manager.SyncEventsManager
-import com.infomaniak.calendar.manager.VisibleMonthManager
-import com.infomaniak.calendar.ui.model.TimelineUiState
+import com.infomaniak.calendar.ui.state.timeline.TimelineData
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
 
-/**
- * View model for all the logic that's shared between the three days and week screens.
- */
 @Inject
 @ContributesIntoMap(AppScope::class)
 @ViewModelKey
-class MultiDaysViewModel(
-    dayEventsLoader: DayEventsLoader,
-    syncEventsManager: SyncEventsManager,
-    visibleMonthManager: VisibleMonthManager,
-    private val calendarDataValues: CalendarDataValues,
-) : ViewModel() {
-    val isLoadingEvents: Flow<Boolean> = syncEventsManager.isLoadingEvents
-
-    val uiState: StateFlow<TimelineUiState> = dayEventsLoader.observeEventsByDate
-
-    val eventDots = visibleMonthManager.eventDots
-        .stateIn(scope = viewModelScope, started = SharingStarted.Lazily, initialValue = emptyMap())
-
-    // Kept across configuration changes, so a recreated screen has it from its first frame.
-    val hourHeight: StateFlow<Dp?> = calendarDataValues.dayViewHourHeight.flow
-        .stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = null)
-
-    suspend fun saveHourHeight(hourHeight: Dp) = calendarDataValues.dayViewHourHeight.setValue(hourHeight)
+class MultiDaysViewModel(timelineFactory: TimelineData.Factory) : ViewModel() {
+    val timeline = timelineFactory.create(viewModelScope)
 }
