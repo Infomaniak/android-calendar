@@ -110,6 +110,7 @@
     <string name="recurrenceEndUntil">Till ett datum</string>
     <string name="recurrenceEndUntilTemplate">Till %s</string>
     <string name="recurrenceEvery">Varje</string>
+    <string name="recurrenceLabel">Upprepning</string>
     <string name="recurrencePatternDate">Den %s</string>
     <string name="recurrencePatternDayOfMonth">Dag %d</string>
     <string name="recurrencePatternFirstWeekday">Den första %s</string>

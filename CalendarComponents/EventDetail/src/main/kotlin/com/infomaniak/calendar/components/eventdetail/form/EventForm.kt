@@ -52,6 +52,7 @@ import com.infomaniak.calendar.components.eventdetail.component.CalendarEditable
 import com.infomaniak.calendar.components.eventdetail.component.ClassificationStatusSwitch
 import com.infomaniak.calendar.components.eventdetail.component.KMeetEditable
 import com.infomaniak.calendar.components.eventdetail.component.OccupiedStatusSwitch
+import com.infomaniak.calendar.components.eventdetail.component.RecurrenceEditable
 import com.infomaniak.calendar.components.eventdetail.component.ReminderItemEditable
 import com.infomaniak.calendar.components.eventdetail.component.Section
 import com.infomaniak.calendar.components.eventdetail.component.TitleEditable
@@ -91,6 +92,7 @@ fun EventForm(
     onLocationClick: () -> Unit,
     onTimeZoneClick: (isStart: Boolean) -> Unit,
     onCustomReminderClick: () -> Unit,
+    onCustomRecurrenceClick: () -> Unit,
     onGenerateKMeetUrl: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
@@ -128,6 +130,14 @@ fun EventForm(
                 selectedEntryState = selectedEntryState,
                 onTimeZoneClick = onTimeZoneClick,
             )
+
+            item {
+                RecurrenceEditable(
+                    text = { state.recurrenceText },
+                    onClick = onCustomRecurrenceClick,
+                    shapes = it,
+                )
+            }
         }
 
         Section {
@@ -347,6 +357,7 @@ private fun Preview() {
                     timeZone = TimeZone.currentSystemDefault(),
                     eventDuration = 1.hours,
                     calendars = previewEventDetailCalendarGroups,
+                    recurrenceFormatter = { _, _ -> "Every day" },
                 ).apply {
                     titleTextState.setTextAndPlaceCursorAtEnd("Event title")
                     reminders.add(
@@ -360,6 +371,7 @@ private fun Preview() {
                 onLocationClick = {},
                 onTimeZoneClick = {},
                 onCustomReminderClick = {},
+                onCustomRecurrenceClick = {},
                 onGenerateKMeetUrl = {},
                 contentPadding = PaddingValues(16.dp),
             )

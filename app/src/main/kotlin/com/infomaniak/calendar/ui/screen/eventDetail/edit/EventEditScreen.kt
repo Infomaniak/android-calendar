@@ -174,6 +174,7 @@ private fun EventEditScreen(
                     onLocationClick = navigation.goToLocationSearch,
                     onTimeZoneClick = navigation.goToTimeZoneSearch,
                     onCustomReminderClick = navigation.goToCustomReminder,
+                    onCustomRecurrenceClick = navigation.goToCustomRecurrence,
                     onGenerateKMeetUrl = onGenerateKMeetUrl,
                     modifier = Modifier.verticalScroll(scrollState),
                     contentPadding = contentPadding + Dimens.EventDetailScreensHorizontalPadding,
@@ -212,6 +213,7 @@ private fun Preview() {
                     timeZone = TimeZone.currentSystemDefault(),
                     eventDuration = 1.hours,
                     calendars = previewEventDetailCalendarGroups,
+                    recurrenceFormatter = { _, _ -> "Every day" },
                 ).apply { titleTextState.setTextAndPlaceCursorAtEnd("Meeting on how to find funny preview titles") }
             }
 
@@ -222,6 +224,7 @@ private fun Preview() {
                     goToAttendees = {},
                     goToTimeZoneSearch = {},
                     goToCustomReminder = {},
+                    goToCustomRecurrence = {},
                     goToLocationSearch = {},
                 ),
                 onSubmit = {},

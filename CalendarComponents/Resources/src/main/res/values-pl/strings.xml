@@ -130,6 +130,7 @@
     <string name="recurrenceEndUntil">Do określonej daty</string>
     <string name="recurrenceEndUntilTemplate">Do %s</string>
     <string name="recurrenceEvery">Co</string>
+    <string name="recurrenceLabel">Powtarzanie</string>
     <string name="recurrencePatternDate">Dnia %s</string>
     <string name="recurrencePatternDayOfMonth">Dnia %d.</string>
     <string name="recurrencePatternFirstWeekday">Pierwsze wystąpienie: %s</string>

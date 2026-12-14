@@ -110,6 +110,7 @@
     <string name="recurrenceEndUntil">Tiettyyn päivään asti</string>
     <string name="recurrenceEndUntilTemplate">%s asti</string>
     <string name="recurrenceEvery">Joka</string>
+    <string name="recurrenceLabel">Toisto</string>
     <string name="recurrencePatternDate">%s</string>
     <string name="recurrencePatternDayOfMonth">%d. päivä</string>
     <string name="recurrencePatternFirstWeekday">Ensimmäinen %s</string>

@@ -141,6 +141,7 @@ private fun EventCreationScreen(
                 onLocationClick = navigation.goToLocationSearch,
                 onTimeZoneClick = navigation.goToTimeZoneSearch,
                 onCustomReminderClick = navigation.goToCustomReminder,
+                onCustomRecurrenceClick = navigation.goToCustomRecurrence,
                 onGenerateKMeetUrl = onGenerateKMeetUrl,
                 contentPadding = contentPadding + Dimens.EventDetailScreensHorizontalPadding,
                 modifier = Modifier.verticalScroll(scrollState),
@@ -170,6 +171,7 @@ private fun EventCreationScreenPreview() {
                 timeZone = TimeZone.currentSystemDefault(),
                 eventDuration = 1.hours,
                 calendars = previewEventDetailCalendarGroups,
+                recurrenceFormatter = { _, _ -> "Every day" },
             )
         }
 
@@ -182,6 +184,7 @@ private fun EventCreationScreenPreview() {
                 goToAttendees = {},
                 goToTimeZoneSearch = {},
                 goToCustomReminder = {},
+                goToCustomRecurrence = {},
                 goToLocationSearch = {},
             ),
         )
@@ -201,6 +204,7 @@ private fun PreviewEmptyWritableCalendar() {
                 goToAttendees = {},
                 goToTimeZoneSearch = {},
                 goToCustomReminder = {},
+                goToCustomRecurrence = {},
                 goToLocationSearch = {},
             ),
         )

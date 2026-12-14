@@ -110,6 +110,7 @@
     <string name="recurrenceEndUntil">Έως μια ημερομηνία</string>
     <string name="recurrenceEndUntilTemplate">Έως %s</string>
     <string name="recurrenceEvery">Κάθε</string>
+    <string name="recurrenceLabel">Επανάληψη</string>
     <string name="recurrencePatternDate">Στις %s</string>
     <string name="recurrencePatternDayOfMonth">Στις %d</string>
     <string name="recurrencePatternFirstWeekday">Πρώτη εμφάνιση: %s</string>

@@ -27,9 +27,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import com.infomaniak.calendar.components.eventdetail.component.items.ClickableItem
 import com.infomaniak.calendar.components.eventdetail.component.items.ItemIcon
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
+import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.CircularArrowsClockwise
 
@@ -43,17 +46,63 @@ internal fun Recurrence(text: suspend () -> String?, shapes: ListItemShapes, mod
         modifier = modifier,
         shapes = shapes,
         colors = CustomColors.EventFormItemColors,
-        leadingContent = { ItemIcon(EsdsIcons.CircularArrowsClockwise) },
+        leadingContent = { RecurrenceIcon() },
         content = { recurrenceText?.let { Text(text = it) } },
     )
 }
 
+/** @param text The recurrence's description, `null` when the event doesn't repeat. */
+@Composable
+internal fun RecurrenceEditable(
+    text: @Composable () -> String?,
+    onClick: () -> Unit,
+    shapes: ListItemShapes,
+    modifier: Modifier = Modifier,
+) {
+    ClickableItem(
+        text = text() ?: stringResource(R.string.recurrenceLabel),
+        leadingContent = { RecurrenceIcon() },
+        onClick = onClick,
+        shapes = shapes,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun RecurrenceIcon() {
+    ItemIcon(EsdsIcons.CircularArrowsClockwise)
+}
+
 @Preview
 @Composable
-private fun Preview() {
+private fun PreviewRecurrence() {
     MaterialTheme {
         Surface {
             Recurrence({ "Every day" }, shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1))
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewRecurrenceEditable() {
+    MaterialTheme {
+        Surface {
+            RecurrenceEditable(
+                text = { "Every day" },
+                onClick = {},
+                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewRecurrenceEditableNotRepeating() {
+    MaterialTheme {
+        Surface {
+            RecurrenceEditable(text = { null }, onClick = {}, shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1))
         }
     }
 }

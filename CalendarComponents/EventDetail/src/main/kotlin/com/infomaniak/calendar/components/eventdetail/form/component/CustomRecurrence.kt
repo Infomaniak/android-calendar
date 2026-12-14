@@ -72,6 +72,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.eventdetail.component.DateSelectionDialog
 import com.infomaniak.calendar.components.eventdetail.component.reminder.SectionTitle
+import com.infomaniak.calendar.components.eventdetail.models.DayRecurrenceType
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayAndFullMonth
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayAndFullMonthWithYear
@@ -508,12 +509,6 @@ sealed interface RecurrenceEnd : Parcelable {
     data object AfterNumberOfTime : RecurrenceEnd
     @Parcelize
     data class UntilDate(val date: LocalDate) : RecurrenceEnd
-}
-
-enum class DayRecurrenceType {
-    OnTheDay,
-    FirstOccurrence,
-    LastOccurrence,
 }
 
 @Preview

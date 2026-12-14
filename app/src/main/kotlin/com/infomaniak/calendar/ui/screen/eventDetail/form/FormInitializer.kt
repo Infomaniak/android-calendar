@@ -18,8 +18,10 @@
 package com.infomaniak.calendar.ui.screen.eventDetail.form
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.produceState
 import com.infomaniak.calendar.components.eventdetail.form.EventFormState
 import com.infomaniak.calendar.components.eventdetail.form.KMeetUrlState
+import com.infomaniak.calendar.components.eventdetail.form.RecurrenceFormatter
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendarGroup
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailTiming
@@ -36,7 +38,10 @@ import com.infomaniak.calendar.components.foundation.models.ParticipationStatus
 import com.infomaniak.calendar.components.foundation.utils.addParticipant
 import com.infomaniak.calendar.ui.screen.eventDetail.EventDetailUiState
 import com.infomaniak.calendar.ui.screen.eventDetail.model.EventCreationCalendars
+import com.infomaniak.calendar.utils.bounds
+import com.infomaniak.calendar.utils.toLocalizedString
 import com.infomaniak.multiplatform_calendar.bookable_resources.domain.model.BookableResource
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventTiming
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -51,6 +56,13 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
 
 object FormInitializer {
+    val recurrenceFormatter = RecurrenceFormatter { formState, recurrence ->
+        val timing = EventTiming(bounds = formState.bounds())
+        produceState("", recurrence, timing) {
+            value = recurrence.toLocalizedString(timing)
+        }.value
+    }
+
     fun emptyForm(
         date: LocalDate,
         timeZone: TimeZone,
@@ -62,6 +74,7 @@ object FormInitializer {
         timeZone = timeZone,
         eventDuration = eventDuration,
         calendars = creationCalendars.calendars,
+        recurrenceFormatter = recurrenceFormatter,
     )
 
     /** @param defaultTimeZone The time zone of the event's start and end when they have none, e.g. all-day. */
@@ -156,6 +169,8 @@ object FormInitializer {
             end = end,
             endTimeZone = this.end.timeZoneOr(defaultTimeZone),
             hasEndEverBeenTouched = false,
+            recurrence = null, // TODO: Read the recurrence once EventDetailUi carries its structured form
+            recurrenceFormatter = recurrenceFormatter,
             location = location,
             participants = participants,
             organizerSource = organizerSource,
