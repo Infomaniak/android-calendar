@@ -23,9 +23,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.R
+import com.infomaniak.designsystem.icons.EsdsIcons
+import com.infomaniak.designsystem.icons.symbols.Check
 import com.infomaniak.core.common.R as RCore
 
 @Composable
@@ -100,7 +102,7 @@ private fun <T : Enum<T>> ScopeDialog(
                     ListItem(
                         selected = isSelected,
                         onClick = { selectedScope = scope },
-                        leadingContent = { RadioButton(selected = isSelected, onClick = null) },
+                        trailingContent = if (isSelected) ({ Icon(EsdsIcons.Check.Small, null) }) else null,
                         colors = ListItemDefaults.colors(containerColor = AlertDialogDefaults.containerColor),
                     ) {
                         Text(stringResource(label(scope)))
