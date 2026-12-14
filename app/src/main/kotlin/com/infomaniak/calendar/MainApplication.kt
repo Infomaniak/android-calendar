@@ -38,7 +38,6 @@ import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -108,12 +107,12 @@ class MainApplication : Application(), MetroApplication {
      * - The user refused Sentry tracking in the "Data management" setting
      */
     private fun configureSentry() {
-        // Starts unauthorized until the stored choice is read. Otherwise, an event captured meanwhile ignores a user's refusal.
-        val isSentryAuthorized = appGraph.settingsDataValues.isSentryAuthorized.flow
-            .stateIn(applicationScope, SharingStarted.Eagerly, initialValue = false)
-
-        configureSentry(isDebug = BuildConfig.DEBUG, isSentryTrackingEnabled = { isSentryAuthorized.value })
-        attachAccountsToSentry()
+        // Starts Sentry once the stored choice is read, as its session tracking only reads that choice when it starts
+        applicationScope.launch {
+            val isSentryAuthorized = appGraph.settingsDataValues.isSentryAuthorized.flow.stateIn(applicationScope)
+            configureSentry(isDebug = BuildConfig.DEBUG, isSentryTrackingEnabled = { isSentryAuthorized.value })
+            attachAccountsToSentry() // After Sentry starts, as it ignores the user set while not started yet
+        }
     }
 
     // The app has no single current account, so the first one is the Sentry user and every account id goes in a tag
