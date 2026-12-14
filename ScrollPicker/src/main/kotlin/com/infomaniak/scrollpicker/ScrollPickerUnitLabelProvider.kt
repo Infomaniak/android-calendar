@@ -19,23 +19,23 @@ package com.infomaniak.scrollpicker
 
 import android.content.res.Resources
 import android.icu.text.PluralRules
+import androidx.annotation.PluralsRes
 
 /** Lists every label [units] can show, each unit labelling one quantity per plural category reachable in its range. */
 internal fun Resources.allPluralForms(units: List<ScrollPickerUnitLabelProvider>): List<String> {
-    val pluralRules = PluralRules.forLocale(configuration.locales[0])
-    // Counts only the categories some integer selects. Otherwise, the scan never finds Polish's "other", which only
-    // fractions select, and goes through every quantity of the range.
-    val integerCategoryCount = pluralRules.keywords.count { pluralRules.getSamples(it).isNotEmpty() }
     val quantitiesByRange = mutableMapOf<IntRange, List<Int>>()
 
     return buildSet {
         units.forEach { unit ->
-            val quantities = quantitiesByRange.getOrPut(unit.quantityRange) {
-                unit.quantityRange.representativesFor(integerCategoryCount) { pluralRules.select(it.toDouble()) }
-            }
+            val quantities = quantitiesByRange.getOrPut(unit.quantityRange) { pluralRepresentativesIn(unit.quantityRange) }
             quantities.forEach { quantity -> add(unit.getLabel(this@allPluralForms, quantity)) }
         }
     }.toList()
+}
+
+/** Lists every form the plural [id] takes over [quantityRange], one per plural category reachable in it. */
+fun Resources.allPluralForms(@PluralsRes id: Int, quantityRange: IntRange): List<String> {
+    return pluralRepresentativesIn(quantityRange).map { quantity -> getQuantityString(id, quantity) }
 }
 
 internal fun IntRange.representativesFor(categoryCount: Int, categoryOf: (Int) -> String): List<Int> {
@@ -48,6 +48,14 @@ internal fun IntRange.representativesFor(categoryCount: Int, categoryOf: (Int) -
         }
     }
     return representatives
+}
+
+private fun Resources.pluralRepresentativesIn(range: IntRange): List<Int> {
+    val pluralRules = PluralRules.forLocale(configuration.locales[0])
+    // Counts only the categories some integer selects. Otherwise, the scan never finds Polish's "other", which only
+    // fractions select, and goes through every quantity of the range.
+    val integerCategoryCount = pluralRules.keywords.count { pluralRules.getSamples(it).isNotEmpty() }
+    return range.representativesFor(integerCategoryCount) { pluralRules.select(it.toDouble()) }
 }
 
 interface ScrollPickerUnitLabelProvider {

@@ -103,7 +103,10 @@
     <string name="recurrenceEnd">Termina</string>
     <string name="recurrenceEndAfter">Dopo un numero di volte</string>
     <string name="recurrenceEndNever">Mai</string>
-    <string name="recurrenceEndOccurrences">volte</string>
+    <plurals name="recurrenceEndOccurrences">
+        <item quantity="one">volta</item>
+        <item quantity="other">volte</item>
+    </plurals>
     <string name="recurrenceEndUntil">Fino a una data</string>
     <string name="recurrenceEndUntilTemplate">Fino al %s</string>
     <string name="recurrenceEvery">Ogni</string>

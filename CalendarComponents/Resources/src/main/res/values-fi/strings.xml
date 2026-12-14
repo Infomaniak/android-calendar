@@ -103,7 +103,10 @@
     <string name="recurrenceEnd">Päättyy</string>
     <string name="recurrenceEndAfter">Tietyn kertamäärän jälkeen</string>
     <string name="recurrenceEndNever">Ei koskaan</string>
-    <string name="recurrenceEndOccurrences">kertaa</string>
+    <plurals name="recurrenceEndOccurrences">
+        <item quantity="one">kerta</item>
+        <item quantity="other">kertaa</item>
+    </plurals>
     <string name="recurrenceEndUntil">Tiettyyn päivään asti</string>
     <string name="recurrenceEndUntilTemplate">%s asti</string>
     <string name="recurrenceEvery">Joka</string>

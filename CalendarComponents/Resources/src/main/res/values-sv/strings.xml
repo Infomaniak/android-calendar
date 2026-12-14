@@ -103,7 +103,10 @@
     <string name="recurrenceEnd">Slutar</string>
     <string name="recurrenceEndAfter">Efter ett antal gånger</string>
     <string name="recurrenceEndNever">Aldrig</string>
-    <string name="recurrenceEndOccurrences">gånger</string>
+    <plurals name="recurrenceEndOccurrences">
+        <item quantity="one">gång</item>
+        <item quantity="other">gånger</item>
+    </plurals>
     <string name="recurrenceEndUntil">Till ett datum</string>
     <string name="recurrenceEndUntilTemplate">Till %s</string>
     <string name="recurrenceEvery">Varje</string>

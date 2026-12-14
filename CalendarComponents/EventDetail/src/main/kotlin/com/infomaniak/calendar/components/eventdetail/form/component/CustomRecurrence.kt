@@ -60,11 +60,14 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.eventdetail.component.DateSelectionDialog
@@ -82,9 +85,11 @@ import com.infomaniak.designsystem.icons.symbols.Check
 import com.infomaniak.scrollpicker.ScrollPicker
 import com.infomaniak.scrollpicker.ScrollPickerDefaults
 import com.infomaniak.scrollpicker.ScrollPickerState
+import com.infomaniak.scrollpicker.allPluralForms
 import com.infomaniak.scrollpicker.durationPicker.BigDurationScrollPickerUnit
 import com.infomaniak.scrollpicker.durationPicker.DurationScrollPicker
 import com.infomaniak.scrollpicker.durationPicker.DurationScrollPickerState
+import com.infomaniak.scrollpicker.rememberWidestTextWidth
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -364,8 +369,25 @@ private fun OccurrenceLimitPicker(
             onInput = String::toIntOrNull,
         )
 
-        Text(stringResource(R.string.recurrenceEndOccurrences), style = ScrollPickerDefaults.textStyle)
+        OccurrenceLimitUnit(occurrenceLimit = { RecurrenceState.OccurrenceLimitRange.first + state.selectedIndex })
     }
+}
+
+@Composable
+private fun OccurrenceLimitUnit(occurrenceLimit: () -> Int) {
+    val resources = LocalResources.current
+    val locale = resources.configuration.locales[0]
+    val allLabels = remember(resources, locale) {
+        resources.allPluralForms(R.plurals.recurrenceEndOccurrences, RecurrenceState.OccurrenceLimitRange)
+    }
+
+    Text(
+        text = pluralStringResource(R.plurals.recurrenceEndOccurrences, occurrenceLimit()),
+        style = ScrollPickerDefaults.textStyle,
+        textAlign = TextAlign.Center,
+        // Keeps the widest label's width. Otherwise, the row recenters the wheel when the label changes with the count.
+        modifier = Modifier.width(rememberWidestTextWidth(allLabels, ScrollPickerDefaults.textStyle)),
+    )
 }
 
 @Composable

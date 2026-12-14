@@ -103,7 +103,10 @@
     <string name="recurrenceEnd">Endet</string>
     <string name="recurrenceEndAfter">Nach einer Anzahl von Malen</string>
     <string name="recurrenceEndNever">Nie</string>
-    <string name="recurrenceEndOccurrences">Mal</string>
+    <plurals name="recurrenceEndOccurrences">
+        <item quantity="one">Mal</item>
+        <item quantity="other">Mal</item>
+    </plurals>
     <string name="recurrenceEndUntil">Bis zu einem Datum</string>
     <string name="recurrenceEndUntilTemplate">Bis zum %s</string>
     <string name="recurrenceEvery">Alle</string>

@@ -103,7 +103,10 @@
     <string name="recurrenceEnd">Slutter</string>
     <string name="recurrenceEndAfter">Etter et antall ganger</string>
     <string name="recurrenceEndNever">Aldri</string>
-    <string name="recurrenceEndOccurrences">ganger</string>
+    <plurals name="recurrenceEndOccurrences">
+        <item quantity="one">gang</item>
+        <item quantity="other">ganger</item>
+    </plurals>
     <string name="recurrenceEndUntil">Til en dato</string>
     <string name="recurrenceEndUntilTemplate">Til %s</string>
     <string name="recurrenceEvery">Hver</string>

@@ -103,7 +103,10 @@
     <string name="recurrenceEnd">Λήγει</string>
     <string name="recurrenceEndAfter">Μετά από έναν αριθμό επαναλήψεων</string>
     <string name="recurrenceEndNever">Ποτέ</string>
-    <string name="recurrenceEndOccurrences">φορές</string>
+    <plurals name="recurrenceEndOccurrences">
+        <item quantity="one">φορά</item>
+        <item quantity="other">φορές</item>
+    </plurals>
     <string name="recurrenceEndUntil">Έως μια ημερομηνία</string>
     <string name="recurrenceEndUntilTemplate">Έως %s</string>
     <string name="recurrenceEvery">Κάθε</string>

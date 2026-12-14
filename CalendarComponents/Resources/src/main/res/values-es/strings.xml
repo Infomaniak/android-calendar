@@ -103,7 +103,10 @@
     <string name="recurrenceEnd">Termina</string>
     <string name="recurrenceEndAfter">Tras un número de veces</string>
     <string name="recurrenceEndNever">Nunca</string>
-    <string name="recurrenceEndOccurrences">veces</string>
+    <plurals name="recurrenceEndOccurrences">
+        <item quantity="one">vez</item>
+        <item quantity="other">veces</item>
+    </plurals>
     <string name="recurrenceEndUntil">Hasta una fecha</string>
     <string name="recurrenceEndUntilTemplate">Hasta el %s</string>
     <string name="recurrenceEvery">Cada</string>
