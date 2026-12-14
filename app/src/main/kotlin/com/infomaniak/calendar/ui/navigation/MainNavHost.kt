@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.ui.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -51,6 +52,7 @@ import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.Metada
 import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.NavigationDecoratorStrategy
 import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.ResponsiveDialogSceneStrategy
 import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.isDetailBesideList
+import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.isListBesideDetail
 import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.listDetailPaneScaffoldDirective
 import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.metaDataOf
 import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.rememberListDetailPaneInsetsNavEntryDecorator
@@ -268,8 +270,13 @@ private fun baseEntryProvider(
         }
 
         is NavDestination.Settings.Main -> NavEntry(destination, metadata = metaDataOf(SettingsListPane)) {
+            val leaveSettings = { backStack.leaveSettings(fallback = backStack.getLastCalendarView() ?: defaultCalendarView) }
+            // When a setting is shown beside this list, back leaves the settings instead of going back to the empty detail pane
+            val isShowingItsSetting = isListBesideDetail() && backStack.getOrNull(backStack.lastIndex - 1) == destination
+            BackHandler(enabled = isShowingItsSetting, onBack = leaveSettings)
+
             SettingsScreen(
-                goBack = { backStack.popOrReplaceRoot(backStack.getLastCalendarView() ?: defaultCalendarView) },
+                goBack = leaveSettings,
                 goToTheme = { backStack.replaceAbove(destination, NavDestination.Settings.Theme) },
                 goToFirstDayOfWeek = { backStack.replaceAbove(destination, NavDestination.Settings.FirstDayOfWeek) },
                 goToDefaultEventDuration = { backStack.replaceAbove(destination, NavDestination.Settings.DefaultEventDuration) },
