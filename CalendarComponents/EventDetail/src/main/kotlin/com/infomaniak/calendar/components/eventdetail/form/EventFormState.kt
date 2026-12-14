@@ -185,6 +185,7 @@ class EventFormState(
             startTimeZone = dateAndTimeState.start.timeZone,
             end = end,
             endTimeZone = dateAndTimeState.end.timeZone,
+            recurrenceUi = recurrenceUi,
             location = location,
             attendees = attendees,
             initialOrganizer = (organizerSource as? OrganizerSource.Static)?.organizer,

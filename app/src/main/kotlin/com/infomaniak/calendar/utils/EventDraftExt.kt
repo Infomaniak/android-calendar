@@ -77,7 +77,7 @@ suspend fun EventDraft.applyTo(
     meetRoomOf: suspend (String) -> MeetRoom,
 ): EventEditData = editData.copy(
     title = title,
-    timing = editData.timing.copy(bounds = bounds()),
+    timing = createEventTiming(),
     location = location.toLocation(editData.location),
     timeBlocking = if (isOccupied) TimeBlocking.Blocks else TimeBlocking.DoesNotBlock,
     classification = isPublic.toClassification(),
@@ -142,6 +142,12 @@ private fun EventDraft.bounds(): EventBounds = eventBounds(isAllDay, start, star
 /** The bounds the form's dates and times describe, without reading its other fields. */
 fun EventFormState.bounds(): EventBounds = with(dateAndTimeState) {
     eventBounds(isAllDay, start.dateTime, start.timeZone, end.dateTime, end.timeZone)
+}
+
+private fun EventDraft.createEventTiming(): EventTiming {
+    val timing = EventTiming(bounds = bounds())
+    val rule = recurrenceUi?.toRecurrenceRule(timing) ?: return timing
+    return timing.copy(recurrenceRule = rule)
 }
 
 /** The bounds of an event edited from [start] to [end], both included, when it [isAllDay]. */

@@ -33,6 +33,7 @@ import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceR
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.YearlyMode
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.recurrenceStartDate
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.toRecurrenceRule
+import com.infomaniak.multiplatform_calendar.recurrence.domain.model.event.recurrenceRule.RecurrenceRule
 import com.infomaniak.multiplatform_calendar.recurrence.domain.model.event.recurrenceRule.toLocalizedString
 import com.infomaniak.scrollpicker.durationPicker.BigDurationScrollPickerUnit
 import kotlinx.datetime.LocalDate
@@ -79,9 +80,13 @@ fun RecurrenceState.toEventRecurrenceUi(): Custom = Custom(
     },
 )
 
+fun EventRecurrenceUi.toRecurrenceRule(timing: EventTiming): RecurrenceRule {
+    return toSimpleRecurrence(timing.recurrenceStartDate).toRecurrenceRule(timing)
+}
+
 /** Describes this recurrence in the user's language, as it repeats an event happening at [timing]. */
 suspend fun EventRecurrenceUi.toLocalizedString(timing: EventTiming): String {
-    val rule = toSimpleRecurrence(timing.recurrenceStartDate).toRecurrenceRule(timing)
+    val rule = toRecurrenceRule(timing)
     return when (val bounds = timing.bounds) {
         is EventBounds.AllDay -> rule.toLocalizedString(bounds.start.atTime(0, 0))
         is EventBounds.Floating -> rule.toLocalizedString(bounds.start)
