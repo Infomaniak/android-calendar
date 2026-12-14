@@ -21,6 +21,7 @@ import android.annotation.SuppressLint
 import android.os.Parcelable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -93,25 +94,33 @@ import com.infomaniak.scrollpicker.R as RPicker
 @Composable
 fun CustomRecurrence(
     recurrenceState: RecurrenceState,
-    firstDayOfWeek: DayOfWeek,
+    firstDayOfWeek: () -> DayOfWeek?,
+    recurrenceText: @Composable () -> String,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        Text(
-            "Cet évènement se répète tous les 2 jours, sans date de fin",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
+        RecurrenceText(recurrenceText)
         RecurrenceSection(recurrenceState, firstDayOfWeek)
         RecurrenceEndSection(recurrenceState)
     }
 }
 
 @Composable
+private fun RecurrenceText(recurrenceText: @Composable () -> String) {
+    Text(
+        text = recurrenceText(),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize(),
+    )
+}
+
+@Composable
 private fun RecurrenceSection(
     recurrenceState: RecurrenceState,
-    firstDayOfWeek: DayOfWeek,
+    firstDayOfWeek: () -> DayOfWeek?,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -152,7 +161,12 @@ private fun RecurrenceSection(
 }
 
 @Composable
-private fun DayOfWeekPicker(firstDayOfWeek: DayOfWeek, selectedDays: SnapshotStateSet<DayOfWeek>, modifier: Modifier = Modifier) {
+private fun DayOfWeekPicker(
+    firstDayOfWeek: () -> DayOfWeek?,
+    selectedDays: SnapshotStateSet<DayOfWeek>,
+    modifier: Modifier = Modifier,
+) {
+    val firstDay = firstDayOfWeek() ?: return
     val locale = LocalLocale.current.platformLocale
     val interactionSources = remember { List(7) { MutableInteractionSource() }.toMutableStateList() }
 
@@ -160,12 +174,15 @@ private fun DayOfWeekPicker(firstDayOfWeek: DayOfWeek, selectedDays: SnapshotSta
         modifier = modifier.fillMaxWidth(),
         overflowIndicator = {}, // Never triggered since weights force all 7 items to fit
     ) {
-        DayOfWeek.entries.startingOn(firstDayOfWeek).forEach { day ->
+        DayOfWeek.entries.startingOn(firstDay).forEach { day ->
             customItem(
                 buttonGroupContent = {
                     FilledTonalToggleButton(
                         checked = day in selectedDays,
-                        onCheckedChange = { if (day in selectedDays) selectedDays.remove(day) else selectedDays.add(day) },
+                        onCheckedChange = { checked ->
+                            // Keeps the last selected day checked, because a weekly recurrence repeats on at least one day.
+                            if (checked) selectedDays.add(day) else if (selectedDays.size > 1) selectedDays.remove(day)
+                        },
                         interactionSource = interactionSources[day.ordinal],
                         buttonSize = ToggleButtonSize.ExtraSmall,
                         modifier = Modifier
@@ -315,6 +332,7 @@ private fun RecurrenceEndSection(recurrenceState: RecurrenceState, modifier: Mod
                     initialDate = (recurrenceState.selectedEnd as RecurrenceEnd.UntilDate).date,
                     onDateSelected = { recurrenceState.selectedEnd = RecurrenceEnd.UntilDate(it) },
                     onDismissRequest = { isDatePickerVisible = false },
+                    isSelectableDate = { it >= recurrenceState.eventStartDate },
                 )
             }
         }
@@ -424,17 +442,6 @@ class RecurrenceState(
         val DefaultDayRecurrenceType = DayRecurrenceType.OnTheDay
         fun defaultSelectedDays(eventStartDate: LocalDate): Set<DayOfWeek> = setOf(eventStartDate.dayOfWeek)
 
-        fun default(eventStartDate: LocalDate) = RecurrenceState(
-            eventStartDate = eventStartDate,
-            initialDurationQuantity = 1,
-            initialDurationUnit = BigDurationScrollPickerUnit.Day,
-            initialEnd = RecurrenceEnd.Never,
-            initialOccurrenceLimitIndex = DefaultOccurrenceLimitIndex,
-            initialSelectedDays = defaultSelectedDays(eventStartDate),
-            initialSelectedMonthDay = DefaultDayRecurrenceType,
-            initialSelectedYearDay = DefaultDayRecurrenceType,
-        )
-
         val Saver = listSaver<RecurrenceState, Any?>(
             save = {
                 listOf(
@@ -488,18 +495,18 @@ private fun Preview() {
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             CustomRecurrence(
                 modifier = Modifier.padding(16.dp),
-                firstDayOfWeek = DayOfWeek.MONDAY,
+                firstDayOfWeek = { DayOfWeek.MONDAY },
+                recurrenceText = { "Every 2 days, forever" },
                 recurrenceState = remember {
-                    val eventStartDate = LocalDate(2026, 1, 1)
                     RecurrenceState(
-                        eventStartDate = eventStartDate,
+                        eventStartDate = LocalDate(2026, 1, 1),
                         initialDurationQuantity = 2,
                         initialDurationUnit = BigDurationScrollPickerUnit.Year,
                         initialEnd = RecurrenceEnd.AfterNumberOfTime,
                         initialOccurrenceLimitIndex = RecurrenceState.DefaultOccurrenceLimitIndex,
-                        initialSelectedDays = RecurrenceState.defaultSelectedDays(eventStartDate),
+                        initialSelectedDays = setOf(DayOfWeek.THURSDAY),
                         initialSelectedMonthDay = RecurrenceState.DefaultDayRecurrenceType,
-                        initialSelectedYearDay = RecurrenceState.DefaultDayRecurrenceType,
+                        initialSelectedYearDay = DayRecurrenceType.OnTheDay,
                     )
                 },
             )
