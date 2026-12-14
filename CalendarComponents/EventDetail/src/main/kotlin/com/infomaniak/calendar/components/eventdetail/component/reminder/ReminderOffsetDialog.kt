@@ -27,7 +27,6 @@ import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +38,7 @@ import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatR
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 
 @Composable
@@ -64,14 +64,7 @@ internal fun ReminderOffsetDialog(
                 val colors = ListItemDefaults.colors(containerColor = AlertDialogDefaults.containerColor)
 
                 ReminderPreset.presetsFor(isAllDay).forEach { preset ->
-                    val isSelected = preset.offset == selectedOffset
-
-                    ListItem(
-                        selected = isSelected,
-                        onClick = { onOffsetSelect(preset.offset) },
-                        trailingContent = { RadioButton(selected = isSelected, onClick = null) },
-                        colors = colors,
-                    ) {
+                    ListItem(onClick = { onOffsetSelect(preset.offset) }, colors = colors) {
                         Text(preset.offset.formatReminderOffset(isAllDay))
                     }
                 }
@@ -92,7 +85,7 @@ private fun Preview() {
     MaterialTheme {
         ReminderOffsetDialog(
             isAllDay = false,
-            selectedOffset = null,
+            selectedOffset = -5.minutes,
             onOffsetSelect = {},
             onCustomClick = {},
             onDismissRequest = {},
