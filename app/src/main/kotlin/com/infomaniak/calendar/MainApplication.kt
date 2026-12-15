@@ -32,6 +32,8 @@ import com.infomaniak.core.sentry.SentryConfig.configureSentry
 import com.infomaniak.multiplatform_calendar.data.remote.caldav.CaldavClientConfig
 import com.infomaniak.multiplatform_calendar.data.remote.caldav.configureCaldavClient
 import dev.zacsweers.metro.createGraphFactory
+import io.sentry.Sentry
+import io.sentry.protocol.User as SentryUser
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -105,6 +107,17 @@ class MainApplication : Application(), MetroApplication {
             isDebug = BuildConfig.DEBUG,
             isSentryTrackingEnabled = { true }, // TODO[matomo]: Enable or disable based on user settings
         )
+        attachAccountsToSentry()
+    }
+
+    // The app has no single current account, so the first one is the Sentry user and every account id goes in a tag
+    private fun attachAccountsToSentry() {
+        applicationScope.launch {
+            appGraph.accountUtils.users.collect { users ->
+                Sentry.setUser(users.firstOrNull()?.let { user -> SentryUser().apply { id = user.id.toString() } })
+                Sentry.setTag("AccountIds", users.joinToString(",") { it.id.toString() })
+            }
+        }
     }
 
     private fun setupStrictModePolicies() {
