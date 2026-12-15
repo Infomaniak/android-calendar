@@ -22,6 +22,8 @@ import androidx.compose.runtime.produceState
 import com.infomaniak.calendar.components.eventdetail.form.EventFormState
 import com.infomaniak.calendar.components.eventdetail.form.KMeetUrlState
 import com.infomaniak.calendar.components.eventdetail.form.RecurrenceFormatter
+import com.infomaniak.calendar.components.eventdetail.models.EventDetailRecurrence
+import com.infomaniak.calendar.components.eventdetail.models.EventRecurrenceUi
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendarGroup
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailTiming
@@ -92,6 +94,7 @@ object FormInitializer {
             participants = event.attendees.all.toSet(),
             organizerSource = OrganizerSource.Static(event.organizer),
             reminders = event.reminders,
+            recurrence = (event.recurrence as? EventDetailRecurrence.Recurrence)?.recurrenceUi,
         )
     }
 
@@ -151,6 +154,7 @@ object FormInitializer {
         participants: Set<ParticipantUi>,
         organizerSource: OrganizerSource?,
         reminders: List<EventDetailUi.Reminder>,
+        recurrence: EventRecurrenceUi? = null,
     ): EventFormState {
         val (start, end) = if (isAllDay) {
             val (startTime, endTime) = getDefaultTimesForAllDay(start.date, defaultTimeZone, defaultEventDuration)
@@ -169,7 +173,7 @@ object FormInitializer {
             end = end,
             endTimeZone = this.end.timeZoneOr(defaultTimeZone),
             hasEndEverBeenTouched = false,
-            recurrence = null, // TODO: Read the recurrence once EventDetailUi carries its structured form
+            recurrence = recurrence,
             recurrenceFormatter = recurrenceFormatter,
             location = location,
             participants = participants,

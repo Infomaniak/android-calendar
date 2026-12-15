@@ -24,6 +24,7 @@ sealed interface EventDetailRecurrence {
     @Immutable
     data object Single : EventDetailRecurrence
 
+    /** [recurrenceUi] is the recurrence the edit form starts with, `null` when the form can't show it. */
     @Immutable
-    data class Recurrence(val getText: suspend () -> String?) : EventDetailRecurrence
+    data class Recurrence(val getText: suspend () -> String?, val recurrenceUi: EventRecurrenceUi? = null) : EventDetailRecurrence
 }

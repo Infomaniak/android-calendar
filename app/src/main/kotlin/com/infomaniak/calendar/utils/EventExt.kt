@@ -35,6 +35,7 @@ import com.infomaniak.multiplatform_calendar.core.domain.model.event.TimeBlockin
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.AlarmAction
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.AlarmTrigger
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.EventAlarm
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.toUiRecurrence
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.toLocalizedRecurrenceString
 import com.infomaniak.multiplatform_core.account.domain.model.AccountId
 import kotlinx.datetime.LocalDateTime
@@ -57,7 +58,15 @@ fun Event.toEventDetailUi(
     start = timing.toDetailTiming(isStart = true),
     end = timing.toDetailTiming(isStart = false),
     isAllDay = timing.isAllDay,
-    recurrence = if (isOccurrence) EventDetailRecurrence.Recurrence(::toLocalizedRecurrenceString) else EventDetailRecurrence.Single,
+    recurrence = if (isOccurrence) {
+        // Read like the save reads the edit data's timing, so an untouched recurrence is kept (see EventDraft.applyTo)
+        EventDetailRecurrence.Recurrence(
+            getText = ::toLocalizedRecurrenceString,
+            recurrenceUi = timing.recurrenceRule.toUiRecurrence(timing).toEventRecurrenceUi(),
+        )
+    } else {
+        EventDetailRecurrence.Single
+    },
     attendees = attendees.toAttendees(accountId, emailsByUserId),
     organizer = organizer?.toOrganizerUi(),
     kMeetUrl = meetRoomUrl,
