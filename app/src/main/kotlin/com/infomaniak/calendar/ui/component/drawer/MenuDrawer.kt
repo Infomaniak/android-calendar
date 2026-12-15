@@ -42,10 +42,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.infomaniak.calendar.BuildConfig
@@ -59,6 +59,7 @@ import com.infomaniak.designsystem.icons.symbols.CircleUser
 import com.infomaniak.designsystem.icons.symbols.Cog
 import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
 import kotlinx.coroutines.launch
+import com.infomaniak.core.common.R as RCore
 
 @Composable
 fun MenuDrawer(
@@ -154,7 +155,7 @@ private fun MenuDrawer(
                     }
                     item(key = "version", contentType = "version") {
                         Text(
-                            text = "${stringResource(R.string.appName)} version ${BuildConfig.VERSION_NAME}",
+                            text = stringResource(RCore.string.appVersion, R.string.appName, BuildConfig.VERSION_NAME),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
