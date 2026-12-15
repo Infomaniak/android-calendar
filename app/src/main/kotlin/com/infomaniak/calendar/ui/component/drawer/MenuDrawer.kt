@@ -18,26 +18,39 @@
 package com.infomaniak.calendar.ui.component.drawer
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.infomaniak.calendar.BuildConfig
 import com.infomaniak.calendar.R
 import com.infomaniak.calendar.ui.model.UserCalendarsUi
 import com.infomaniak.calendar.ui.navigation.state.LocalDrawerState
@@ -48,6 +61,7 @@ import com.infomaniak.designsystem.icons.symbols.CircleUser
 import com.infomaniak.designsystem.icons.symbols.Cog
 import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
 import kotlinx.coroutines.launch
+import com.infomaniak.core.common.R as RCore
 
 @Composable
 fun MenuDrawer(
@@ -121,8 +135,8 @@ private fun MenuDrawer(
                     contentPadding = PaddingValues(
                         start = EsdsTheme.spacing.xl,
                         end = EsdsTheme.spacing.xl,
-                        bottom = EsdsTheme.spacing.threeXl,
-                    ),
+                    ) + WindowInsets.navigationBars.asPaddingValues(),
+                    verticalArrangement = LastItemAtBottomArrangement,
                 ) {
                     drawerListItems(
                         usersCalendars = calendarsUsers,
@@ -141,6 +155,9 @@ private fun MenuDrawer(
                                 .padding(top = EsdsTheme.spacing.fourXl),
                         )
                     }
+                    item(key = "version", contentType = "version") {
+                        AppVersion()
+                    }
                 }
             }
         },
@@ -149,6 +166,34 @@ private fun MenuDrawer(
         modifier = modifier,
         content = content,
     )
+}
+
+@Composable
+private fun AppVersion() {
+    val appName = stringResource(R.string.appName)
+
+    Text(
+        text = stringResource(RCore.string.appVersion, appName, BuildConfig.VERSION_NAME),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = EsdsTheme.spacing.xl),
+    )
+}
+
+// Stacks items from the top, but sticks the last one to the bottom when the content is shorter than the viewport.
+private object LastItemAtBottomArrangement : Arrangement.Vertical {
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        var position = 0
+        sizes.forEachIndexed { index, size ->
+            outPositions[index] = position
+            position += size
+        }
+        val lastIndex = sizes.lastIndex
+        if (lastIndex > 0) outPositions[lastIndex] = maxOf(outPositions[lastIndex], totalSize - sizes[lastIndex])
+    }
 }
 
 private fun drawerMenuOptions(
