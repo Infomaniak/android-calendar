@@ -95,7 +95,9 @@ fun HeldEventOverlay(
                 val returningFrom = state.returningFrom
                 if (hold != null && returningFrom != null) {
                     // Only what the card was dropped over is let out of the area, less and less as it goes back.
-                    val visibleArea = visibleArea(hold.areaBounds, contentPadding, size.height)
+                    val grid = visibleArea(hold.areaBounds, contentPadding, size.height)
+                    // An all-day card, whose place is in the padding (its chip in the headers), goes back there, over the bars.
+                    val visibleArea = if (hold.event.isAllDay && hold.startBounds.top < grid.top) grid.union(hold.startBounds) else grid
                     val clip = lerp(visibleArea.union(returningFrom), visibleArea, state.returnProgress.coerceIn(0f, 1f))
                     clipRect(clip.left, clip.top, clip.right, clip.bottom) { this@drawWithContent.drawContent() }
                 } else {

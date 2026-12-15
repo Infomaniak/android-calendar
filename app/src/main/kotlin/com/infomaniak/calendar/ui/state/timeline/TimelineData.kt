@@ -46,7 +46,7 @@ class TimelineData(
 ) {
     val isLoadingEvents: Flow<Boolean> = syncEventsManager.isLoadingEvents
 
-    val events: StateFlow<TimelineUiState> = dayEventsLoader.observeEventsByDate
+    val events: StateFlow<TimelineUiState> = dayEventsLoader.observeEventsByDateWithGroupedAllDay
 
     val eventDots = visibleMonthManager.eventDots
         .stateIn(scope = scope, started = SharingStarted.Lazily, initialValue = emptyMap())

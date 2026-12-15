@@ -25,8 +25,10 @@ import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventDaySli
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 
 typealias DayEventsByDate = Map<LocalDate, DayEvents>
 
@@ -58,4 +60,37 @@ private fun List<EventDaySlice>.toDayEvents(
     }
 
     return DayEvents(allDay = allDay, timed = timed)
+}
+
+/**
+ * Like [toDayEventsByDate] for slices whose all-day events over several days are one slice, listed under their first day.
+ * That event is in the all-day events of every day of [days] it covers, as the same event, so a view can draw it once
+ * over all of them.
+ */
+suspend fun Map<LocalDate, List<EventDaySlice>>.toDayEventsByDateWithGroupedAllDay(
+    days: ClosedRange<LocalDate>,
+    timeZone: TimeZone,
+): DayEventsByDate = withContext(Dispatchers.Default) {
+    val allDayByDate = mutableMapOf<LocalDate, MutableList<EventSummaryUi.Normal>>()
+    val timedByDate = mutableMapOf<LocalDate, MutableList<TimedEvent>>()
+
+    forEach { (date, slices) ->
+        coroutineContext.ensureActive()
+        slices.forEach { slice ->
+            val event = slice.toEventUi(timeZone)
+            if (slice.isAllDay) {
+                var day = maxOf(slice.startDate, days.start)
+                while (day <= minOf(slice.endDate, days.endInclusive)) {
+                    allDayByDate.getOrPut(day) { mutableListOf() }.add(event)
+                    day = day.plus(1, DateTimeUnit.DAY)
+                }
+            } else {
+                timedByDate.getOrPut(date) { mutableListOf() }.add(event.toTimedEvent(date, timeZone))
+            }
+        }
+    }
+
+    (allDayByDate.keys + timedByDate.keys + keys).associateWith { date ->
+        DayEvents(allDay = allDayByDate[date].orEmpty(), timed = timedByDate[date].orEmpty())
+    }
 }
