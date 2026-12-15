@@ -254,15 +254,3 @@ private fun Preview() {
         }
     }
 }
-
-@Preview(showSystemUi = true)
-@Composable
-private fun DateSelectionDialogPreview() {
-    MaterialTheme {
-        DateSelectionDialog(
-            initialDate = LocalDate(2026, 10, 20),
-            onDateSelected = {},
-            onDismissRequest = {},
-        )
-    }
-}
