@@ -58,7 +58,9 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.parcelize.Parcelize
 import kotlin.enums.enumEntries
 
-private val UnitRange = 1..999 // Like all other calendar apps
+// The calendar backend expands occurrences up to 500 times. If by then an occurrence lands further than the year 9999, it will
+// fail at saving the event. To make sure it never happens in the next 100 years, limit each unit so it can never happen.
+private val UnitRange = 1..99
 
 @Composable
 fun <T : DurationScrollPickerUnit> DurationScrollPicker(
