@@ -63,6 +63,7 @@ fun Event.toEventDetailUi(
         EventDetailRecurrence.Recurrence(
             getText = ::toLocalizedRecurrenceString,
             recurrenceUi = timing.recurrenceRule.toUiRecurrence(timing).toEventRecurrenceUi(),
+            isRecurrenceEqualWhenUpdated = { draft -> draft.isRecurrenceEqualWhenUpdatedTo(timing) },
         )
     } else {
         EventDetailRecurrence.Single

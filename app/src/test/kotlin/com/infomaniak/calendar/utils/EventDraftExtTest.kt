@@ -32,7 +32,9 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Saving an edit must never rewrite a series whose recurrence the user didn't touch. */
@@ -51,11 +53,50 @@ class EventDraftExtTest {
 
     @Test
     fun untouchedRecurrence_openedOnAnOccurrenceMovedToThursday_keepsTheStoredRule() {
-        // Read from the stored rule, it is "every week", which rebuilt from Thursday would become "every Thursday"
-        val saved = thursdayDraft(recurrenceUi = EventRecurrenceUi.Preset.EveryWeek).savedOver(storedTiming)
+        // The edit data carries the occurrence's Thursday slot, from which the form reads "every Monday", not "every week"
+        val onThursday = storedTiming.copy(bounds = thursdayDraft(recurrenceUi = null).bounds())
+        val everyMonday = EventRecurrenceUi.Custom(
+            interval = 1,
+            pattern = EventRecurrenceUi.Custom.Pattern.Weekly(setOf(DayOfWeek.MONDAY)),
+            end = EventRecurrenceUi.Custom.End.Never,
+        )
+
+        val saved = thursdayDraft(recurrenceUi = everyMonday).savedOver(onThursday)
 
         assertEquals(weeklyOnMonday, saved.recurrenceRule)
         assertEquals(exDates, saved.exDates)
+    }
+
+    @Test
+    fun untouchedRecurrence_withAnUnchangedStartDate_keepsTheStoredRule() {
+        val mondayDraft = thursdayDraft(recurrenceUi = EventRecurrenceUi.Preset.EveryWeek)
+            .copy(start = LocalDateTime(2026, 1, 5, 10, 0), end = LocalDateTime(2026, 1, 5, 11, 0))
+
+        val saved = mondayDraft.savedOver(storedTiming)
+
+        assertEquals(weeklyOnMonday, saved.recurrenceRule)
+        assertEquals(exDates, saved.exDates)
+    }
+
+    @Test
+    fun onTheDayRecurrence_withAMovedStartDate_followsTheNewDay() {
+        // Every month on the 5th, its start date moved to the 8th
+        val monthlyOnThe5th = storedTiming.copy(recurrenceRule = RecurrenceRule(freq = Frequency.Monthly, byMonthDay = listOf(5)))
+
+        val saved = thursdayDraft(recurrenceUi = EventRecurrenceUi.Preset.EveryMonth).savedOver(monthlyOnThe5th)
+
+        assertEquals(RecurrenceRule(freq = Frequency.Monthly, byMonthDay = listOf(8)), saved.recurrenceRule)
+        assertEquals(exDates, saved.exDates)
+    }
+
+    @Test
+    fun movedStartDate_onAnOnTheDayRecurrence_changesTheRecurrence() {
+        val monthlyOnThe5th = storedTiming.copy(recurrenceRule = RecurrenceRule(freq = Frequency.Monthly, byMonthDay = listOf(5)))
+        val onThe5th = thursdayDraft(recurrenceUi = EventRecurrenceUi.Preset.EveryMonth)
+            .copy(start = LocalDateTime(2026, 1, 5, 10, 0), end = LocalDateTime(2026, 1, 5, 11, 0))
+
+        assertFalse(onThe5th.isRecurrenceEqualWhenUpdatedTo(monthlyOnThe5th))
+        assertTrue(thursdayDraft(recurrenceUi = EventRecurrenceUi.Preset.EveryMonth).isRecurrenceEqualWhenUpdatedTo(monthlyOnThe5th))
     }
 
     @Test

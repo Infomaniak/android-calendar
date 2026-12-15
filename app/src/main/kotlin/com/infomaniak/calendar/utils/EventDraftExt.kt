@@ -147,13 +147,20 @@ fun EventFormState.bounds(): EventBounds = with(dateAndTimeState) {
 
 /**
  * The [currentTiming] timing moved to the form's bounds, keeping its exception and extra dates.
- * Its rule is only rebuilt when the form's recurrence differs from it: KMP rewrites the series on any rule change,
- * and a rule rebuilt from the form's start date (the opened occurrence's) may not match the stored one.
+ * Its rule is only rebuilt when the form's recurrence differs from the stored rule read from the new start date: KMP
+ * rewrites the series on any rule change, but the form's days are relative to the start date, so a moved start date
+ * must move them too (an "on the day" rule follows the new day).
  */
 private fun EventDraft.createEventTiming(currentTiming: EventTiming): EventTiming {
     val timing = currentTiming.copy(bounds = bounds())
-    if (recurrenceUi == currentTiming.recurrenceRule.toUiRecurrence(currentTiming).toEventRecurrenceUi()) return timing
+    if (!isRecurrenceEqualWhenUpdatedTo(currentTiming)) return timing
     return timing.copy(recurrenceRule = recurrenceUi?.toRecurrenceRule(timing))
+}
+
+/** Whether saving this draft over [currentTiming] rewrites its rule, read from the draft's start date (see [createEventTiming]). */
+fun EventDraft.isRecurrenceEqualWhenUpdatedTo(currentTiming: EventTiming): Boolean {
+    val timing = currentTiming.copy(bounds = bounds())
+    return recurrenceUi != timing.recurrenceRule.toUiRecurrence(timing).toEventRecurrenceUi()
 }
 
 /** The bounds of an event edited from [start] to [end], both included, when it [isAllDay]. */

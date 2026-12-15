@@ -24,7 +24,14 @@ sealed interface EventDetailRecurrence {
     @Immutable
     data object Single : EventDetailRecurrence
 
-    /** [recurrenceUi] is the recurrence the edit form starts with, `null` when the form can't show it. */
+    /**
+     * [recurrenceUi] is the recurrence the edit form starts with, `null` when the form can't show it.
+     * [isRecurrenceEqualWhenUpdated] tells whether saving a draft would change the recurrence, which a single occurrence can't carry.
+     */
     @Immutable
-    data class Recurrence(val getText: suspend () -> String?, val recurrenceUi: EventRecurrenceUi? = null) : EventDetailRecurrence
+    data class Recurrence(
+        val getText: suspend () -> String?,
+        val isRecurrenceEqualWhenUpdated: (EventDraft) -> Boolean,
+        val recurrenceUi: EventRecurrenceUi? = null,
+    ) : EventDetailRecurrence
 }

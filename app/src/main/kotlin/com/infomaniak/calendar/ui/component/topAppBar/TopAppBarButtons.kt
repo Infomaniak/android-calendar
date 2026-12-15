@@ -133,7 +133,7 @@ object TopAppBarButtons {
         onSubmit: (RecurrentEventScope) -> Unit,
         enabled: () -> Boolean,
         modifier: Modifier = Modifier,
-        hasRecurrenceChanged: Boolean = false,
+        hasRecurrenceChanged: () -> Boolean = { false },
     ) {
         var showEditRecurrentEventDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -149,7 +149,7 @@ object TopAppBarButtons {
             EditRecurrentEventDialog(
                 onEdit = onSubmit,
                 onDismissRequest = { showEditRecurrentEventDialog = false },
-                hasRecurrenceChanged = hasRecurrenceChanged,
+                hasRecurrenceChanged = hasRecurrenceChanged(),
             )
         }
     }
