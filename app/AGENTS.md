@@ -149,6 +149,8 @@ app/
   `LocalTimeZone`, which `rememberToday()`, `rememberCurrentDateTime()` and the date formatters default to.
   Every new feature must use this time zone: never `TimeZone.currentSystemDefault()` or a zone-less `Clock.today()` outside
   previews, and pass the zone explicitly to KMP APIs whose `timeZone` parameter defaults to the device's.
+- **Date and time formatting**: never format dates, times or their ranges inline in the app; reuse or add a formatter in
+  Foundation's `utils.timeFormatter` package, following the rules of the root `AGENTS.md` "Date and time formatting" section.
 - **Week numbers**: the "Show week numbers" setting (`SettingsDataValues.showWeekNumbers`, off by default, like iOS) is read by
   the ViewModel of each screen showing a week number (Planning, Day, multi-day), which hands it to the components as an
   explicit `showWeekNumbers` parameter: components never read settings through a CompositionLocal. Any new view showing a
