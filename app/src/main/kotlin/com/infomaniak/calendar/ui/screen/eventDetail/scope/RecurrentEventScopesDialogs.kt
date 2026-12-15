@@ -48,9 +48,10 @@ fun RecurrentEventScopeDialog(
     onConfirm: (RecurrentEventScope) -> Unit,
     onDismissRequest: () -> Unit,
     confirmTextButtonColors: ButtonColors = ButtonDefaults.textButtonColors(),
+    scopes: List<RecurrentEventScope> = RecurrentEventScope.entries,
 ) {
     ScopeDialog(
-        scopes = RecurrentEventScope.entries,
+        scopes = scopes,
         label = { it.labelRes },
         title = title,
         confirmLabel = confirmLabel,

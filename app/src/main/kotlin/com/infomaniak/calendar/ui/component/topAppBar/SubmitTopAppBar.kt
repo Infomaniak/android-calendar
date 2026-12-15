@@ -31,6 +31,7 @@ fun SubmitTopAppBar(
     onSubmit: (RecurrentEventScope) -> Unit,
     isRecurring: Boolean,
     modifier: Modifier = Modifier,
+    hasRecurrenceChanged: Boolean = false,
     isSubmitEnabled: () -> Boolean = { true },
     title: @Composable () -> Unit = {},
 ) {
@@ -38,7 +39,12 @@ fun SubmitTopAppBar(
         navigationIcon = { TopAppBarButtons.BackButton(onClick = goBack) },
         actions = {
             Row(Modifier.padding(end = EsdsTheme.spacing.lg)) {
-                TopAppBarButtons.SubmitButton(enabled = isSubmitEnabled, onSubmit = onSubmit, isRecurring = isRecurring)
+                TopAppBarButtons.SubmitButton(
+                    enabled = isSubmitEnabled,
+                    onSubmit = onSubmit,
+                    isRecurring = isRecurring,
+                    hasRecurrenceChanged = hasRecurrenceChanged,
+                )
             }
         },
         title = title,

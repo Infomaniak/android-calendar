@@ -158,6 +158,8 @@ private fun EventEditScreen(
                 onSubmit = onSubmit,
                 isSubmitEnabled = { isSubmitEnabled },
                 isRecurring = (uiState as? EventEditScreenState.Success)?.isRecurring ?: false,
+                hasRecurrenceChanged = (uiState as? EventEditScreenState.Success)
+                    ?.let { it.eventFormState.recurrenceUi != it.initialDraft.recurrenceUi } ?: false,
             )
         },
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.ime),
