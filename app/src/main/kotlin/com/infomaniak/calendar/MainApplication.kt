@@ -26,7 +26,6 @@ import com.infomaniak.calendar.di.metroAndroidExtensions.MetroApplication
 import com.infomaniak.calendar.utils.CaldavDebugConfig
 import com.infomaniak.calendar.utils.ConfigUtils
 import com.infomaniak.core.common.AssociatedUserDataCleanable
-import com.infomaniak.core.common.utils.buildUserAgent
 import com.infomaniak.core.crossapplogin.back.internal.deviceinfo.DeviceInfoUpdateManager
 import com.infomaniak.core.network.NetworkConfiguration
 import com.infomaniak.core.sentry.SentryConfig.configureSentry
@@ -89,12 +88,8 @@ class MainApplication : Application(), MetroApplication {
         val debugInterception = CaldavDebugConfig.interception(context = this)
 
         configureCaldavClient(
-            CaldavClientConfig(
-                userAgent = buildUserAgent(
-                    appId = ConfigUtils.safePackage,
-                    appVersionCode = BuildConfig.VERSION_CODE,
-                    appVersionName = BuildConfig.VERSION_NAME,
-                ),
+            networkSettings = appGraph.networkSettings,
+            config = CaldavClientConfig(
                 debugInterception = debugInterception,
             ),
         )
