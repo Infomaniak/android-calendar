@@ -19,9 +19,9 @@ package com.infomaniak.calendar.components.eventdetail.component.reminder
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +30,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.resources.R
+import com.infomaniak.designsystem.icons.EsdsIcons
+import com.infomaniak.designsystem.icons.symbols.Check
 
 private val reminderTypes = listOf(EventDetailUi.Reminder.Type.Push, EventDetailUi.Reminder.Type.Email)
 
@@ -49,7 +51,7 @@ internal fun ReminderTypeSection(
                 ListItem(
                     selected = isSelected,
                     onClick = { onTypeSelect(type) },
-                    leadingContent = { RadioButton(selected = isSelected, onClick = null) },
+                    trailingContent = { if (isSelected) Icon(EsdsIcons.Check.Small, "") },
                 ) {
                     Text(stringResource(type.label))
                 }
