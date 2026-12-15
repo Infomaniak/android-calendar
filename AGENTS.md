@@ -120,6 +120,28 @@ String resources follow the single-module pattern — all strings consumed by an
 `QuickAction.contentColor` defaults to the current Material theme's `onSurface`; override it for exceptional actions
 such as destructive ones.
 
+### Date and time formatting
+
+Formatting is central to a calendar app, so it is kept in one place to give an exhaustive picture of every format the app
+shows. Always follow these rules, in CalendarComponents and in `:app` alike:
+
+- **One home**: every function turning dates, times, ranges of them, days of the week, months, time zones, … into text
+  lives in Foundation's `com.infomaniak.calendar.components.foundation.utils.timeFormatter` package, in the file matching
+  its kind (`DateFormatter`, `TimeFormatter`, `DateTimeFormatter`, `RangeFormatter`, `MonthFormatter`,
+  `TimeZoneFormatter`; shared helpers in `FormatterInternals`). Never format dates inline elsewhere (no ad-hoc
+  `DateTimeFormatter.ofPattern`, `SimpleDateFormat`, `DateFormat`, `getDisplayName`, string concatenation of date parts, …).
+- **Clear grouping**: each file splits its public API in a `//region Exposed formatting methods` from its
+  `//region Underlying testable logic` (internal, taking `Locale`, 24-hour format, current year, … explicitly so it can be
+  tested), like the existing files.
+- **KDoc with an example**: every function, exposed or internal, gets a short KDoc line showing a meaningful formatted
+  result in backticks, e.g. ``/** `Wednesday, May 20, 2026` */``, enough to tell it apart from its neighbours. A function
+  producing several shapes lists a few representative candidates (e.g. `` `10:30 - 11:30` when on today, `Nov 20, 10:30 -
+  11:30` on another day``).
+- **Tests for complex formats**: a function that can yield several styles has at least one test in Foundation's
+  `src/test/.../utils/timeFormatter` (e.g. `RangeFormatterTest`) showing every meaningful candidate.
+- **One function per use case, no duplication**: before adding a formatter, look for an existing one that fits and reuse it;
+  build new ones on the existing internals instead of duplicating formatting logic.
+
 `EventUi.Normal` is an **interface**, not a data class: it declares only what the components need to draw an event,
 including attendee summary state rather than a full attendee list. The consumer implements it and is free to carry its
 own identity alongside — the components never read anything beyond the declared properties, and hand the instance itself
@@ -345,6 +367,10 @@ range before the input, so a prefix's corrections (the `1` of `12`) don't remain
    commands, or anything else that should be reflected in AGENTS.md, you **must** update the relevant AGENTS.md file
    (this one for cross-cutting/build/submodule changes, `app/AGENTS.md` for app-specific changes) as part of the same
    change. If a change is worth notifying agents about, it belongs in AGENTS.md.
+8. **Date and time formatting**: Any code turning dates, times, ranges, weekdays, months or time zones into text, in `:app`
+   or CalendarComponents, **must** go through Foundation's `utils.timeFormatter` package and follow the
+   "Date and time formatting" section above: right file and region, a KDoc example of the output, tests for multi-style
+   formats, and reuse of existing formatters instead of new or duplicated logic.
 
 ## Self-correction
 
