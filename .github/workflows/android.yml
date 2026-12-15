@@ -30,6 +30,31 @@ jobs:
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
 
+      # Temporary: Maven Central answers 429 in loop, so resolve its artifacts through Google's public mirror.
+      # Init scripts apply to every build, included builds (Core/build-logic, multiplatform-calendar) too.
+      - name: Use Google's Maven Central mirror
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/maven-central-mirror.init.gradle.kts" <<'EOF'
+          val mirror = "https://maven-central.storage-download.googleapis.com/maven2/"
+          val centralHosts = setOf("repo.maven.apache.org", "repo1.maven.org")
+
+          fun RepositoryHandler.useCentralMirror() =
+              withType<MavenArtifactRepository>().configureEach {
+                  if (url.host in centralHosts) setUrl(mirror)
+              }
+
+          beforeSettings {
+              pluginManagement.repositories.useCentralMirror()
+              dependencyResolutionManagement.repositories.useCentralMirror()
+          }
+
+          allprojects {
+              buildscript.repositories.useCentralMirror()
+              repositories.useCentralMirror()
+          }
+          EOF
+
       # Setup Gradle and run Build
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
