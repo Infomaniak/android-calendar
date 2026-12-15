@@ -154,16 +154,7 @@ private fun MenuDrawer(
                         )
                     }
                     item(key = "version", contentType = "version") {
-                        Text(
-                            text = stringResource(RCore.string.appVersion, stringResource(R.string.appName), BuildConfig.VERSION_NAME),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .windowInsetsPadding(WindowInsets.navigationBars)
-                                .padding(vertical = EsdsTheme.spacing.xl),
-                        )
+                        AppVersion()
                     }
                 }
             }
@@ -172,6 +163,22 @@ private fun MenuDrawer(
         gesturesEnabled = drawerState.isOpen,
         modifier = modifier,
         content = content,
+    )
+}
+
+@Composable
+private fun AppVersion() {
+    val appName = stringResource(R.string.appName)
+
+    Text(
+        text = stringResource(RCore.string.appVersion, appName, BuildConfig.VERSION_NAME),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(vertical = EsdsTheme.spacing.xl),
     )
 }
 
