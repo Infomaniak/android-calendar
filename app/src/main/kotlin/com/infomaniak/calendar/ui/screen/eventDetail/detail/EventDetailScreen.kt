@@ -166,6 +166,7 @@ private fun EventDetailScreen(
                         }
                     },
                     scrollBehavior = floatingToolbarScrollBehavior,
+                    modifier = Modifier.padding(vertical = EsdsTheme.spacing.md),
                 )
             }
         },
