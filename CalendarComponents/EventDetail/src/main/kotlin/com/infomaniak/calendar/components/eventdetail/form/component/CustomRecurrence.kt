@@ -311,12 +311,7 @@ private fun RecurrenceEndSection(recurrenceState: RecurrenceState, modifier: Mod
                 SegmentedListItem(
                     shapes = ListItemDefaults.segmentedShapes(2, 4),
                     colors = CustomColors.EventFormItemColors,
-                    content = {
-                        OccurrenceLimitPicker(
-                            state = recurrenceState.occurrenceLimitPickerState,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    },
+                    content = { OccurrenceLimitPicker(recurrenceState, modifier = Modifier.fillMaxWidth()) },
                 )
             }
 
@@ -353,37 +348,40 @@ private fun RecurrenceEndSection(recurrenceState: RecurrenceState, modifier: Mod
 
 @Composable
 private fun OccurrenceLimitPicker(
-    state: ScrollPickerState,
+    recurrenceState: RecurrenceState,
     modifier: Modifier = Modifier,
 ) {
+    val range = recurrenceState.currentOccurrenceLimitRange
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
         modifier = modifier,
     ) {
         ScrollPicker(
-            items = RecurrenceState.OccurrenceLimitRange.toList(),
+            items = remember(range) { range.toList() },
             contentDescription = stringResource(RPicker.string.contentDescriptionAmount),
-            state = state,
+            state = recurrenceState.occurrenceLimitPickerState,
             modifier = Modifier.width(ScrollPickerDefaults.MinWheelWidth),
+            loop = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
             onInput = String::toIntOrNull,
         )
 
-        OccurrenceLimitUnit(occurrenceLimit = { RecurrenceState.OccurrenceLimitRange.first + state.selectedIndex })
+        OccurrenceLimitUnit(range = range, selectedOccurrenceCount = { recurrenceState.selectedCoercedOccurrenceCount })
     }
 }
 
 @Composable
-private fun OccurrenceLimitUnit(occurrenceLimit: () -> Int) {
+private fun OccurrenceLimitUnit(range: IntRange, selectedOccurrenceCount: () -> Int) {
     val resources = LocalResources.current
     val locale = resources.configuration.locales[0]
-    val allLabels = remember(resources, locale) {
-        resources.allPluralForms(R.plurals.recurrenceEndOccurrences, RecurrenceState.OccurrenceLimitRange)
+    val allLabels = remember(resources, locale, range) {
+        resources.allPluralForms(R.plurals.recurrenceEndOccurrences, range)
     }
 
     Text(
-        text = pluralStringResource(R.plurals.recurrenceEndOccurrences, occurrenceLimit()),
+        text = pluralStringResource(R.plurals.recurrenceEndOccurrences, selectedOccurrenceCount()),
         style = ScrollPickerDefaults.textStyle,
         textAlign = TextAlign.Center,
         // Keeps the widest label's width. Otherwise, the row recenters the wheel when the label changes with the count.
@@ -440,7 +438,7 @@ class RecurrenceState(
     initialDurationQuantity: Int,
     initialDurationUnit: BigDurationScrollPickerUnit,
     initialEnd: RecurrenceEnd,
-    initialOccurrenceLimitIndex: Int,
+    initialOccurrenceLimit: Int,
     initialSelectedDays: Set<DayOfWeek>,
     initialSelectedMonthDay: DayRecurrenceType,
     initialSelectedYearDay: DayRecurrenceType,
@@ -452,7 +450,25 @@ class RecurrenceState(
     )
 
     var selectedEnd by mutableStateOf(initialEnd)
-    val occurrenceLimitPickerState = ScrollPickerState(initialIndex = initialOccurrenceLimitIndex)
+
+    internal val currentOccurrenceLimitRange: IntRange
+        get() = when (durationState.unit) {
+            BigDurationScrollPickerUnit.Day,
+            BigDurationScrollPickerUnit.Week,
+            BigDurationScrollPickerUnit.Month -> OccurrenceLimitRange
+            BigDurationScrollPickerUnit.Year -> YearOccurrenceLimitRange
+        }
+    internal val occurrenceLimitPickerState = ScrollPickerState(
+        initialIndex = initialOccurrenceLimit - currentOccurrenceLimitRange.first,
+    )
+
+    /**
+     * Caps the picked limit to the unit's range, even when the unit changed while the picker was hidden.
+     * Otherwise, a limit picked for days, weeks or months goes past the yearly maximum.
+     */
+    val selectedCoercedOccurrenceCount: Int
+        get() = (currentOccurrenceLimitRange.first + occurrenceLimitPickerState.selectedIndex)
+            .coerceIn(currentOccurrenceLimitRange)
 
     // Per unit states
     // Week unit
@@ -465,9 +481,14 @@ class RecurrenceState(
     val selectedYearDay = mutableStateOf(initialSelectedYearDay)
 
     companion object {
-        val OccurrenceLimitRange = 1..999
+        // The calendar backend expands occurrences up to 500 times. If by then an occurrence lands further than the year 9999, it will
+        // fail at saving the event. To make sure it never happens in the next 100 years, limit each unit so it can never happen.
+        // 99*99 will always work for the next 100 years except if you choose to repeat years in which case the limit is 80
+        // repetitions except if you choose the 29th of February in which case the repetition limit is 20.
+        private val OccurrenceLimitRange = 1..99
+        private val YearOccurrenceLimitRange = 1..20
 
-        const val DefaultOccurrenceLimitIndex = 0
+        const val DefaultOccurrenceLimit = 1
         val DefaultDayRecurrenceType = DayRecurrenceType.OnTheDay
         fun defaultSelectedDays(eventStartDate: LocalDate): Set<DayOfWeek> = setOf(eventStartDate.dayOfWeek)
 
@@ -478,7 +499,7 @@ class RecurrenceState(
                     it.durationState.quantity,
                     it.durationState.unit,
                     it.selectedEnd,
-                    it.occurrenceLimitPickerState.selectedIndex,
+                    it.selectedCoercedOccurrenceCount,
                     // TODO: Use autoSaver once on Compose 1.13+, SnapshotStateSet only parcels its first element before (b/537461421)
                     ArrayList(it.selectedDays),
                     it.selectedMonthDay.value,
@@ -492,7 +513,7 @@ class RecurrenceState(
                     initialDurationQuantity = it[1] as Int,
                     initialDurationUnit = it[2] as BigDurationScrollPickerUnit,
                     initialEnd = it[3] as RecurrenceEnd,
-                    initialOccurrenceLimitIndex = it[4] as Int,
+                    initialOccurrenceLimit = it[4] as Int,
                     initialSelectedDays = (it[5] as ArrayList<DayOfWeek>).toSet(),
                     initialSelectedMonthDay = it[6] as DayRecurrenceType,
                     initialSelectedYearDay = it[7] as DayRecurrenceType,
@@ -526,7 +547,7 @@ private fun Preview() {
                         initialDurationQuantity = 2,
                         initialDurationUnit = BigDurationScrollPickerUnit.Year,
                         initialEnd = RecurrenceEnd.AfterNumberOfTime,
-                        initialOccurrenceLimitIndex = RecurrenceState.DefaultOccurrenceLimitIndex,
+                        initialOccurrenceLimit = RecurrenceState.DefaultOccurrenceLimit,
                         initialSelectedDays = setOf(DayOfWeek.THURSDAY),
                         initialSelectedMonthDay = RecurrenceState.DefaultDayRecurrenceType,
                         initialSelectedYearDay = DayRecurrenceType.OnTheDay,

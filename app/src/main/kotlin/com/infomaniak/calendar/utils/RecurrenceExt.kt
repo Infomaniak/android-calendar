@@ -41,9 +41,7 @@ fun EventRecurrenceUi.toRecurrenceState(eventStartDate: LocalDate): RecurrenceSt
     initialDurationQuantity = interval,
     initialDurationUnit = pattern.toBigDurationScrollPickerUnit(),
     initialEnd = end.toRecurrenceStateEnd(eventStartDate),
-    initialOccurrenceLimitIndex = (end as? EventRecurrenceUi.End.After)
-        ?.let { it.occurrences - RecurrenceState.OccurrenceLimitRange.first }
-        ?: RecurrenceState.DefaultOccurrenceLimitIndex,
+    initialOccurrenceLimit = (end as? EventRecurrenceUi.End.After)?.occurrences ?: RecurrenceState.DefaultOccurrenceLimit,
     initialSelectedDays = (pattern as? EventRecurrenceUi.Pattern.Weekly)?.days
         ?: RecurrenceState.defaultSelectedDays(eventStartDate),
     initialSelectedMonthDay = (pattern as? EventRecurrenceUi.Pattern.Monthly)?.day ?: RecurrenceState.DefaultDayRecurrenceType,
@@ -60,9 +58,7 @@ fun RecurrenceState.toEventRecurrenceUi(): EventRecurrenceUi = EventRecurrenceUi
     },
     end = when (val end = selectedEnd) {
         RecurrenceStateEnd.Never -> EventRecurrenceUi.End.Never
-        RecurrenceStateEnd.AfterNumberOfTime -> EventRecurrenceUi.End.After(
-            RecurrenceState.OccurrenceLimitRange.first + occurrenceLimitPickerState.selectedIndex,
-        )
+        RecurrenceStateEnd.AfterNumberOfTime -> EventRecurrenceUi.End.After(selectedCoercedOccurrenceCount)
         is RecurrenceStateEnd.UntilDate -> EventRecurrenceUi.End.OnDate(end.date)
     },
 )
