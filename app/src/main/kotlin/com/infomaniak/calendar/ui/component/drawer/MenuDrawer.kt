@@ -155,7 +155,7 @@ private fun MenuDrawer(
                     }
                     item(key = "version", contentType = "version") {
                         Text(
-                            text = stringResource(RCore.string.appVersion, R.string.appName, BuildConfig.VERSION_NAME),
+                            text = stringResource(RCore.string.appVersion, stringResource(R.string.appName), BuildConfig.VERSION_NAME),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
