@@ -1,0 +1,130 @@
+/*
+ * Infomaniak Calendar - Android
+ * Copyright (C) 2026 Infomaniak Network SA
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package com.infomaniak.calendar.utils
+
+import com.infomaniak.calendar.components.eventdetail.models.EventDraft
+import com.infomaniak.calendar.components.eventdetail.models.EventRecurrenceUi
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.AlarmListEdit
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventEditData
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventTiming
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrence.IcalDateValue
+import com.infomaniak.multiplatform_calendar.recurrence.domain.model.event.recurrenceRule.Frequency
+import com.infomaniak.multiplatform_calendar.recurrence.domain.model.event.recurrenceRule.RecurrenceRule
+import com.infomaniak.multiplatform_calendar.recurrence.domain.model.event.recurrenceRule.WeekDayNum
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** Saving an edit must never rewrite a series whose recurrence the user didn't touch. */
+class EventDraftExtTest {
+
+    private val zone = TimeZone.of("Europe/Paris")
+
+    // Every Monday from Monday, January 5, 2026, its January 12 occurrence deleted
+    private val weeklyOnMonday = RecurrenceRule(freq = Frequency.Weekly, byDay = listOf(WeekDayNum(dayOfWeek = DayOfWeek.MONDAY)))
+    private val exDates = listOf(IcalDateValue.Zoned(LocalDateTime(2026, 1, 12, 10, 0).toInstant(zone), zone.id))
+    private val storedTiming = EventTiming(
+        bounds = eventBounds(false, LocalDateTime(2026, 1, 5, 10, 0), zone, LocalDateTime(2026, 1, 5, 11, 0), zone),
+        recurrenceRule = weeklyOnMonday,
+        exDates = exDates,
+    )
+
+    @Test
+    fun untouchedRecurrence_openedOnAnOccurrenceMovedToThursday_keepsTheStoredRule() {
+        // Read from the stored rule, it is "every week", which rebuilt from Thursday would become "every Thursday"
+        val saved = thursdayDraft(recurrenceUi = EventRecurrenceUi.Preset.EveryWeek).savedOver(storedTiming)
+
+        assertEquals(weeklyOnMonday, saved.recurrenceRule)
+        assertEquals(exDates, saved.exDates)
+    }
+
+    @Test
+    fun untouchedUnsupportedRecurrence_keepsTheStoredRule() {
+        // WKST isn't supported by the form, so it shows no recurrence
+        val unsupported = weeklyOnMonday.copy(weekStart = DayOfWeek.SUNDAY)
+
+        val saved = thursdayDraft(recurrenceUi = null).savedOver(storedTiming.copy(recurrenceRule = unsupported))
+
+        assertEquals(unsupported, saved.recurrenceRule)
+        assertEquals(exDates, saved.exDates)
+    }
+
+    @Test
+    fun changedRecurrence_rebuildsTheRuleAndKeepsTheExceptionDates() {
+        val saved = thursdayDraft(recurrenceUi = EventRecurrenceUi.Preset.EveryDay).savedOver(storedTiming)
+
+        assertEquals(RecurrenceRule(freq = Frequency.Daily), saved.recurrenceRule)
+        assertEquals(exDates, saved.exDates)
+    }
+
+    @Test
+    fun removedRecurrence_removesTheRule() {
+        val saved = thursdayDraft(recurrenceUi = null).savedOver(storedTiming)
+
+        assertNull(saved.recurrenceRule)
+    }
+
+    @Test
+    fun eventWithoutRecurrence_staysWithoutOne() {
+        val saved = thursdayDraft(recurrenceUi = null).savedOver(storedTiming.copy(recurrenceRule = null, exDates = emptyList()))
+
+        assertNull(saved.recurrenceRule)
+    }
+
+    private fun thursdayDraft(recurrenceUi: EventRecurrenceUi?) = EventDraft(
+        title = "Meeting",
+        color = null,
+        calendarId = "1",
+        isAllDay = false,
+        start = LocalDateTime(2026, 1, 8, 10, 0),
+        startTimeZone = zone,
+        end = LocalDateTime(2026, 1, 8, 11, 0),
+        endTimeZone = zone,
+        recurrenceUi = recurrenceUi,
+        location = null,
+        attendees = emptyList(),
+        initialOrganizer = null,
+        kMeetUrl = null,
+        description = null,
+        reminders = emptyList(),
+        isOccupied = true,
+        isPublic = false,
+    )
+
+    private fun EventDraft.savedOver(timing: EventTiming): EventTiming = runBlocking {
+        val editData = EventEditData(
+            title = title,
+            timing = timing,
+            location = null,
+            description = null,
+            timeBlocking = null,
+            calendarId = typedCalendarId,
+            eventColor = null,
+            alarms = AlarmListEdit.Replace(emptyList()),
+            attendees = emptyList(),
+            organizer = null,
+            meetRoom = null,
+        )
+        applyTo(editData, storedAlarms = emptyList(), defaultOrganizer = null, meetRoomOf = { error("No Meet room") }).timing
+    }
+}

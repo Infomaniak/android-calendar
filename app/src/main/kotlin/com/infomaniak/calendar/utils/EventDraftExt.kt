@@ -42,6 +42,7 @@ import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.Alarm
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.AlarmTrigger
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.EventAlarm
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.TriggerRelation
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.toUiRecurrence
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -77,7 +78,7 @@ suspend fun EventDraft.applyTo(
     meetRoomOf: suspend (String) -> MeetRoom,
 ): EventEditData = editData.copy(
     title = title,
-    timing = createEventTiming(),
+    timing = createEventTiming(currentTiming = editData.timing),
     location = location.toLocation(editData.location),
     timeBlocking = if (isOccupied) TimeBlocking.Blocks else TimeBlocking.DoesNotBlock,
     classification = isPublic.toClassification(),
@@ -144,10 +145,15 @@ fun EventFormState.bounds(): EventBounds = with(dateAndTimeState) {
     eventBounds(isAllDay, start.dateTime, start.timeZone, end.dateTime, end.timeZone)
 }
 
-private fun EventDraft.createEventTiming(): EventTiming {
-    val timing = EventTiming(bounds = bounds())
-    val rule = recurrenceUi?.toRecurrenceRule(timing) ?: return timing
-    return timing.copy(recurrenceRule = rule)
+/**
+ * The [currentTiming] timing moved to the form's bounds, keeping its exception and extra dates.
+ * Its rule is only rebuilt when the form's recurrence differs from it: KMP rewrites the series on any rule change,
+ * and a rule rebuilt from the form's start date (the opened occurrence's) may not match the stored one.
+ */
+private fun EventDraft.createEventTiming(currentTiming: EventTiming): EventTiming {
+    val timing = currentTiming.copy(bounds = bounds())
+    if (recurrenceUi == currentTiming.recurrenceRule.toUiRecurrence(currentTiming).toEventRecurrenceUi()) return timing
+    return timing.copy(recurrenceRule = recurrenceUi?.toRecurrenceRule(timing))
 }
 
 /** The bounds of an event edited from [start] to [end], both included, when it [isAllDay]. */
