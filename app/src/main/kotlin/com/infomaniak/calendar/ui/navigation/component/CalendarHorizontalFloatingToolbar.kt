@@ -28,15 +28,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
+import com.infomaniak.calendar.components.foundation.state.rememberToday
 import com.infomaniak.calendar.components.foundation.theme.Dimens
 import com.infomaniak.calendar.ui.component.CalendarFab
 import com.infomaniak.calendar.ui.modifier.sharedElement
@@ -45,10 +50,11 @@ import com.infomaniak.calendar.ui.navigation.state.LocalToolbarScrollableState
 import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.icons.EsdsIcons
-import com.infomaniak.designsystem.icons.symbols.CalendarNumberOne
+import com.infomaniak.designsystem.icons.symbols.Square
 import com.infomaniak.calendar.components.resources.R as RComponents
 
-private const val FLOATING_TOOLBARBAR_KEY = "FloatingToolbar"
+private const val FLOATING_TOOLBAR_KEY = "FloatingToolbar"
+private const val MAX_FONT_SCALE = 1.2f
 
 @Composable
 fun CalendarHorizontalFloatingToolbar(
@@ -83,7 +89,7 @@ private fun CalendarHorizontalFloatingToolbar(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(NavigationBarDefaults.windowInsets)
-            .sharedElement(key = FLOATING_TOOLBARBAR_KEY)
+            .sharedElement(key = FLOATING_TOOLBAR_KEY)
             .padding(end = EsdsTheme.spacing.threeXl),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.Bottom,
@@ -122,10 +128,23 @@ private fun ContentFloatingToolbar(
 ) {
     Row(modifier = modifier) {
         IconButton(onClick = onCurrentDayClicked) {
-            Icon(
-                imageVector = EsdsIcons.CalendarNumberOne.Medium,
-                contentDescription = stringResource(RComponents.string.contentDescriptionToday),
-            )
+            val today by rememberToday()
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = EsdsIcons.Square.Medium,
+                    contentDescription = stringResource(RComponents.string.contentDescriptionToday),
+                )
+                // The icon has a fixed size, so the font scale is capped to keep the number inside it
+                val density = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(MAX_FONT_SCALE)),
+                ) {
+                    Text(
+                        text = today.day.toString(),
+                        style = MaterialTheme.typography.labelSmallEmphasized,
+                    )
+                }
+            }
         }
         DropdownIconButton(
             onNavigationButtonClicked = onNavigationButtonClicked,
