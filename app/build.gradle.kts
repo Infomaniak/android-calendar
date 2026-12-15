@@ -28,6 +28,7 @@ plugins {
 }
 
 val appCompileSdk: Int by rootProject.extra
+val appCompileSdkMinor: Int by rootProject.extra
 val appMinSdk: Int by rootProject.extra
 val javaVersion: JavaVersion by rootProject.extra
 
@@ -37,6 +38,7 @@ val localProperties = Properties().also { props ->
 
 android {
     compileSdk = appCompileSdk
+    compileSdkMinor = appCompileSdkMinor
     namespace = "com.infomaniak.calendar"
 
     defaultConfig {

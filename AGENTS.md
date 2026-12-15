@@ -343,12 +343,15 @@ range before the input, so a prefix's corrections (the `1` of `12`) don't remain
    in a consuming app or a submodule. The group is designed to be portable — keep it free of `:app` dependencies and DI
    framework references so it can be extracted in the future.
 3. **Version alignment**: Since `Core` is always included as a composite build (regardless of
-   `useCalendarCoreCompositeBuild`), the root project's own Gradle wrapper and `appCompileSdk` (in root `build.gradle.kts`)
-   must stay compatible with `Core`'s AGP version (`Core/gradle/core.versions.toml` → `agp`) and `compileSdk`
-   (`Core/build-logic/convention/.../AndroidModuleConfig.kt`), and with `multiplatform-calendar`'s `kmp.compileSdk` /
-   `kmp.minSdk` (`multiplatform-calendar/gradle.properties`) and its own Gradle wrapper version. When bumping AGP major
-   versions, also check the required minimum Gradle version for that AGP release. AGP 9's built-in Kotlin support means
-   `core.plugins.kotlin.android` must not be applied anywhere (see `app/AGENTS.md`).
+   `useCalendarCoreCompositeBuild`), the root project's own Gradle wrapper and `appCompileSdk` / `appCompileSdkMinor` (in
+   root `build.gradle.kts`, applied by every module of this repository) must stay compatible with `Core`'s AGP version
+   (`Core/gradle/core.versions.toml` → `agp`) and `compileSdk` / `compileSdkMinor`
+   (`Core/build-logic/convention/.../AndroidModuleConfig.kt`): Core's libraries require the app to compile against at
+   least their own API level, or `checkAarMetadata` fails the build. They must also stay compatible with
+   `multiplatform-calendar`'s `kmp.compileSdk` / `kmp.minSdk` (`multiplatform-calendar/gradle.properties`) and its own
+   Gradle wrapper version. When bumping AGP major versions, also check the required minimum Gradle version for that AGP
+   release. AGP 9's built-in Kotlin support means `core.plugins.kotlin.android` must not be applied anywhere (see
+   `app/AGENTS.md`).
 4. **Compose stability**: The root `build.gradle.kts` hands `stability_config.conf` to every module applying the Compose
    compiler plugin (`:app` and the CalendarComponents alike), so a type listed there (e.g. `kotlin.collections.List`) is
    stable in all of them. Add types to that file rather than configuring `composeCompiler` per module.

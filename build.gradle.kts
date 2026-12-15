@@ -4,6 +4,7 @@ import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginE
 buildscript {
     extra.apply {
         set("appCompileSdk", 37)
+        set("appCompileSdkMinor", 2)
         set("appMinSdk", 27)
         set("javaVersion", JavaVersion.VERSION_21)
     }
