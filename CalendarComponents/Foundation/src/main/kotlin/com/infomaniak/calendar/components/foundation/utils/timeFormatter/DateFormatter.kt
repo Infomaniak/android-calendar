@@ -44,11 +44,11 @@ fun DayOfWeek.formatNarrowDayName(): String = formatNarrowDayName(currentLocale(
 /** `W` */
 fun DayOfWeek.formatNarrowDayName(locale: Locale): String = toJavaDayOfWeek().getDisplayName(TextStyle.NARROW_STANDALONE, locale)
 
-/** `wednesday` */
+/** `wednesday`, for non-standalone uses */
 @Composable
 fun DayOfWeek.formatFullDayName(): String {
     val locale = currentLocale()
-    return toJavaDayOfWeek().getDisplayName(TextStyle.FULL_STANDALONE, locale)
+    return toJavaDayOfWeek().getDisplayName(TextStyle.FULL, locale)
 }
 
 /** `Wednesday` */
