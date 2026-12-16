@@ -31,7 +31,7 @@ fun SubmitTopAppBar(
     onSubmit: (RecurrentEventScope) -> Unit,
     isRecurring: Boolean,
     modifier: Modifier = Modifier,
-    hasRecurrenceChanged: () -> Boolean = { false },
+    hasExistingRecurrenceChanged: () -> Boolean = { false },
     isSubmitEnabled: () -> Boolean = { true },
     title: @Composable () -> Unit = {},
 ) {
@@ -43,7 +43,7 @@ fun SubmitTopAppBar(
                     enabled = isSubmitEnabled,
                     onSubmit = onSubmit,
                     isRecurring = isRecurring,
-                    hasRecurrenceChanged = hasRecurrenceChanged,
+                    hasExistingRecurrenceChanged = hasExistingRecurrenceChanged,
                 )
             }
         },

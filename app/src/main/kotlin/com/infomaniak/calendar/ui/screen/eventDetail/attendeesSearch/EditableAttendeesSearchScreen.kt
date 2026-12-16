@@ -126,6 +126,7 @@ private fun EditableAttendeesSearchScreen(
                         Row(Modifier.padding(end = EsdsTheme.spacing.lg)) {
                             SubmitButton(
                                 isRecurring = config.isRecurring,
+                                hasExistingRecurrenceChanged = { false },
                                 onSubmit = onSubmit,
                                 modifier = Modifier,
                                 enabled = { isSubmitEnabled },

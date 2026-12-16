@@ -163,7 +163,7 @@ private fun EventEditScreen(
                 onSubmit = onSubmit,
                 isSubmitEnabled = { isSubmitEnabled },
                 isRecurring = (uiState as? EventEditScreenState.Success)?.isRecurring ?: false,
-                hasRecurrenceChanged = {
+                hasExistingRecurrenceChanged = {
                     if (uiState !is EventEditScreenState.Success) return@SubmitTopAppBar false
 
                     uiState.isRecurrenceEqualWhenUpdated(uiState.eventFormState.toEventDraft())
