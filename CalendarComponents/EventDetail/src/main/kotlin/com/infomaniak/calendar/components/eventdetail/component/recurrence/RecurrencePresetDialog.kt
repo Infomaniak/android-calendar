@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.components.eventdetail.component.recurrence
 
+import androidx.annotation.StringRes
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -52,7 +53,7 @@ internal fun RecurrencePresetDialog(
                 onClick = { onRecurrenceClick(preset) },
                 colors = colors,
             ) {
-                Text(preset.label())
+                Text(stringResource(preset.labelRes))
             }
         }
 
@@ -66,13 +67,13 @@ internal fun RecurrencePresetDialog(
     }
 }
 
-internal enum class RecurrencePreset(val label: @Composable () -> String, internal val eventRecurrenceUi: EventRecurrenceUi?) {
-    None({ stringResource(R.string.recurrenceNone) }, null),
-    EveryDay({ stringResource(R.string.recurrenceFrequencyDaily) }, EventRecurrenceUi.Preset.EveryDay),
-    EveryWeek({ stringResource(R.string.recurrenceFrequencyWeekly) }, EventRecurrenceUi.Preset.EveryWeek),
-    EveryMonth({ stringResource(R.string.recurrenceFrequencyMonthly) }, EventRecurrenceUi.Preset.EveryMonth),
-    EveryYear({ stringResource(R.string.recurrenceFrequencyYearly) }, EventRecurrenceUi.Preset.EveryYear),
-    Custom({ stringResource(R.string.customAlarmLabel) }, null),
+internal enum class RecurrencePreset(@StringRes val labelRes: Int, internal val eventRecurrenceUi: EventRecurrenceUi?) {
+    None(R.string.recurrenceNone, null),
+    EveryDay(R.string.recurrenceFrequencyDaily, EventRecurrenceUi.Preset.EveryDay),
+    EveryWeek(R.string.recurrenceFrequencyWeekly, EventRecurrenceUi.Preset.EveryWeek),
+    EveryMonth(R.string.recurrenceFrequencyMonthly, EventRecurrenceUi.Preset.EveryMonth),
+    EveryYear(R.string.recurrenceFrequencyYearly, EventRecurrenceUi.Preset.EveryYear),
+    Custom(R.string.customAlarmLabel, null),
 }
 
 @Preview(showSystemUi = true)
