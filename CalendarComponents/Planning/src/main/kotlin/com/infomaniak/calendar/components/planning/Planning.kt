@@ -47,6 +47,7 @@ import com.infomaniak.calendar.components.event.EventItem
 import com.infomaniak.calendar.components.event.EventItemDefaults
 import com.infomaniak.calendar.components.event.EventQuickAction
 import com.infomaniak.calendar.components.event.EventQuickActionsBox
+import com.infomaniak.calendar.components.foundation.component.WeekNumberText
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.models.WeekNumbering
 import com.infomaniak.calendar.components.foundation.models.YearWeek
@@ -194,14 +195,7 @@ private fun WeekHeader(week: YearWeek, showWeekNumbers: Boolean, modifier: Modif
         horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.lg),
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.width(DayIndicatorWidth)) {
-            if (showWeekNumbers) {
-                Text(
-                    text = stringResource(R.string.weekHeaderWeekNumber, week.weekNumber),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            }
+            if (showWeekNumbers) WeekNumberText(week.weekNumber)
         }
 
         Text(
