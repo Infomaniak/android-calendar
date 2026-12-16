@@ -26,7 +26,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.setValue
-import com.infomaniak.calendar.components.eventdetail.component.recurrence.RecurrencePreset
 import com.infomaniak.calendar.components.eventdetail.models.EventColorChoice
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendarGroup
@@ -70,6 +69,7 @@ class EventFormState(
     endTimeZone: TimeZone,
     hasEndEverBeenTouched: Boolean,
     recurrence: EventRecurrenceUi?,
+    isRecurrenceEdited: Boolean = false,
     private val recurrenceFormatter: RecurrenceFormatter,
     location: LocationUi?,
     participants: Set<ParticipantUi>,
@@ -102,6 +102,10 @@ class EventFormState(
     )
     /** How the event repeats, `null` when it doesn't. */
     var recurrenceUi by mutableStateOf(recurrence)
+        private set
+    /** Whether the user picked a recurrence here, so saving rewrites the rule even when it reads as the stored one. */
+    var isRecurrenceEdited by mutableStateOf(isRecurrenceEdited)
+        private set
     val recurrenceText: String?
         @Composable get() = recurrenceUi?.let { formatRecurrence(it) }
 
@@ -154,8 +158,10 @@ class EventFormState(
         }
     }
 
-    internal fun setRecurrenceUi(recurrencePreset: RecurrencePreset) {
-        recurrenceUi = recurrencePreset.eventRecurrenceUi
+    /** Commits a recurrence the user picked, marking the recurrence as edited. */
+    fun pickRecurrence(recurrence: EventRecurrenceUi?) {
+        recurrenceUi = recurrence
+        isRecurrenceEdited = true
     }
 
     /** Organizing a new event as the owner of [calendar], who must then not also be one of its attendees. */
@@ -186,6 +192,7 @@ class EventFormState(
             end = end,
             endTimeZone = dateAndTimeState.end.timeZone,
             recurrenceUi = recurrenceUi,
+            isRecurrenceEdited = isRecurrenceEdited,
             location = location,
             attendees = attendees,
             initialOrganizer = (organizerSource as? OrganizerSource.Static)?.organizer,

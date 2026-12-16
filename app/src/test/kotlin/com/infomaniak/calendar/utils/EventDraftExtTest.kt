@@ -54,7 +54,9 @@ class EventDraftExtTest {
     @Test
     fun untouchedRecurrence_openedOnAnOccurrenceMovedToThursday_keepsTheStoredRule() {
         // The edit data carries the occurrence's Thursday slot, from which the form reads "every Monday", not "every week"
-        val onThursday = storedTiming.copy(bounds = thursdayDraft(recurrenceUi = null).bounds())
+        val onThursday = storedTiming.copy(
+            bounds = eventBounds(false, LocalDateTime(2026, 1, 8, 10, 0), zone, LocalDateTime(2026, 1, 8, 11, 0), zone),
+        )
         val everyMonday = EventRecurrenceUi.Custom(
             interval = 1,
             pattern = EventRecurrenceUi.Custom.Pattern.Weekly(setOf(DayOfWeek.MONDAY)),
@@ -112,7 +114,8 @@ class EventDraftExtTest {
 
     @Test
     fun changedRecurrence_rebuildsTheRuleAndKeepsTheExceptionDates() {
-        val saved = thursdayDraft(recurrenceUi = EventRecurrenceUi.Preset.EveryDay).savedOver(storedTiming)
+        val saved = thursdayDraft(recurrenceUi = EventRecurrenceUi.Preset.EveryDay, isRecurrenceEdited = true)
+            .savedOver(storedTiming)
 
         assertEquals(RecurrenceRule(freq = Frequency.Daily), saved.recurrenceRule)
         assertEquals(exDates, saved.exDates)
@@ -120,9 +123,31 @@ class EventDraftExtTest {
 
     @Test
     fun removedRecurrence_removesTheRule() {
-        val saved = thursdayDraft(recurrenceUi = null).savedOver(storedTiming)
+        val saved = thursdayDraft(recurrenceUi = null, isRecurrenceEdited = true).savedOver(storedTiming)
 
         assertNull(saved.recurrenceRule)
+    }
+
+    @Test
+    fun removedRecurrence_onAnUnsupportedRule_removesTheRule() {
+        // WKST isn't supported by the form, so it shows no recurrence; picking "None" must still remove it
+        val unsupported = weeklyOnMonday.copy(weekStart = DayOfWeek.SUNDAY)
+
+        val saved = thursdayDraft(recurrenceUi = null, isRecurrenceEdited = true)
+            .savedOver(storedTiming.copy(recurrenceRule = unsupported))
+
+        assertNull(saved.recurrenceRule)
+    }
+
+    @Test
+    fun untouchedUnsupportedRecurrence_withAMovedStartDate_keepsTheStoredRule() {
+        // Monthly on the 8th is unsupported from a start on the 5th, but the moved start reads it back: the untouched rule stays
+        val monthlyOnThe8th = storedTiming.copy(recurrenceRule = RecurrenceRule(freq = Frequency.Monthly, byMonthDay = listOf(8)))
+
+        val saved = thursdayDraft(recurrenceUi = null).savedOver(monthlyOnThe8th)
+
+        assertEquals(monthlyOnThe8th.recurrenceRule, saved.recurrenceRule)
+        assertEquals(exDates, saved.exDates)
     }
 
     @Test
@@ -132,7 +157,7 @@ class EventDraftExtTest {
         assertNull(saved.recurrenceRule)
     }
 
-    private fun thursdayDraft(recurrenceUi: EventRecurrenceUi?) = EventDraft(
+    private fun thursdayDraft(recurrenceUi: EventRecurrenceUi?, isRecurrenceEdited: Boolean = false) = EventDraft(
         title = "Meeting",
         color = null,
         calendarId = "1",
@@ -142,6 +167,7 @@ class EventDraftExtTest {
         end = LocalDateTime(2026, 1, 8, 11, 0),
         endTimeZone = zone,
         recurrenceUi = recurrenceUi,
+        isRecurrenceEdited = isRecurrenceEdited,
         location = null,
         attendees = emptyList(),
         initialOrganizer = null,

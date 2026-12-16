@@ -42,6 +42,7 @@ import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.Alarm
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.AlarmTrigger
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.EventAlarm
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.TriggerRelation
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.UiRecurrence
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.uiRecurrence
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -145,9 +146,10 @@ fun EventFormState.bounds(): EventBounds = with(dateAndTimeState) {
 
 /**
  * The [currentTiming] timing moved to the form's bounds, keeping its exception and extra dates.
- * Its rule is only rebuilt when the form's recurrence differs from the stored rule read from the new start date: KMP
- * rewrites the series on any rule change, but the form's days are relative to the start date, so a moved start date
- * must move them too (an "on the day" rule follows the new day).
+ * Its rule is only rebuilt when the recurrence changed: either the user picked one ([EventDraft.isRecurrenceEdited]),
+ * or an untouched recurrence reads differently from the stored rule at the new start date — KMP rewrites the series on
+ * any rule change, but the form's days are relative to the start date, so a moved start date must move them too (an
+ * "on the day" rule follows the new day). An untouched rule the form can't show is always kept.
  */
 private fun EventDraft.createEventTiming(currentTiming: EventTiming): EventTiming {
     val timing = currentTiming.copy(bounds = bounds())
@@ -155,8 +157,19 @@ private fun EventDraft.createEventTiming(currentTiming: EventTiming): EventTimin
     return timing.copy(recurrenceRule = recurrenceUi?.toRecurrenceRule(timing))
 }
 
-/** Whether saving this draft over [currentTiming] keeps its rule, read from the draft's start date (see [createEventTiming]). */
+/** Whether saving this draft over [currentTiming] keeps its rule (see [createEventTiming]). */
 fun EventDraft.isRecurrenceEqualWhenUpdatedTo(currentTiming: EventTiming): Boolean {
+    // We detect recurrence edition to avoid overriding both scenarios we can't detect otherwise.
+    // | Scenario (initial state, user action)            | What we want to avoid                                                  |
+    // |--------------------------------------------------|------------------------------------------------------------------------|
+    // | Unsupported rule, user only moves the start date | re-read may come back non-null → null != <rule> → rule wrongly deleted |
+    // | Unsupported rule, user taps "None"               | null == null → "unchanged" → rule kept wrongly                         |
+    if (isRecurrenceEdited) return false
+
+    // An untouched rule the form can't show is kept, whichever way the new start date reads it back
+    if (currentTiming.uiRecurrence is UiRecurrence.Unsupported) return true
+
+    // We need to check if the recurrence has changed because the user could've changed its event start date
     val timing = currentTiming.copy(bounds = bounds())
     return recurrenceUi == timing.uiRecurrence.toEventRecurrenceUi()
 }

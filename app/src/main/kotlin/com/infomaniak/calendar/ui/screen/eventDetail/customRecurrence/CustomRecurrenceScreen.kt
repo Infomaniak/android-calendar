@@ -62,7 +62,7 @@ fun CustomRecurrenceScreen(
         firstDayOfWeek = { firstDayOfWeek },
         recurrenceText = { formState.formatRecurrence(recurrenceState.toEventRecurrenceUi()) },
         onSubmit = {
-            formState.recurrenceUi = recurrenceState.toEventRecurrenceUi()
+            formState.pickRecurrence(recurrenceState.toEventRecurrenceUi())
             goBack()
         },
         goBack = goBack,
