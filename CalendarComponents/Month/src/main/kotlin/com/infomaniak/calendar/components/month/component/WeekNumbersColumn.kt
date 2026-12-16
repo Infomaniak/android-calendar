@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -64,10 +65,12 @@ internal fun WeekNumbersColumn(
                 ) {
                     Text(
                         text = stringResource(R.string.weekHeaderWeekNumber, weekNumber),
-                        style = MonthDefaults.DayNumberStyle,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         softWrap = false,
+                        // Centred on the day numbers' line even when taller than it.
+                        modifier = Modifier.wrapContentHeight(unbounded = true),
                     )
                 }
             }
@@ -80,7 +83,7 @@ internal fun WeekNumbersColumn(
 internal fun weekNumbersColumnWidth(): Dp {
     val textMeasurer = rememberTextMeasurer()
     val widestLabel = stringResource(R.string.weekHeaderWeekNumber, WIDEST_WEEK_NUMBER)
-    val style = MonthDefaults.DayNumberStyle
+    val style = MaterialTheme.typography.bodyMedium
     val density = LocalDensity.current
     val labelWidth = remember(widestLabel, style, density) {
         with(density) { textMeasurer.measure(widestLabel, style).size.width.toDp() }
