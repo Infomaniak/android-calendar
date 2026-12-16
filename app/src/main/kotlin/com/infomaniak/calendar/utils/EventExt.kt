@@ -35,7 +35,7 @@ import com.infomaniak.multiplatform_calendar.core.domain.model.event.TimeBlockin
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.AlarmAction
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.AlarmTrigger
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.EventAlarm
-import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.toUiRecurrence
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.uiRecurrence
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.toLocalizedRecurrenceString
 import com.infomaniak.multiplatform_core.account.domain.model.AccountId
 import kotlinx.datetime.LocalDateTime
@@ -62,7 +62,7 @@ fun Event.toEventDetailUi(
         // Read like the save reads the edit data's timing, so an untouched recurrence is kept (see EventDraft.applyTo)
         EventDetailRecurrence.Recurrence(
             getText = ::toLocalizedRecurrenceString,
-            recurrenceUi = timing.recurrenceRule.toUiRecurrence(timing).toEventRecurrenceUi(),
+            recurrenceUi = timing.uiRecurrence.toEventRecurrenceUi(),
             isRecurrenceEqualWhenUpdated = { draft -> draft.isRecurrenceEqualWhenUpdatedTo(timing) },
         )
     } else {

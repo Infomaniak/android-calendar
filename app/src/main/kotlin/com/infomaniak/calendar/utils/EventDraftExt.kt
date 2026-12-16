@@ -42,11 +42,9 @@ import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.Alarm
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.AlarmTrigger
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.EventAlarm
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.TriggerRelation
-import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.toUiRecurrence
-import kotlinx.datetime.DateTimeUnit
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.uiRecurrence
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.plus
 
 val EventDraft.typedCalendarId: CalendarId get() = CalendarId(calendarId)
 
@@ -160,7 +158,7 @@ private fun EventDraft.createEventTiming(currentTiming: EventTiming): EventTimin
 /** Whether saving this draft over [currentTiming] keeps its rule, read from the draft's start date (see [createEventTiming]). */
 fun EventDraft.isRecurrenceEqualWhenUpdatedTo(currentTiming: EventTiming): Boolean {
     val timing = currentTiming.copy(bounds = bounds())
-    return recurrenceUi == timing.recurrenceRule.toUiRecurrence(timing).toEventRecurrenceUi()
+    return recurrenceUi == timing.uiRecurrence.toEventRecurrenceUi()
 }
 
 /** The bounds of an event edited from [start] to [end], both included, when it [isAllDay]. */
