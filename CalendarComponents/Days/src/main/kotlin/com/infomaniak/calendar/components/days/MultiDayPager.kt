@@ -35,7 +35,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -49,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
@@ -61,6 +59,7 @@ import com.infomaniak.calendar.components.days.component.HourLabelOverhang
 import com.infomaniak.calendar.components.days.component.HourLabels
 import com.infomaniak.calendar.components.days.component.HourLines
 import com.infomaniak.calendar.components.days.component.PagerAlignedPages
+import com.infomaniak.calendar.components.days.component.WeekNumberGutter
 import com.infomaniak.calendar.components.days.component.allday.MultiDayAllDayBand
 import com.infomaniak.calendar.components.days.component.minuteOfDay
 import com.infomaniak.calendar.components.days.component.rememberDayHoldState
@@ -85,7 +84,6 @@ import com.infomaniak.calendar.components.foundation.utils.FollowSelectedPage
 import com.infomaniak.calendar.components.foundation.utils.HorizontalGridLine
 import com.infomaniak.calendar.components.foundation.utils.onlyHorizontalAndTop
 import com.infomaniak.calendar.components.foundation.utils.verticalEndDivider
-import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.core.common.utils.today
 import com.infomaniak.core.ui.compose.basics.onlyHorizontal
 import com.infomaniak.designsystem.core.theme.EsdsTheme
@@ -358,18 +356,9 @@ private fun OverlaidHeaders(
     ) {
         Column(modifier = Modifier.padding(contentPadding.onlyHorizontal())) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.width(TimelineDefaults.HourGutterWidth)) {
-                    if (showWeekNumbers) {
-                        Text(
-                            text = stringResource(
-                                R.string.weekHeaderWeekNumber,
-                                weekNumbering.weekOf(firstVisibleDate).weekNumber,
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+                WeekNumberGutter(
+                    weekNumber = if (showWeekNumbers) weekNumbering.weekOf(firstVisibleDate).weekNumber else null,
+                )
 
                 PagerAlignedPages(pagerState = pagerState, modifier = Modifier.weight(1f)) { page ->
                     DaysRow(dates = pages.datesOf(page)) { date ->
