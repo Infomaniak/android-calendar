@@ -38,7 +38,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import com.infomaniak.scrollpicker.R as RPicker
 
-private val ReminderQuantityRange = 1..99
+private val ReminderQuantityRange = 0..99
 private val DefaultAllDayReminderTime = LocalTime(9, 0)
 
 /**
