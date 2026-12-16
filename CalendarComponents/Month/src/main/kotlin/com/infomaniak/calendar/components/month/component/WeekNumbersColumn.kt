@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -38,6 +37,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import com.infomaniak.calendar.components.foundation.component.WeekNumberText
+import com.infomaniak.calendar.components.foundation.component.WeekNumberTextStyle
 import com.infomaniak.calendar.components.month.layout.MonthDefaults
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.designsystem.core.theme.EsdsTheme
@@ -63,15 +64,8 @@ internal fun WeekNumbersColumn(
                         .padding(top = MonthDefaults.DayNumberPadding.calculateTopPadding())
                         .height(MonthDefaults.DayNumberSize),
                 ) {
-                    Text(
-                        text = stringResource(R.string.weekHeaderWeekNumber, weekNumber),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        softWrap = false,
-                        // Centred on the day numbers' line even when taller than it.
-                        modifier = Modifier.wrapContentHeight(unbounded = true),
-                    )
+                    // Centred on the day numbers' line even when taller than it.
+                    WeekNumberText(weekNumber, Modifier.wrapContentHeight(unbounded = true))
                 }
             }
         }
@@ -83,7 +77,7 @@ internal fun WeekNumbersColumn(
 internal fun weekNumbersColumnWidth(): Dp {
     val textMeasurer = rememberTextMeasurer()
     val widestLabel = stringResource(R.string.weekHeaderWeekNumber, WIDEST_WEEK_NUMBER)
-    val style = MaterialTheme.typography.bodyMedium
+    val style = WeekNumberTextStyle
     val density = LocalDensity.current
     val labelWidth = remember(widestLabel, style, density) {
         with(density) { textMeasurer.measure(widestLabel, style).size.width.toDp() }
