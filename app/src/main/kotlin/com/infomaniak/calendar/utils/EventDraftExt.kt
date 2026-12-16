@@ -45,7 +45,6 @@ import com.infomaniak.multiplatform_calendar.core.domain.model.event.alarm.Trigg
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
 
 val EventDraft.typedCalendarId: CalendarId get() = CalendarId(calendarId)
@@ -138,11 +137,11 @@ suspend fun EventDraft.toNewEventEditData(
 fun List<AttendeeUi>.toAttendeeEdit(): List<AttendeeEdit> = map { AttendeeEdit(email = it.email, displayName = it.displayName) }
 
 /** The bounds the form describes, knowing it shows the last day of an all-day event where KMP expects the day after it. */
-fun EventDraft.bounds(): EventBounds = eventBounds(isAllDay, start, startTimeZone, end, endTimeZone)
+private fun EventDraft.bounds(): EventBounds = eventBounds(isAllDay, start, startTimeZone, end, endTimeZone)
 
 /** The bounds the form's dates and times describe, without reading its other fields. */
 fun EventFormState.bounds(): EventBounds = with(dateAndTimeState) {
-    eventBounds(isAllDay, start.date.atTime(start.time), start.timeZone, end.date.atTime(end.time), end.timeZone)
+    eventBounds(isAllDay, start.dateTime, start.timeZone, end.dateTime, end.timeZone)
 }
 
 /** The bounds of an event edited from [start] to [end], both included, when it [isAllDay]. */
