@@ -79,7 +79,7 @@ private fun EventColors.toEventColorChoice(): EventColorChoice = if (sourceColor
 
 private fun EventTiming.toDetailTiming(isStart: Boolean): EventDetailTiming = when (val bounds = bounds) {
     is EventBounds.AllDay -> EventDetailTiming.Floating(
-        LocalDateTime(date = if (isStart) bounds.start else bounds.end, time = LocalTime(0, 0)),
+        LocalDateTime(date = if (isStart) bounds.start else bounds.endInclusive, time = LocalTime(0, 0)),
     )
     is EventBounds.Floating -> EventDetailTiming.Floating(if (isStart) bounds.start else bounds.end)
     is EventBounds.Zoned -> (if (isStart) bounds.start else bounds.end).let {

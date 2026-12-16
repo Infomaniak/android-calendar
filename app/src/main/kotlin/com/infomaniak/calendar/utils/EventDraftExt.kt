@@ -153,7 +153,7 @@ fun eventBounds(
     end: LocalDateTime,
     endTimeZone: TimeZone,
 ): EventBounds = if (isAllDay) {
-    EventBounds.AllDay(start = start.date, end = end.date.plus(1, DateTimeUnit.DAY))
+    EventBounds.AllDay(start = start.date, endInclusive = end.date)
 } else {
     EventBounds.Zoned(start = ZonedWallClock(start, startTimeZone), end = ZonedWallClock(end, endTimeZone))
 }

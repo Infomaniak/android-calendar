@@ -52,13 +52,11 @@ import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.core.common.utils.today
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Clock
-import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
-import kotlinx.datetime.minus
 import kotlinx.datetime.toInstant
 import kotlinx.parcelize.Parcelize
 import kotlin.time.Clock
@@ -81,7 +79,7 @@ internal fun DateAndTime(
             Text(
                 text = if (isAllDay) {
                     // Dates coming from KMP are exclusive so we need to subtract one day from the date to make it inclusive
-                    formatDateRange(startAtLocale.date, endAtLocale.date - DatePeriod(days = 1))
+                    formatDateRange(startAtLocale.date, endAtLocale.date)
                 } else {
                     formatDateTimeRange(startAtLocale, endAtLocale)
                 },
