@@ -24,6 +24,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.eventdetail.component.dialog.PresetAlertDialog
@@ -41,7 +42,8 @@ internal fun RecurrencePresetDialog(
     PresetAlertDialog(onDismissRequest) {
         val colors = ListItemDefaults.colors(containerColor = AlertDialogDefaults.containerColor)
 
-        RecurrencePreset.entries.take(5).forEach { preset ->
+        val presets = remember { RecurrencePreset.entries.filterNot { it == RecurrencePreset.Custom } }
+        presets.forEach { preset ->
             val isSelected = selectedItem == preset.eventRecurrenceUi
 
             ListItem(
