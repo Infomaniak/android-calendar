@@ -105,7 +105,7 @@ fun EventEditScreen(
             isRecurring = eventDetailUiState.eventDetail.isRecurring,
             isRecurrenceEqualWhenUpdated = when (val recurrence = eventDetailUiState.eventDetail.recurrence) {
                 is EventDetailRecurrence.Recurrence -> recurrence.isRecurrenceEqualWhenUpdated
-                EventDetailRecurrence.Single -> { _ -> false }
+                EventDetailRecurrence.Single -> { _ -> true }
             },
         )
     } else {
@@ -166,7 +166,7 @@ private fun EventEditScreen(
                 hasExistingRecurrenceChanged = {
                     if (uiState !is EventEditScreenState.Success) return@SubmitTopAppBar false
 
-                    uiState.isRecurrenceEqualWhenUpdated(uiState.eventFormState.toEventDraft())
+                    !uiState.isRecurrenceEqualWhenUpdated(uiState.eventFormState.toEventDraft())
                 },
             )
         },
@@ -208,7 +208,7 @@ private sealed interface EventEditScreenState {
         val eventFormState: EventFormState,
         val initialDraft: EventDraft,
         val isRecurring: Boolean,
-        val isRecurrenceEqualWhenUpdated: (EventDraft) -> Boolean = { false },
+        val isRecurrenceEqualWhenUpdated: (EventDraft) -> Boolean = { true },
     ) : EventEditScreenState
 }
 

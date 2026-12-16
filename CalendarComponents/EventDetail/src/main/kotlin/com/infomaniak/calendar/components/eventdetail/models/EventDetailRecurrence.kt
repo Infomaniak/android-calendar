@@ -26,7 +26,7 @@ sealed interface EventDetailRecurrence {
 
     /**
      * [recurrenceUi] is the recurrence the edit form starts with, `null` when the form can't show it.
-     * [isRecurrenceEqualWhenUpdated] tells whether saving a draft would change the recurrence, which a single occurrence can't carry.
+     * [isRecurrenceEqualWhenUpdated] tells whether saving a draft keeps the recurrence, because a single occurrence can't carry a changed one.
      */
     @Immutable
     data class Recurrence(

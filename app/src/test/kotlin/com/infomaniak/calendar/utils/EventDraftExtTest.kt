@@ -95,8 +95,8 @@ class EventDraftExtTest {
         val onThe5th = thursdayDraft(recurrenceUi = EventRecurrenceUi.Preset.EveryMonth)
             .copy(start = LocalDateTime(2026, 1, 5, 10, 0), end = LocalDateTime(2026, 1, 5, 11, 0))
 
-        assertFalse(onThe5th.isRecurrenceEqualWhenUpdatedTo(monthlyOnThe5th))
-        assertTrue(thursdayDraft(recurrenceUi = EventRecurrenceUi.Preset.EveryMonth).isRecurrenceEqualWhenUpdatedTo(monthlyOnThe5th))
+        assertTrue(onThe5th.isRecurrenceEqualWhenUpdatedTo(monthlyOnThe5th))
+        assertFalse(thursdayDraft(recurrenceUi = EventRecurrenceUi.Preset.EveryMonth).isRecurrenceEqualWhenUpdatedTo(monthlyOnThe5th))
     }
 
     @Test

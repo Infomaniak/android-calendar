@@ -153,14 +153,14 @@ fun EventFormState.bounds(): EventBounds = with(dateAndTimeState) {
  */
 private fun EventDraft.createEventTiming(currentTiming: EventTiming): EventTiming {
     val timing = currentTiming.copy(bounds = bounds())
-    if (!isRecurrenceEqualWhenUpdatedTo(currentTiming)) return timing
+    if (isRecurrenceEqualWhenUpdatedTo(currentTiming)) return timing
     return timing.copy(recurrenceRule = recurrenceUi?.toRecurrenceRule(timing))
 }
 
-/** Whether saving this draft over [currentTiming] rewrites its rule, read from the draft's start date (see [createEventTiming]). */
+/** Whether saving this draft over [currentTiming] keeps its rule, read from the draft's start date (see [createEventTiming]). */
 fun EventDraft.isRecurrenceEqualWhenUpdatedTo(currentTiming: EventTiming): Boolean {
     val timing = currentTiming.copy(bounds = bounds())
-    return recurrenceUi != timing.recurrenceRule.toUiRecurrence(timing).toEventRecurrenceUi()
+    return recurrenceUi == timing.recurrenceRule.toUiRecurrence(timing).toEventRecurrenceUi()
 }
 
 /** The bounds of an event edited from [start] to [end], both included, when it [isAllDay]. */
