@@ -64,7 +64,7 @@ internal fun RecurrencePresetDialog(
     }
 }
 
-enum class RecurrencePreset(val label: @Composable () -> String, internal val eventRecurrenceUi: EventRecurrenceUi?) {
+internal enum class RecurrencePreset(val label: @Composable () -> String, internal val eventRecurrenceUi: EventRecurrenceUi?) {
     None({ stringResource(R.string.recurrenceNone) }, null),
     EveryDay({ stringResource(R.string.recurrenceFrequencyDaily) }, EventRecurrenceUi.Preset.EveryDay),
     EveryWeek({ stringResource(R.string.recurrenceFrequencyWeekly) }, EventRecurrenceUi.Preset.EveryWeek),

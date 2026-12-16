@@ -94,7 +94,7 @@ fun EventForm(
     onLocationClick: () -> Unit,
     onTimeZoneClick: (isStart: Boolean) -> Unit,
     onCustomReminderClick: () -> Unit,
-    onRecurrenceClick: (RecurrencePreset) -> Unit,
+    onCustomRecurrenceClick: () -> Unit,
     onGenerateKMeetUrl: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
@@ -234,7 +234,10 @@ fun EventForm(
         RecurrencePresetDialog(
             selectedItem = state.recurrenceUi,
             onRecurrenceClick = {
-                onRecurrenceClick(it)
+                when (it) {
+                    RecurrencePreset.Custom -> onCustomRecurrenceClick()
+                    else -> state.setRecurrenceUi(it)
+                }
                 isRecurrencePresetDialogVisible = false
             },
             onDismissRequest = { isRecurrencePresetDialogVisible = false },
@@ -385,7 +388,7 @@ private fun Preview() {
                 onLocationClick = {},
                 onTimeZoneClick = {},
                 onCustomReminderClick = {},
-                onRecurrenceClick = {},
+                onCustomRecurrenceClick = {},
                 onGenerateKMeetUrl = {},
                 contentPadding = PaddingValues(16.dp),
             )

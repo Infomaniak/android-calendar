@@ -40,7 +40,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
-import com.infomaniak.calendar.components.eventdetail.component.recurrence.RecurrencePreset
 import com.infomaniak.calendar.components.eventdetail.form.EventForm
 import com.infomaniak.calendar.components.eventdetail.form.EventFormState
 import com.infomaniak.calendar.components.eventdetail.models.EventDraft
@@ -175,12 +174,7 @@ private fun EventEditScreen(
                     onLocationClick = navigation.goToLocationSearch,
                     onTimeZoneClick = navigation.goToTimeZoneSearch,
                     onCustomReminderClick = navigation.goToCustomReminder,
-                    onRecurrenceClick = {
-                        when (it) {
-                            RecurrencePreset.Custom -> navigation.goToCustomRecurrence()
-                            else -> uiState.eventFormState.setRecurrenceUi(it)
-                        }
-                    },
+                    onCustomRecurrenceClick = navigation.goToCustomRecurrence,
                     onGenerateKMeetUrl = onGenerateKMeetUrl,
                     modifier = Modifier.verticalScroll(scrollState),
                     contentPadding = contentPadding + Dimens.EventDetailScreensHorizontalPadding,

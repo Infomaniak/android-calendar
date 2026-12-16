@@ -154,7 +154,7 @@ class EventFormState(
         }
     }
 
-    fun setRecurrenceUi(recurrencePreset: RecurrencePreset) {
+    internal fun setRecurrenceUi(recurrencePreset: RecurrencePreset) {
         recurrenceUi = recurrencePreset.eventRecurrenceUi
     }
 
