@@ -27,6 +27,8 @@ import java.util.Locale
 
 private const val FULL_DATE_SKELETON = "EEEEdMMMM"
 private const val FULL_DATE_WITH_YEAR_SKELETON = "yEEEEdMMMM"
+private const val DAY_AND_FULL_MONTH_SKELETON = "dMMMM"
+private const val DAY_AND_FULL_MONTH_WITH_YEAR_SKELETON = "ydMMMM"
 private const val SHORT_DATE_SKELETON = "dMMM"
 private const val SHORT_DATE_WITH_YEAR_SKELETON = "ydMMM"
 
@@ -37,11 +39,21 @@ private const val SHORT_DATE_WITH_YEAR_PATTERN = "d MMM y"
 //region Exposed formatting methods
 /** `W` */
 @Composable
-fun DayOfWeek.formatNarrowDayName(): String = toJavaDayOfWeek().getDisplayName(TextStyle.NARROW_STANDALONE, currentLocale())
+fun DayOfWeek.formatNarrowDayName(): String = formatNarrowDayName(currentLocale())
+
+/** `W` */
+fun DayOfWeek.formatNarrowDayName(locale: Locale): String = toJavaDayOfWeek().getDisplayName(TextStyle.NARROW_STANDALONE, locale)
+
+/** `wednesday`, for non-standalone uses */
+@Composable
+fun DayOfWeek.formatFullDayName(): String {
+    val locale = currentLocale()
+    return toJavaDayOfWeek().getDisplayName(TextStyle.FULL, locale)
+}
 
 /** `Wednesday` */
 @Composable
-fun DayOfWeek.formatFullDayName(): String {
+fun DayOfWeek.formatFullDayStandaloneName(): String {
     val locale = currentLocale()
     return toJavaDayOfWeek().getDisplayName(TextStyle.FULL_STANDALONE, locale).titlecaseFirstChar(locale)
 }
@@ -62,6 +74,18 @@ fun LocalDate.formatDayWithShortMonth(): String {
     val locale = currentLocale()
 
     return toJavaLocalDate().format(fixedFormatter(DAY_WITH_SHORT_MONTH_PATTERN, locale)).titlecaseFirstChar(locale)
+}
+
+/** `January 1`, or `1 janvier` in French. */
+@Composable
+fun LocalDate.formatDayAndFullMonth(): String {
+    return toJavaLocalDate().format(localizedFormatter(DAY_AND_FULL_MONTH_SKELETON, currentLocale()))
+}
+
+/** `January 1 2026`, or `1 janvier 2026` in French. */
+@Composable
+fun LocalDate.formatDayAndFullMonthWithYear(): String {
+    return toJavaLocalDate().format(localizedFormatter(DAY_AND_FULL_MONTH_WITH_YEAR_SKELETON, currentLocale()))
 }
 
 /** `Wednesday, May 20, 2026`, for labels that have to stand on their own such as content descriptions. */

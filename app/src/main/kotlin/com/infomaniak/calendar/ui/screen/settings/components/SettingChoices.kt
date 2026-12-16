@@ -24,7 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.R
-import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatFullDayName
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatFullDayStandaloneName
 import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import com.infomaniak.designsystem.icons.symbols.Symbol
 import kotlinx.datetime.DayOfWeek
@@ -77,7 +77,7 @@ private fun Preview() {
         SettingChoices(
             items = DayOfWeek.entries,
             selectedItem = { DayOfWeek.MONDAY },
-            itemLabel = { it.formatFullDayName() },
+            itemLabel = { it.formatFullDayStandaloneName() },
             onItemClick = {},
             goBack = {},
             title = stringResource(R.string.generalSettingsStartOfWeekLabel),

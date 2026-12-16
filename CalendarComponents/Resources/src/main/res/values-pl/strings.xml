@@ -118,6 +118,23 @@
     <string name="planningNothingPlanned">Nic zaplanowanego</string>
     <string name="privateLabel">Prywatne</string>
     <string name="publicLabel">Publiczne</string>
+    <string name="recurrenceEnd">Kończy się</string>
+    <string name="recurrenceEndAfter">Po określonej liczbie powtórzeń</string>
+    <string name="recurrenceEndNever">Nigdy</string>
+    <plurals name="recurrenceEndOccurrences">
+        <item quantity="one">raz</item>
+        <item quantity="few">razy</item>
+        <item quantity="many">razy</item>
+        <item quantity="other">razy</item>
+    </plurals>
+    <string name="recurrenceEndUntil">Do określonej daty</string>
+    <string name="recurrenceEndUntilTemplate">Do %s</string>
+    <string name="recurrenceEvery">Co</string>
+    <string name="recurrencePatternDate">Dnia %s</string>
+    <string name="recurrencePatternDayOfMonth">Dnia %d.</string>
+    <string name="recurrencePatternFirstWeekday">Pierwsze wystąpienie: %s</string>
+    <string name="recurrencePatternInMonth">W ciągu %1$s, %2$s</string>
+    <string name="recurrencePatternLastWeekday">Ostatnie wystąpienie: %s</string>
     <string name="reminderTitle">Przypomnienie</string>
     <string name="roomFloorLabel">%s piętro</string>
     <plurals name="roomSeatsLabel">

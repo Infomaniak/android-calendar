@@ -1,0 +1,543 @@
+/*
+ * Infomaniak Calendar - Android
+ * Copyright (C) 2026 Infomaniak Network SA
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package com.infomaniak.calendar.components.eventdetail.form.component
+
+import android.annotation.SuppressLint
+import android.os.Parcelable
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButtonSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateSet
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.infomaniak.calendar.components.eventdetail.component.DateSelectionDialog
+import com.infomaniak.calendar.components.eventdetail.component.reminder.SectionTitle
+import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayAndFullMonth
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayAndFullMonthWithYear
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatFullDayName
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatFullMonthName
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatNarrowDayName
+import com.infomaniak.calendar.components.resources.R
+import com.infomaniak.designsystem.core.theme.EsdsTheme
+import com.infomaniak.designsystem.icons.EsdsIcons
+import com.infomaniak.designsystem.icons.symbols.Check
+import com.infomaniak.scrollpicker.ScrollPicker
+import com.infomaniak.scrollpicker.ScrollPickerDefaults
+import com.infomaniak.scrollpicker.ScrollPickerState
+import com.infomaniak.scrollpicker.allPluralForms
+import com.infomaniak.scrollpicker.durationPicker.BigDurationScrollPickerUnit
+import com.infomaniak.scrollpicker.durationPicker.DurationScrollPicker
+import com.infomaniak.scrollpicker.durationPicker.DurationScrollPickerState
+import com.infomaniak.scrollpicker.rememberWidestTextWidth
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+import kotlinx.parcelize.Parcelize
+import kotlin.enums.EnumEntries
+import com.infomaniak.scrollpicker.R as RPicker
+
+@Composable
+fun CustomRecurrence(
+    recurrenceState: RecurrenceState,
+    firstDayOfWeek: () -> DayOfWeek?,
+    recurrenceText: @Composable () -> String,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        RecurrenceText(recurrenceText)
+        RecurrenceSection(recurrenceState, firstDayOfWeek)
+        RecurrenceEndSection(recurrenceState)
+    }
+}
+
+@Composable
+private fun RecurrenceText(recurrenceText: @Composable () -> String) {
+    Text(
+        text = recurrenceText(),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize(),
+    )
+}
+
+@Composable
+private fun RecurrenceSection(
+    recurrenceState: RecurrenceState,
+    firstDayOfWeek: () -> DayOfWeek?,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        Header(stringResource(R.string.recurrenceEvery))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = CustomColors.EventFormItemContainerColor),
+            shape = MaterialTheme.shapes.large,
+        ) {
+            DurationScrollPicker(recurrenceState.durationState, modifier = Modifier.fillMaxWidth())
+        }
+
+        AnimatedContent(
+            targetState = recurrenceState.durationState.unit,
+            contentAlignment = Alignment.TopCenter,
+        ) { unit ->
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Spacer(modifier = Modifier.height(EsdsTheme.spacing.md))
+
+                when (unit) {
+                    BigDurationScrollPickerUnit.Day -> Unit
+                    BigDurationScrollPickerUnit.Week -> DayOfWeekPicker(
+                        firstDayOfWeek = firstDayOfWeek,
+                        selectedDays = recurrenceState.selectedDays,
+                    )
+                    BigDurationScrollPickerUnit.Month -> DayOfMonthPicker(
+                        date = recurrenceState.eventStartDate,
+                        selectedMonthDay = recurrenceState.selectedMonthDay,
+                    )
+                    BigDurationScrollPickerUnit.Year -> DayOfYearPicker(
+                        date = recurrenceState.eventStartDate,
+                        selectedYearDay = recurrenceState.selectedYearDay,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayOfWeekPicker(
+    firstDayOfWeek: () -> DayOfWeek?,
+    selectedDays: SnapshotStateSet<DayOfWeek>,
+    modifier: Modifier = Modifier,
+) {
+    val firstDay = firstDayOfWeek() ?: return
+    val locale = LocalLocale.current.platformLocale
+    val interactionSources = remember { List(7) { MutableInteractionSource() }.toMutableStateList() }
+
+    ButtonGroup(
+        modifier = modifier.fillMaxWidth(),
+        overflowIndicator = {}, // Never triggered since weights force all 7 items to fit
+    ) {
+        DayOfWeek.entries.startingOn(firstDay).forEach { day ->
+            customItem(
+                buttonGroupContent = {
+                    FilledTonalToggleButton(
+                        checked = day in selectedDays,
+                        onCheckedChange = { checked ->
+                            // Keeps the last selected day checked, because a weekly recurrence repeats on at least one day.
+                            if (checked) selectedDays.add(day) else if (selectedDays.size > 1) selectedDays.remove(day)
+                        },
+                        interactionSource = interactionSources[day.ordinal],
+                        buttonSize = ToggleButtonSize.ExtraSmall,
+                        modifier = Modifier
+                            .weight(1f)
+                            .animateWidth(interactionSources[day.ordinal]),
+                    ) {
+                        val fullDayName = day.formatFullDayName()
+                        Text(
+                            text = day.formatNarrowDayName(locale),
+                            modifier = Modifier.clearAndSetSemantics { contentDescription = fullDayName },
+                        )
+                    }
+                },
+                menuContent = {}, // Required by API, unused here
+            )
+        }
+    }
+}
+
+private fun EnumEntries<DayOfWeek>.startingOn(day: DayOfWeek): List<DayOfWeek> {
+    val days = this.toList()
+    val index = days.indexOf(day)
+    return days.drop(index) + days.take(index)
+}
+
+@SuppressLint("ComposeMutableParameters")
+@Composable
+private fun DayOfMonthPicker(
+    date: LocalDate,
+    selectedMonthDay: MutableState<DayRecurrenceType>,
+    modifier: Modifier = Modifier,
+) {
+    val dayOfMonth = date.day
+    val dayOfWeek = date.dayOfWeek
+
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap), modifier = modifier) {
+        Item(
+            checked = { selectedMonthDay.value == DayRecurrenceType.OnTheDay },
+            onCheckedChange = { selectedMonthDay.value = DayRecurrenceType.OnTheDay },
+            shapes = ListItemDefaults.segmentedShapes(0, 3),
+            text = stringResource(R.string.recurrencePatternDayOfMonth, dayOfMonth),
+        )
+        Item(
+            checked = { selectedMonthDay.value == DayRecurrenceType.FirstOccurrence },
+            onCheckedChange = { selectedMonthDay.value = DayRecurrenceType.FirstOccurrence },
+            shapes = ListItemDefaults.segmentedShapes(1, 3),
+            text = stringResource(R.string.recurrencePatternFirstWeekday, dayOfWeek.formatFullDayName()),
+        )
+        Item(
+            checked = { selectedMonthDay.value == DayRecurrenceType.LastOccurrence },
+            onCheckedChange = { selectedMonthDay.value = DayRecurrenceType.LastOccurrence },
+            shapes = ListItemDefaults.segmentedShapes(2, 3),
+            text = stringResource(R.string.recurrencePatternLastWeekday, dayOfWeek.formatFullDayName()),
+        )
+    }
+}
+
+@SuppressLint("ComposeMutableParameters")
+@Composable
+private fun DayOfYearPicker(
+    date: LocalDate,
+    selectedYearDay: MutableState<DayRecurrenceType>,
+    modifier: Modifier = Modifier,
+) {
+    val monthOfYear = date.month.formatFullMonthName()
+    val dayOfWeek = date.dayOfWeek.formatFullDayName()
+
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap), modifier = modifier) {
+        Item(
+            checked = { selectedYearDay.value == DayRecurrenceType.OnTheDay },
+            onCheckedChange = { selectedYearDay.value = DayRecurrenceType.OnTheDay },
+            shapes = ListItemDefaults.segmentedShapes(0, 3),
+            text = stringResource(R.string.recurrencePatternDate, date.formatDayAndFullMonth()),
+        )
+        Item(
+            checked = { selectedYearDay.value == DayRecurrenceType.FirstOccurrence },
+            onCheckedChange = { selectedYearDay.value = DayRecurrenceType.FirstOccurrence },
+            shapes = ListItemDefaults.segmentedShapes(1, 3),
+            text = inMonth(monthOfYear, stringResource(R.string.recurrencePatternFirstWeekday, dayOfWeek)),
+        )
+        Item(
+            checked = { selectedYearDay.value == DayRecurrenceType.LastOccurrence },
+            onCheckedChange = { selectedYearDay.value = DayRecurrenceType.LastOccurrence },
+            shapes = ListItemDefaults.segmentedShapes(2, 3),
+            text = inMonth(monthOfYear, stringResource(R.string.recurrencePatternLastWeekday, dayOfWeek)),
+        )
+    }
+}
+
+@Composable
+private fun inMonth(month: String, pattern: String): String {
+    val locale = LocalLocale.current.platformLocale
+    return stringResource(R.string.recurrencePatternInMonth, month, pattern.replaceFirstChar { it.lowercase(locale) })
+}
+
+@Composable
+private fun RecurrenceEndSection(recurrenceState: RecurrenceState, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        var isDatePickerVisible by rememberSaveable { mutableStateOf(false) }
+
+        Header(stringResource(R.string.recurrenceEnd))
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            Item(
+                text = stringResource(R.string.recurrenceEndNever),
+                checked = { recurrenceState.selectedEnd == RecurrenceEnd.Never },
+                onCheckedChange = { recurrenceState.selectedEnd = RecurrenceEnd.Never },
+                shapes = ListItemDefaults.segmentedShapes(0, 4),
+            )
+
+            Item(
+                text = stringResource(R.string.recurrenceEndAfter),
+                checked = { recurrenceState.selectedEnd == RecurrenceEnd.AfterNumberOfTime },
+                onCheckedChange = { recurrenceState.selectedEnd = RecurrenceEnd.AfterNumberOfTime },
+                shapes = ListItemDefaults.segmentedShapes(1, 4),
+            )
+
+            AnimatedVisibility(recurrenceState.selectedEnd == RecurrenceEnd.AfterNumberOfTime) {
+                SegmentedListItem(
+                    shapes = ListItemDefaults.segmentedShapes(2, 4),
+                    colors = CustomColors.EventFormItemColors,
+                    content = {
+                        OccurrenceLimitPicker(
+                            state = recurrenceState.occurrenceLimitPickerState,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    },
+                )
+            }
+
+            val isUntilDateSelected by remember { derivedStateOf { recurrenceState.selectedEnd is RecurrenceEnd.UntilDate } }
+            val date = (recurrenceState.selectedEnd as? RecurrenceEnd.UntilDate)?.date?.formatDayAndFullMonthWithYear()
+            val untilDateLabel = date
+                ?.let { stringResource(R.string.recurrenceEndUntilTemplate, it) }
+                ?: stringResource(R.string.recurrenceEndUntil)
+            Item(
+                text = untilDateLabel,
+                checked = { isUntilDateSelected },
+                onCheckedChange = {
+                    if (recurrenceState.selectedEnd !is RecurrenceEnd.UntilDate) {
+                        recurrenceState.selectedEnd = RecurrenceEnd.UntilDate(
+                            recurrenceState.durationState.unit.initialDate(recurrenceState.eventStartDate),
+                        )
+                    }
+                    isDatePickerVisible = true
+                },
+                shapes = ListItemDefaults.segmentedShapes(3, 4),
+            )
+
+            if (isDatePickerVisible) {
+                DateSelectionDialog(
+                    initialDate = (recurrenceState.selectedEnd as RecurrenceEnd.UntilDate).date,
+                    onDateSelected = { recurrenceState.selectedEnd = RecurrenceEnd.UntilDate(it) },
+                    onDismissRequest = { isDatePickerVisible = false },
+                    isSelectableDate = { it >= recurrenceState.eventStartDate },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OccurrenceLimitPicker(
+    state: ScrollPickerState,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        modifier = modifier,
+    ) {
+        ScrollPicker(
+            items = RecurrenceState.OccurrenceLimitRange.toList(),
+            contentDescription = stringResource(RPicker.string.contentDescriptionAmount),
+            state = state,
+            modifier = Modifier.width(ScrollPickerDefaults.MinWheelWidth),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            onInput = String::toIntOrNull,
+        )
+
+        OccurrenceLimitUnit(occurrenceLimit = { RecurrenceState.OccurrenceLimitRange.first + state.selectedIndex })
+    }
+}
+
+@Composable
+private fun OccurrenceLimitUnit(occurrenceLimit: () -> Int) {
+    val resources = LocalResources.current
+    val locale = resources.configuration.locales[0]
+    val allLabels = remember(resources, locale) {
+        resources.allPluralForms(R.plurals.recurrenceEndOccurrences, RecurrenceState.OccurrenceLimitRange)
+    }
+
+    Text(
+        text = pluralStringResource(R.plurals.recurrenceEndOccurrences, occurrenceLimit()),
+        style = ScrollPickerDefaults.textStyle,
+        textAlign = TextAlign.Center,
+        // Keeps the widest label's width. Otherwise, the row recenters the wheel when the label changes with the count.
+        modifier = Modifier.width(rememberWidestTextWidth(allLabels, ScrollPickerDefaults.textStyle)),
+    )
+}
+
+@Composable
+private fun Header(text: String, modifier: Modifier = Modifier) {
+    SectionTitle(
+        text = text,
+        modifier = modifier
+            .padding(horizontal = EsdsTheme.spacing.xl)
+            .padding(top = EsdsTheme.spacing.threeXl),
+    )
+}
+
+@Composable
+private fun Item(
+    shapes: ListItemShapes,
+    text: String,
+    checked: () -> Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: () -> Boolean = { true },
+) {
+    val isChecked = checked()
+
+    SegmentedListItem(
+        checked = isChecked,
+        onCheckedChange = onCheckedChange,
+        shapes = shapes,
+        modifier = modifier,
+        enabled = enabled(),
+        trailingContent = if (isChecked) ({ Icon(EsdsIcons.Check.Small, null) }) else null,
+        content = { Text(text) },
+        colors = CustomColors.EventFormItemColors,
+    )
+}
+
+private fun BigDurationScrollPickerUnit.initialDate(startDay: LocalDate): LocalDate {
+    val offset = when (this) {
+        BigDurationScrollPickerUnit.Day -> DatePeriod(days = 7)
+        BigDurationScrollPickerUnit.Week -> DatePeriod(months = 1)
+        BigDurationScrollPickerUnit.Month -> DatePeriod(years = 1)
+        BigDurationScrollPickerUnit.Year -> DatePeriod(years = 5)
+    }
+    return startDay + offset
+}
+
+@Stable
+class RecurrenceState(
+    internal val eventStartDate: LocalDate,
+    initialDurationQuantity: Int,
+    initialDurationUnit: BigDurationScrollPickerUnit,
+    initialEnd: RecurrenceEnd,
+    initialOccurrenceLimitIndex: Int,
+    initialSelectedDays: Set<DayOfWeek>,
+    initialSelectedMonthDay: DayRecurrenceType,
+    initialSelectedYearDay: DayRecurrenceType,
+) {
+    val durationState = DurationScrollPickerState(
+        units = BigDurationScrollPickerUnit.entries,
+        initialQuantity = initialDurationQuantity,
+        initialUnit = initialDurationUnit,
+    )
+
+    var selectedEnd by mutableStateOf(initialEnd)
+    val occurrenceLimitPickerState = ScrollPickerState(initialIndex = initialOccurrenceLimitIndex)
+
+    // Per unit states
+    // Week unit
+    val selectedDays = mutableStateSetOf<DayOfWeek>().apply { addAll(initialSelectedDays) }
+
+    // Month
+    val selectedMonthDay = mutableStateOf(initialSelectedMonthDay)
+
+    // Year
+    val selectedYearDay = mutableStateOf(initialSelectedYearDay)
+
+    companion object {
+        val OccurrenceLimitRange = 1..999
+
+        const val DefaultOccurrenceLimitIndex = 0
+        val DefaultDayRecurrenceType = DayRecurrenceType.OnTheDay
+        fun defaultSelectedDays(eventStartDate: LocalDate): Set<DayOfWeek> = setOf(eventStartDate.dayOfWeek)
+
+        val Saver = listSaver<RecurrenceState, Any?>(
+            save = {
+                listOf(
+                    it.eventStartDate,
+                    it.durationState.quantity,
+                    it.durationState.unit,
+                    it.selectedEnd,
+                    it.occurrenceLimitPickerState.selectedIndex,
+                    // TODO: Use autoSaver once on Compose 1.13+, SnapshotStateSet only parcels its first element before (b/537461421)
+                    ArrayList(it.selectedDays),
+                    it.selectedMonthDay.value,
+                    it.selectedYearDay.value,
+                )
+            },
+            restore = {
+                @Suppress("UNCHECKED_CAST")
+                RecurrenceState(
+                    eventStartDate = it[0] as LocalDate,
+                    initialDurationQuantity = it[1] as Int,
+                    initialDurationUnit = it[2] as BigDurationScrollPickerUnit,
+                    initialEnd = it[3] as RecurrenceEnd,
+                    initialOccurrenceLimitIndex = it[4] as Int,
+                    initialSelectedDays = (it[5] as ArrayList<DayOfWeek>).toSet(),
+                    initialSelectedMonthDay = it[6] as DayRecurrenceType,
+                    initialSelectedYearDay = it[7] as DayRecurrenceType,
+                )
+            },
+        )
+    }
+}
+
+sealed interface RecurrenceEnd : Parcelable {
+    @Parcelize
+    data object Never : RecurrenceEnd
+    @Parcelize
+    data object AfterNumberOfTime : RecurrenceEnd
+    @Parcelize
+    data class UntilDate(val date: LocalDate) : RecurrenceEnd
+}
+
+enum class DayRecurrenceType {
+    OnTheDay,
+    FirstOccurrence,
+    LastOccurrence,
+}
+
+@Preview
+@Composable
+private fun Preview() {
+    MaterialTheme {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+            CustomRecurrence(
+                modifier = Modifier.padding(16.dp),
+                firstDayOfWeek = { DayOfWeek.MONDAY },
+                recurrenceText = { "Every 2 days, forever" },
+                recurrenceState = remember {
+                    RecurrenceState(
+                        eventStartDate = LocalDate(2026, 1, 1),
+                        initialDurationQuantity = 2,
+                        initialDurationUnit = BigDurationScrollPickerUnit.Year,
+                        initialEnd = RecurrenceEnd.AfterNumberOfTime,
+                        initialOccurrenceLimitIndex = RecurrenceState.DefaultOccurrenceLimitIndex,
+                        initialSelectedDays = setOf(DayOfWeek.THURSDAY),
+                        initialSelectedMonthDay = RecurrenceState.DefaultDayRecurrenceType,
+                        initialSelectedYearDay = DayRecurrenceType.OnTheDay,
+                    )
+                },
+            )
+        }
+    }
+}
