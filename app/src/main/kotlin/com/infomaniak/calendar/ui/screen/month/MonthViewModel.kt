@@ -61,6 +61,9 @@ class MonthViewModel(
 ) : ViewModel() {
     val isLoadingEvents: Flow<Boolean> = syncEventsManager.isLoadingEvents
 
+    val showWeekNumbers: StateFlow<Boolean> = settingsDataValues.showWeekNumbers.flow
+        .stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5.seconds), initialValue = false)
+
     /** The last months laid out with their events, kept while other ones load, even across a resubscription. */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val packedMonths: StateFlow<MonthsUiState.Success?> = combine(

@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.event.hold.EventHoldState
 import com.infomaniak.calendar.components.event.hold.eventHoldArea
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
+import com.infomaniak.calendar.components.foundation.models.WeekNumbering
 import com.infomaniak.calendar.components.foundation.state.rememberToday
 import com.infomaniak.calendar.components.foundation.utils.horizontalBottomDivider
 import com.infomaniak.calendar.components.foundation.utils.onlyHorizontalAndTop
@@ -61,7 +62,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.onDay
 
 /**
- * A month: the weekday header over its weeks, [selectedDate] marked. The rows share the page's height above the bottom of
+ * A month: the weekday header over its weeks, [selectedDate] marked, each week numbered beside it by [weekNumbering]
+ * when given. The rows share the page's height above the bottom of
  * [contentPadding], unless that leaves them too short, where they scroll instead, that padding staying below the last one.
  */
 @Composable
@@ -74,17 +76,21 @@ internal fun MonthPage(
     contentPadding: PaddingValues = PaddingValues(),
     today: LocalDate = rememberToday().value,
     holdState: EventHoldState? = null,
+    weekNumbering: WeekNumbering? = null,
 ) {
     val layoutDirection = LocalLayoutDirection.current
+    val weekNumbersWidth = if (weekNumbering != null) weekNumbersColumnWidth() else 0.dp
     // We need to know if two pages are touching or if they are separated because some system padding is present. This is used to
-    // avoid drawing two vertical consecutive divider.
-    val touchesPreviousGrid = contentPadding.calculateStartPadding(layoutDirection) == 0.dp &&
+    // avoid drawing two vertical consecutive divider. The week numbers keep them apart too.
+    val touchesPreviousGrid = weekNumbering == null && contentPadding.calculateStartPadding(layoutDirection) == 0.dp &&
             contentPadding.calculateEndPadding(layoutDirection) == 0.dp
 
     Column(modifier.padding(contentPadding.onlyHorizontalAndTop())) {
-        WeekdayHeader(month.weeks.first().dates)
+        WeekdayHeader(month.weeks.first().dates, Modifier.padding(start = weekNumbersWidth))
         WeekRows(
             month = month,
+            weekNumbers = weekNumbering?.let { numbering -> month.weeks.map { numbering.weekOf(it.dates.first()).weekNumber } },
+            weekNumbersWidth = weekNumbersWidth,
             selectedDate = selectedDate,
             today = today,
             bottomPadding = contentPadding.calculateBottomPadding(),
@@ -121,6 +127,8 @@ private fun WeekdayHeader(dates: List<LocalDate>, modifier: Modifier = Modifier)
 @Composable
 private fun WeekRows(
     month: MonthUi,
+    weekNumbers: List<Int>?,
+    weekNumbersWidth: Dp,
     selectedDate: () -> LocalDate,
     today: LocalDate,
     bottomPadding: Dp,
@@ -132,34 +140,46 @@ private fun WeekRows(
 ) {
     val density = LocalDensity.current
 
-    BoxWithConstraints(modifier.eventHoldArea()) {
+    // A held event unfolds over the grid only, not over the week numbers.
+    BoxWithConstraints(modifier.eventHoldArea(PaddingValues(start = weekNumbersWidth))) {
         val laneMetrics = laneMetrics()
-        val rowsSize = IntSize(constraints.maxWidth, constraints.maxHeight - with(density) { bottomPadding.roundToPx() })
+        val rowsSize = with(density) {
+            IntSize(constraints.maxWidth - weekNumbersWidth.roundToPx(), constraints.maxHeight - bottomPadding.roundToPx())
+        }
         val rowHeights = monthRowHeights(rowsSize, month.weeks, laneMetrics)
         val laneCount = laneMetrics.laneCount(rowHeights.height)
+        val rowHeight = { index: Int ->
+            with(density) { (if (index == month.weeks.lastIndex) rowHeights.lastHeight else rowHeights.height).toDp() }
+        }
 
-        Column(
+        Row(
             Modifier
                 .verticalScroll(rememberScrollState(), enabled = holdState?.isHeld != true)
-                .padding(bottom = bottomPadding)
-                .outerGridEdges(touchesPreviousGrid),
+                .padding(bottom = bottomPadding),
         ) {
-            month.weeks.forEachIndexed { index, week ->
-                val height = if (index == month.weeks.lastIndex) rowHeights.lastHeight else rowHeights.height
-                MonthWeekRow(
-                    week = week,
-                    month = month.month,
-                    selectedDate = selectedDate,
-                    today = today,
-                    laneMetrics = laneMetrics,
-                    laneCount = laneCount,
-                    onDayClick = onDayClick,
-                    onEventClick = onEventClick,
-                    holdState = holdState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(with(density) { height.toDp() }),
-                )
+            if (weekNumbers != null) WeekNumbersColumn(weekNumbers, rowHeight, width = weekNumbersWidth)
+
+            Column(
+                Modifier
+                    .weight(1f)
+                    .outerGridEdges(touchesPreviousGrid),
+            ) {
+                month.weeks.forEachIndexed { index, week ->
+                    MonthWeekRow(
+                        week = week,
+                        month = month.month,
+                        selectedDate = selectedDate,
+                        today = today,
+                        laneMetrics = laneMetrics,
+                        laneCount = laneCount,
+                        onDayClick = onDayClick,
+                        onEventClick = onEventClick,
+                        holdState = holdState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(rowHeight(index)),
+                    )
+                }
             }
         }
     }
@@ -192,6 +212,12 @@ private fun PreviewSixWeeks() {
     PreviewMonthPage(mockPreviewMonth(previewSixWeeksMonth))
 }
 
+@Preview(name = "Week numbers")
+@Composable
+private fun PreviewWeekNumbers() {
+    PreviewMonthPage(mockPreviewMonth(previewFiveWeeksMonth), weekNumbering = WeekNumbering.ISO_8601)
+}
+
 @Preview(name = "Wider than tall", widthDp = 800, heightDp = 400)
 @Composable
 private fun PreviewLandscape() {
@@ -199,7 +225,11 @@ private fun PreviewLandscape() {
 }
 
 @Composable
-private fun PreviewMonthPage(month: MonthUi, contentPadding: PaddingValues = PaddingValues()) {
+private fun PreviewMonthPage(
+    month: MonthUi,
+    contentPadding: PaddingValues = PaddingValues(),
+    weekNumbering: WeekNumbering? = null,
+) {
     MaterialTheme {
         Surface {
             MonthPage(
@@ -209,6 +239,7 @@ private fun PreviewMonthPage(month: MonthUi, contentPadding: PaddingValues = Pad
                 onDayClick = {},
                 onEventClick = {},
                 contentPadding = contentPadding,
+                weekNumbering = weekNumbering,
             )
         }
     }
