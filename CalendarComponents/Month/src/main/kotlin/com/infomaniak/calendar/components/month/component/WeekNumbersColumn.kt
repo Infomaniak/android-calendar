@@ -36,7 +36,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.max
 import com.infomaniak.calendar.components.foundation.component.WeekNumberText
 import com.infomaniak.calendar.components.foundation.component.WeekNumberTextStyle
 import com.infomaniak.calendar.components.month.layout.MonthDefaults
@@ -56,15 +55,18 @@ internal fun WeekNumbersColumn(
 ) {
     Column(modifier.width(width)) {
         weekNumbers.forEachIndexed { index, weekNumber ->
-            Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.fillMaxWidth().height(rowHeight(index))) {
-                // Placed like a day's number in its cell, so both read on the same line.
+            Box(
+                contentAlignment = Alignment.TopCenter,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(rowHeight(index)),
+            ) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .padding(top = MonthDefaults.DayNumberPadding.calculateTopPadding())
                         .height(MonthDefaults.DayNumberSize),
                 ) {
-                    // Centred on the day numbers' line even when taller than it.
                     WeekNumberText(weekNumber, Modifier.wrapContentHeight(unbounded = true))
                 }
             }
@@ -83,11 +85,10 @@ internal fun weekNumbersColumnWidth(): Dp {
         with(density) { textMeasurer.measure(widestLabel, style).size.width.toDp() }
     }
 
-    return max(MIN_WIDTH, labelWidth + EsdsTheme.spacing.sm * 2)
+    return labelWidth + EsdsTheme.spacing.sm * 2
 }
 
 private const val WIDEST_WEEK_NUMBER = 53
-private val MIN_WIDTH = 40.dp
 
 @Preview
 @Composable
@@ -97,10 +98,4 @@ private fun Preview() {
             WeekNumbersColumn(weekNumbers = listOf(49, 50, 51, 52, 53), rowHeight = { 80.dp }, width = weekNumbersColumnWidth())
         }
     }
-}
-
-@Preview(name = "Large text", fontScale = 2f)
-@Composable
-private fun PreviewLargeText() {
-    Preview()
 }
