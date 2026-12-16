@@ -35,6 +35,9 @@ import com.infomaniak.calendar.components.event.hold.releaseHoldOnSecondPointer
 import com.infomaniak.calendar.components.event.hold.rememberEventHoldState
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.utils.FollowSelectedPage
+import com.infomaniak.calendar.components.foundation.utils.monthAt
+import com.infomaniak.calendar.components.foundation.utils.monthCount
+import com.infomaniak.calendar.components.foundation.utils.pageOf
 import com.infomaniak.calendar.components.month.component.MonthPage
 import com.infomaniak.calendar.components.month.model.MonthUi
 import com.infomaniak.calendar.components.month.preview.mockPreviewMonth
@@ -43,7 +46,6 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
-import kotlinx.datetime.monthsUntil
 import kotlinx.datetime.onDay
 import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
@@ -98,10 +100,6 @@ fun MonthPager(
         HeldEventOverlay(holdState, modifier = Modifier.matchParentSize(), contentPadding = contentPadding)
     }
 }
-
-private val ClosedRange<YearMonth>.monthCount: Int get() = start.monthsUntil(endInclusive) + 1
-private fun ClosedRange<YearMonth>.pageOf(month: YearMonth): Int = start.monthsUntil(month)
-private fun ClosedRange<YearMonth>.monthAt(page: Int): YearMonth = start.plus(page, DateTimeUnit.MONTH)
 
 @Preview
 @Composable
