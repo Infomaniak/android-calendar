@@ -36,10 +36,13 @@ import com.infomaniak.calendar.components.foundation.component.DayCircle
 import com.infomaniak.calendar.components.foundation.state.DateState
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 
+/** The width of a [DayIndicator], the column the days of the planning hang from. */
+internal val DayIndicatorWidth = 48.dp
+
 @Composable
 internal fun DayIndicator(dayName: String, dayNumber: Int, state: DateState, modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.width(48.dp),
+        modifier = modifier.width(DayIndicatorWidth),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(dayName, style = MaterialTheme.typography.bodyMedium)

@@ -18,6 +18,7 @@
 package com.infomaniak.calendar.components.planning
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,15 +26,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -51,6 +55,7 @@ import com.infomaniak.calendar.components.foundation.state.rememberToday
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortDayNameUppercase
 import com.infomaniak.calendar.components.planning.component.DayCurrentTimeLine
 import com.infomaniak.calendar.components.planning.component.DayIndicator
+import com.infomaniak.calendar.components.planning.component.DayIndicatorWidth
 import com.infomaniak.calendar.components.planning.component.currentTimeIndex
 import com.infomaniak.calendar.components.planning.component.emptyState.OtherDayEmptyState
 import com.infomaniak.calendar.components.planning.component.emptyState.TodayEmptyState
@@ -86,7 +91,11 @@ fun Planning(
             contentType = { index -> if (timeline.isWeekHeader(index)) ContentType.WeekHeader else ContentType.Day },
         ) { index ->
             if (timeline.isWeekHeader(index)) {
-                Text(timeline.weekAt(index).label(showWeekNumbers), modifier = Modifier.padding(bottom = EsdsTheme.spacing.xl))
+                WeekHeader(
+                    week = timeline.weekAt(index),
+                    showWeekNumbers = showWeekNumbers,
+                    modifier = Modifier.padding(bottom = EsdsTheme.spacing.xl),
+                )
             } else {
                 val date = timeline.dateAt(index)
                 Day(
@@ -175,12 +184,31 @@ private fun DayEvent(
 
 private enum class ContentType { WeekHeader, Day }
 
+/** The week number in the column of the day indicators below, then the week's dates beside it, where the events are. */
 @Composable
-private fun YearWeek.label(showWeekNumbers: Boolean): String {
-    val dateRange = stringResource(R.string.weekHeaderDateRange, firstDay.day, lastDay.day, monthDisplayName, year)
-    if (!showWeekNumbers) return dateRange
-    val week = stringResource(R.string.weekHeaderWeekNumber, weekNumber)
-    return "$week - $dateRange"
+private fun WeekHeader(week: YearWeek, showWeekNumbers: Boolean, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.lg),
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.width(DayIndicatorWidth)) {
+            if (showWeekNumbers) {
+                Text(
+                    text = stringResource(R.string.weekHeaderWeekNumber, week.weekNumber),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+
+        Text(
+            text = with(week) {
+                stringResource(R.string.weekHeaderDateRange, firstDay.day, lastDay.day, monthDisplayName, year)
+            },
+        )
+    }
 }
 
 @Preview
