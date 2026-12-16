@@ -83,8 +83,7 @@ private fun CustomRecurrenceScreen(
         topBar = {
             SubmitTopAppBar(
                 goBack = goBack,
-                onSubmit = { onSubmit() },
-                isRecurring = false,
+                onSubmit = onSubmit,
                 title = { Text(stringResource(R.string.customAlarmLabel)) },
             )
         },

@@ -65,7 +65,6 @@ private fun CustomReminderScreen(
                 goBack = goBack,
                 onSubmit = { state.toNotification()?.let(onSubmit) },
                 isSubmitEnabled = { state.amount != null },
-                isRecurring = false,
                 title = { Text(stringResource(RComponents.string.reminderTitle)) },
             )
         },

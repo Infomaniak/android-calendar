@@ -19,35 +19,93 @@ package com.infomaniak.calendar.ui.component.topAppBar
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventScope
+import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 
+/** Submits the form with a plain [onSubmit], for forms that don't edit a recurrent event. */
+@Composable
+fun SubmitTopAppBar(
+    goBack: () -> Unit,
+    onSubmit: () -> Unit,
+    modifier: Modifier = Modifier,
+    isSubmitEnabled: () -> Boolean = { true },
+    title: @Composable () -> Unit = {},
+) {
+    SubmitTopAppBar(
+        goBack = goBack,
+        modifier = modifier,
+        title = title,
+        submitButton = {
+            TopAppBarButtons.SaveButton(onClick = onSubmit, enabled = isSubmitEnabled)
+        },
+    )
+}
+
+/** Submits the form with the [RecurrentEventScope] the user picks when the edited event [isRecurring]. */
 @Composable
 fun SubmitTopAppBar(
     goBack: () -> Unit,
     onSubmit: (RecurrentEventScope) -> Unit,
     isRecurring: Boolean,
+    hasExistingRecurrenceChanged: () -> Boolean,
     modifier: Modifier = Modifier,
-    hasExistingRecurrenceChanged: () -> Boolean = { false },
     isSubmitEnabled: () -> Boolean = { true },
     title: @Composable () -> Unit = {},
 ) {
+    SubmitTopAppBar(
+        goBack = goBack,
+        modifier = modifier,
+        title = title,
+        submitButton = {
+            TopAppBarButtons.SubmitButton(
+                enabled = isSubmitEnabled,
+                onSubmit = onSubmit,
+                isRecurring = isRecurring,
+                hasExistingRecurrenceChanged = hasExistingRecurrenceChanged,
+            )
+        },
+    )
+}
+
+@Composable
+private fun SubmitTopAppBar(
+    goBack: () -> Unit,
+    title: @Composable () -> Unit,
+    submitButton: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     TopAppBar(
         navigationIcon = { TopAppBarButtons.BackButton(onClick = goBack) },
-        actions = {
-            Row(Modifier.padding(end = EsdsTheme.spacing.lg)) {
-                TopAppBarButtons.SubmitButton(
-                    enabled = isSubmitEnabled,
-                    onSubmit = onSubmit,
-                    isRecurring = isRecurring,
-                    hasExistingRecurrenceChanged = hasExistingRecurrenceChanged,
-                )
-            }
-        },
+        actions = { Row(Modifier.padding(end = EsdsTheme.spacing.lg)) { submitButton() } },
         title = title,
         modifier = modifier,
     )
+}
+
+@Preview
+@Composable
+private fun SubmitTopAppBarPreview() {
+    CalendarThemeForPreview {
+        SubmitTopAppBar(goBack = {}, onSubmit = {}, title = { Text("Title") })
+    }
+}
+
+@Preview
+@Composable
+private fun RecurrentSubmitTopAppBarPreview() {
+    CalendarThemeForPreview {
+        SubmitTopAppBar(
+            goBack = {},
+            onSubmit = {},
+            isRecurring = true,
+            hasExistingRecurrenceChanged = { false },
+            isSubmitEnabled = { false },
+        )
+    }
 }

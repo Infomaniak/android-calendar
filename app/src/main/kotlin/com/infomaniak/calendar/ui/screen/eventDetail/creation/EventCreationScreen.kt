@@ -120,9 +120,8 @@ private fun EventCreationScreen(
         topBar = {
             SubmitTopAppBar(
                 goBack = goBack,
-                onSubmit = { onSubmit() },
+                onSubmit = onSubmit,
                 isSubmitEnabled = { isSubmitEnabled(uiState) },
-                isRecurring = false,
             )
         },
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.ime),
