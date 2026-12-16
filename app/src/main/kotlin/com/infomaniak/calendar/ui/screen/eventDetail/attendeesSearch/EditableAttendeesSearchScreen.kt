@@ -43,6 +43,7 @@ import com.infomaniak.calendar.components.foundation.state.AttendeesSearchState
 import com.infomaniak.calendar.components.foundation.state.rememberSaveableAttendeesSearchState
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.calendar.ui.component.topAppBar.TopAppBarButtons
+import com.infomaniak.calendar.ui.component.topAppBar.TopAppBarButtons.SubmitButton
 import com.infomaniak.calendar.ui.navigation.LocalSharedViewModelStoreOwner
 import com.infomaniak.calendar.ui.screen.eventDetail.AttendeesUpdatePayload
 import com.infomaniak.calendar.ui.screen.eventDetail.EventDetailSharedDataViewModel
@@ -123,8 +124,10 @@ private fun EditableAttendeesSearchScreen(
                 actions = {
                     if (config.canEdit) {
                         Row(Modifier.padding(end = EsdsTheme.spacing.lg)) {
-                            TopAppBarButtons.SaveButton(
-                                onClick = { onSubmit(RecurrentEventScope.ThisEvent) },
+                            SubmitButton(
+                                isRecurring = config.isRecurring,
+                                hasExistingRecurrenceChanged = { false },
+                                onSubmit = onSubmit,
                                 modifier = Modifier,
                                 enabled = { isSubmitEnabled },
                             )
