@@ -37,6 +37,7 @@
     <string name="generalSettingsEventLabel">Termin</string>
     <string name="generalSettingsHelpAndPrivacyLabel">Hilfe &amp; Datenschutz</string>
     <string name="generalSettingsNotificationsLabel">Benachrichtigungen</string>
+    <string name="generalSettingsSendFeedbackLabel">Feedback geben</string>
     <string name="generalSettingsShowWeekNumbersLabel">Kalenderwochen anzeigen</string>
     <string name="generalSettingsStartOfWeekLabel">Wochenanfang</string>
     <string name="generalSettingsUseDeviceTimeZoneLabel">Automatische Zeitzone</string>
@@ -66,5 +67,6 @@
     <string name="signOutAccountAlertDescription">Dieses Konto und die dazugehörigen Kalender werden von der App „Kalender“ getrennt. Sie bleiben in Ihrem Infomaniak-Online-Konto weiterhin verfügbar.</string>
     <string name="syncEventsError">Fehler beim Abrufen der Termine</string>
     <string name="threeDaysTitle">3 Tage</string>
+    <string name="urlUserReport">https://feedback.userreport.com/42299a7e-4220-48f8-93ba-05f34b0f9683/</string>
     <string name="weekTitle">Woche</string>
 </resources>

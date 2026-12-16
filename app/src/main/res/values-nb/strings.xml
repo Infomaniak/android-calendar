@@ -37,6 +37,7 @@
     <string name="generalSettingsEventLabel">Hendelse</string>
     <string name="generalSettingsHelpAndPrivacyLabel">Hjelp &amp; Personvern</string>
     <string name="generalSettingsNotificationsLabel">Varsler</string>
+    <string name="generalSettingsSendFeedbackLabel">Send tilbakemelding</string>
     <string name="generalSettingsShowWeekNumbersLabel">Vis ukenumre</string>
     <string name="generalSettingsStartOfWeekLabel">Ukestart</string>
     <string name="generalSettingsUseDeviceTimeZoneLabel">Automatisk tidssone</string>
@@ -66,5 +67,6 @@
     <string name="signOutAccountAlertDescription">Denne kontoen og de tilknyttede kalenderne vil bli koblet fra «Kalender»-appen. De vil fortsatt være tilgjengelige i din Infomaniak-nettkonto.</string>
     <string name="syncEventsError">Feil ved henting av hendelser</string>
     <string name="threeDaysTitle">3 dager</string>
+    <string name="urlUserReport">https://feedback.userreport.com/9852f8a6-8214-4d2f-8d75-6adb49fe68c2/</string>
     <string name="weekTitle">Uke</string>
 </resources>
