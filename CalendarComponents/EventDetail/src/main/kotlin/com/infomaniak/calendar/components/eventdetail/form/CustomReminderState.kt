@@ -38,7 +38,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import com.infomaniak.scrollpicker.R as RPicker
 
-private val ReminderQuantityRange = 0..99
+private val ReminderQuantityRange = 1..99
 private val DefaultAllDayReminderTime = LocalTime(9, 0)
 
 /**
@@ -86,7 +86,7 @@ enum class AllDayReminderUnit(
     Days(1.days, R.plurals.unitDays),
     Weeks(7.days, RPicker.plurals.unitWeeks);
 
-    override val quantityRange: IntRange get() = ReminderQuantityRange
+    override val quantityRange: IntRange get() = if (this == Days) 0..ReminderQuantityRange.last else ReminderQuantityRange
 }
 
 @Composable
