@@ -18,8 +18,6 @@
 package com.infomaniak.calendar.components.eventdetail.form
 
 import androidx.annotation.PluralsRes
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
@@ -28,34 +26,84 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.models.ReminderTime
 import com.infomaniak.calendar.components.resources.R
+import com.infomaniak.scrollpicker.durationPicker.DurationScrollPickerState
+import com.infomaniak.scrollpicker.durationPicker.DurationScrollPickerUnit
+import com.infomaniak.scrollpicker.timepicker.TimeScrollPickerState
+import com.infomaniak.scrollpicker.timepicker.rememberTimeScrollPickerState
+import kotlinx.datetime.LocalTime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import com.infomaniak.scrollpicker.R as RPicker
 
+private val ReminderQuantityRange = 1..99
+private val DefaultAllDayReminderTime = LocalTime(9, 0)
+
+/**
+ * A custom reminder being made. A timed event's reminder is a duration before its start ([TimedReminderUnit]); an all-day
+ * event's is a number of days or weeks before it ([AllDayReminderUnit]), at the time of day picked in [timeState].
+ */
 @Stable
 class CustomReminderState(
-    val amountTextFieldState: TextFieldState,
-    val unit: MutableState<ReminderUnit>,
+    val isAllDay: Boolean,
+    val durationState: DurationScrollPickerState<ReminderUnit>,
+    val timeState: TimeScrollPickerState,
     val type: MutableState<EventDetailUi.Reminder.Type>,
 ) {
-    val amount: Int? get() = amountTextFieldState.text.toString().toIntOrNull()?.takeIf { it > 0 }
+    /** The reminder's offset from the event's start, midnight for an all-day event. */
+    val offset: Duration
+        get() {
+            val before = -durationState.unit.duration * durationState.quantity
+            return if (isAllDay) before + timeState.time.toSecondOfDay().seconds else before
+        }
 
-    fun toNotification(): EventDetailUi.Reminder? {
-        val amount = amount ?: return null
-        return EventDetailUi.Reminder(type = type.value, time = ReminderTime.Offset(-unit.value.duration * amount))
+    fun toNotification(): EventDetailUi.Reminder {
+        return EventDetailUi.Reminder(type = type.value, time = ReminderTime.Offset(offset))
     }
 }
 
-enum class ReminderUnit(val duration: Duration, @PluralsRes val labelRes: Int) {
+sealed interface ReminderUnit : DurationScrollPickerUnit {
+    val duration: Duration
+}
+
+enum class TimedReminderUnit(
+    override val duration: Duration,
+    @PluralsRes override val labelRes: Int,
+) : ReminderUnit {
     Minutes(1.minutes, R.plurals.unitMinutes),
     Hours(1.hours, R.plurals.unitHours),
+    Days(1.days, R.plurals.unitDays);
+
+    override val quantityRange: IntRange get() = ReminderQuantityRange
+}
+
+enum class AllDayReminderUnit(
+    override val duration: Duration,
+    @PluralsRes override val labelRes: Int,
+) : ReminderUnit {
     Days(1.days, R.plurals.unitDays),
+    Weeks(7.days, RPicker.plurals.unitWeeks);
+
+    override val quantityRange: IntRange get() = ReminderQuantityRange
 }
 
 @Composable
-fun rememberCustomReminderState(): CustomReminderState = CustomReminderState(
-    amountTextFieldState = rememberTextFieldState("30"),
-    unit = rememberSaveable { mutableStateOf(ReminderUnit.Minutes) },
-    type = rememberSaveable { mutableStateOf(EventDetailUi.Reminder.Type.Push) },
-)
+fun rememberCustomReminderState(isAllDay: Boolean): CustomReminderState {
+    val units: List<ReminderUnit> = if (isAllDay) AllDayReminderUnit.entries else TimedReminderUnit.entries
+    val durationState = rememberSaveable(units, saver = DurationScrollPickerState.Saver(units)) {
+        if (isAllDay) {
+            DurationScrollPickerState(units, initialQuantity = 1, initialUnit = AllDayReminderUnit.Days)
+        } else {
+            DurationScrollPickerState(units, initialQuantity = 30, initialUnit = TimedReminderUnit.Minutes)
+        }
+    }
+
+    return CustomReminderState(
+        isAllDay = isAllDay,
+        durationState = durationState,
+        timeState = rememberTimeScrollPickerState(DefaultAllDayReminderTime),
+        type = rememberSaveable { mutableStateOf(EventDetailUi.Reminder.Type.Push) },
+    )
+}

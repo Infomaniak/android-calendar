@@ -114,7 +114,7 @@ fun CustomRecurrence(
 }
 
 @Composable
-private fun RecurrenceText(recurrenceText: @Composable () -> String) {
+fun RecurrenceText(recurrenceText: @Composable () -> String) {
     Text(
         text = recurrenceText(),
         style = MaterialTheme.typography.titleSmall,
@@ -132,7 +132,7 @@ private fun RecurrenceSection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        Header(stringResource(R.string.recurrenceEvery))
+        SectionTitle(stringResource(R.string.recurrenceEvery))
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = CustomColors.EventFormItemContainerColor),
@@ -291,7 +291,7 @@ private fun RecurrenceEndSection(recurrenceState: RecurrenceState, modifier: Mod
     Column(modifier = modifier) {
         var isDatePickerVisible by rememberSaveable { mutableStateOf(false) }
 
-        Header(stringResource(R.string.recurrenceEnd))
+        SectionTitle(stringResource(R.string.recurrenceEnd))
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             Item(
                 text = stringResource(R.string.recurrenceEndNever),
@@ -386,16 +386,6 @@ private fun OccurrenceLimitUnit(range: IntRange, selectedOccurrenceCount: () -> 
         textAlign = TextAlign.Center,
         // Keeps the widest label's width. Otherwise, the row recenters the wheel when the label changes with the count.
         modifier = Modifier.width(rememberWidestTextWidth(allLabels, ScrollPickerDefaults.textStyle)),
-    )
-}
-
-@Composable
-private fun Header(text: String, modifier: Modifier = Modifier) {
-    SectionTitle(
-        text = text,
-        modifier = modifier
-            .padding(horizontal = EsdsTheme.spacing.xl)
-            .padding(top = EsdsTheme.spacing.threeXl),
     )
 }
 

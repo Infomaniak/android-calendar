@@ -32,7 +32,9 @@ internal fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         text = text,
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(bottom = EsdsTheme.spacing.md),
+        modifier = modifier
+            .padding(horizontal = EsdsTheme.spacing.xl)
+            .padding(top = EsdsTheme.spacing.threeXl, bottom = EsdsTheme.spacing.md),
     )
 }
 

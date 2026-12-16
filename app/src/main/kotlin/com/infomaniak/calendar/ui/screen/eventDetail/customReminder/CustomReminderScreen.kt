@@ -42,6 +42,7 @@ fun CustomReminderScreen(
     eventFormViewModel: EventFormViewModel = viewModel(LocalSharedViewModelStoreOwner.current), // shared from parent
 ) {
     CustomReminderScreen(
+        isAllDay = eventFormViewModel.formState?.isAllDay == true,
         onSubmit = { notification ->
             eventFormViewModel.formState?.reminders?.add(notification)
             goBack()
@@ -53,18 +54,18 @@ fun CustomReminderScreen(
 
 @Composable
 private fun CustomReminderScreen(
+    isAllDay: Boolean,
     onSubmit: (EventDetailUi.Reminder) -> Unit,
     goBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val state = rememberCustomReminderState()
+    val state = rememberCustomReminderState(isAllDay)
 
     Scaffold(
         topBar = {
             SubmitTopAppBar(
                 goBack = goBack,
-                onSubmit = { state.toNotification()?.let(onSubmit) },
-                isSubmitEnabled = { state.amount != null },
+                onSubmit = { onSubmit(state.toNotification()) },
                 title = { Text(stringResource(RComponents.string.reminderTitle)) },
             )
         },
@@ -78,6 +79,6 @@ private fun CustomReminderScreen(
 @Composable
 private fun Preview() {
     CalendarThemeForPreview {
-        CustomReminderScreen(onSubmit = {}, goBack = {})
+        CustomReminderScreen(isAllDay = false, onSubmit = {}, goBack = {})
     }
 }
