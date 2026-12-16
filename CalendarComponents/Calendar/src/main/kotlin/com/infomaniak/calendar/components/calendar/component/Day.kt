@@ -87,6 +87,7 @@ internal fun Day(
     onClick: () -> Unit,
     dotsFor: () -> List<EventColorsUi>,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     notMonthFraction: () -> Float = { 1f },
     band: VisibleBand? = null,
 ) {
@@ -103,6 +104,7 @@ internal fun Day(
             .fillMaxWidth()
             .height(LocalViewConfiguration.current.minimumTouchTargetSize.height)
             .clickable(
+                enabled = enabled,
                 interactionSource = interactionSource,
                 indication = null,
                 role = Role.Button,
