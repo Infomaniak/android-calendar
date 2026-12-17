@@ -25,9 +25,9 @@ import kotlin.math.roundToInt
 @Immutable
 internal data class MinuteSpan(val start: Int, val end: Int)
 
-/** The span a long press at [pressedMinute] draws from the [step] pressed: `08:30 - 09:30` at 8:37 by 15 minutes. */
+/** The span a long press at [pressedMinute] draws from the nearest [step]: `08:45 - 09:45` at 8:38 by 15 minutes. */
 internal fun newEventSpan(pressedMinute: Float, duration: Int, minDuration: Int, step: Int): MinuteSpan {
-    val start = (pressedMinute.toInt() / step * step).coerceIn(0, MINUTES_PER_DAY - minDuration)
+    val start = ((pressedMinute / step).roundToInt() * step).coerceIn(0, MINUTES_PER_DAY - minDuration)
     return MinuteSpan(start, (start + maxOf(duration, minDuration)).coerceAtMost(MINUTES_PER_DAY))
 }
 

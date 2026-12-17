@@ -64,8 +64,8 @@ private val OutlineWidth = 2.dp
 
 /**
  * Draws a new event on [date] from a long press on this spot of the hour grid, laid under the events so that theirs wins.
- * The event starts on the quarter of an hour pressed, then the finger drags its edge up or down until it lifts, scrolling the timeline
- * while it nears its top or bottom.
+ * The event starts on the quarter of an hour nearest to the press, then the finger drags its edge up or down until it
+ * lifts, scrolling the timeline while it nears its top or bottom.
  */
 @Composable
 internal fun NewEventDrawingArea(
