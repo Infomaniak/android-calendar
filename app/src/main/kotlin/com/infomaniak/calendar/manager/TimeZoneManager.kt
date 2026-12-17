@@ -38,6 +38,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.TimeZone
 
+private const val TIME_ZONE_EXTRA = "time-zone"
+
 /**
  * The time zone the whole app shows dates in, following the time zone setting, and the device's time zone changes while
  * the setting follows the device.
@@ -59,7 +61,7 @@ class TimeZoneManager(private val appContext: Context, settingsDataValues: Setti
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 // The broadcast names the new zone: the process' default zone may not be updated yet when it's received
-                val zoneId = intent.getStringExtra(Intent.EXTRA_TIMEZONE)
+                val zoneId = intent.getStringExtra(TIME_ZONE_EXTRA)
                 synchronized(initializationLock) {
                     receivedBroadcast = true
                     trySend(zoneId?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault())
