@@ -78,7 +78,7 @@ internal fun ResizableEventItem(
     timedEvent: TimedEvent,
     titleSizing: TitleSizing,
     visibleHeight: () -> Float,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     textOverflow: TextOverflow = TextOverflow.Ellipsis,
 ) {

@@ -85,6 +85,8 @@
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>
     </plurals>
+    <!-- TODO: ink translate -->
+    <string name="newEventTitle">New event</string>
     <string name="noAttendeesLabel">None</string>
     <string name="notificationAfterAt">%1$s after at %2$s</string>
     <string name="notificationAllDay">All day</string>

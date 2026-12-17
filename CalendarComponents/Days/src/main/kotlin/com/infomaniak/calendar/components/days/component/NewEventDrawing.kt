@@ -22,8 +22,11 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -33,33 +36,41 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.days.TimelineDefaults
 import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
 import com.infomaniak.calendar.components.days.model.MinuteSpan
+import com.infomaniak.calendar.components.days.model.TimedEvent
 import com.infomaniak.calendar.components.days.model.newEventSpan
 import com.infomaniak.calendar.components.days.model.stretchedRange
 import com.infomaniak.calendar.components.days.model.stretchedTo
 import com.infomaniak.calendar.components.days.model.toRange
+import com.infomaniak.calendar.components.days.state.NewEventDraft
 import com.infomaniak.calendar.components.days.state.NewEventState
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
+import com.infomaniak.calendar.components.foundation.models.EventStatus
+import com.infomaniak.calendar.components.foundation.models.SimpleEventSummaryUi
+import com.infomaniak.calendar.components.foundation.preview.LocalEventColorsUiFactory
+import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
+import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.designsystem.core.theme.EsdsTheme.extendedColorScheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toInstant
 import kotlin.math.abs
 
 private val OutlineWidth = 2.dp
@@ -135,7 +146,7 @@ internal fun NewEventDrawingArea(
                             if (isLifted) state.release()
                         } finally {
                             autoScroll?.cancel()
-                            state.cancel()
+                            if (state.isDrawing) state.cancel()
                         }
                     }
                 }
@@ -162,29 +173,56 @@ private suspend fun AwaitPointerEventScope.followEdge(
     }
 }
 
-/** The outline of a new event over the [minutes] of the day, across the width it is given. */
+/** The [draft] laid on the hour grid as the event it creates, across the width it is given. */
 @Composable
-internal fun NewEventOutline(
-    minutes: ClosedFloatingPointRange<Float>,
-    timelineState: TimelineState,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .layout { measurable, constraints ->
-                val top = timelineState.verticalOffsetOf(minutes.start).roundToPx()
-                val height = timelineState.verticalOffsetOf(minutes.endInclusive).roundToPx() - top
-                val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+internal fun NewEventCard(draft: NewEventDraft, timelineState: TimelineState, modifier: Modifier = Modifier) {
+    val color = MaterialTheme.extendedColorScheme.datavizPink
+    val colors = LocalEventColorsUiFactory.current.create(color.toArgb())
+    val title = stringResource(R.string.newEventTitle)
+    val timeZone = LocalTimeZone.current
+    val event = remember(draft, title, colors, timeZone) {
+        val slot = draft.toTimeSlot()
+        TimedEvent(
+            event = SimpleEventSummaryUi(
+                id = "",
+                title = title,
+                location = null,
+                status = EventStatus.Confirmed,
+                start = slot.start.toInstant(timeZone),
+                end = slot.end.toInstant(timeZone),
+                isAllDay = false,
+                colors = colors,
+                hasAttendees = false,
+                myStatus = null,
+                hasRoom = false,
+            ),
+            startMinuteOfDay = draft.span.start,
+            endMinuteOfDay = draft.span.end,
+        )
+    }
 
-                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(x = 0, y = top) }
-            }
-            .border(OutlineWidth, MaterialTheme.extendedColorScheme.datavizPink, MaterialTheme.shapes.small),
-    )
+    BoxWithConstraints(modifier = modifier) {
+        val top = timelineState.verticalOffsetOf(draft.outline.start)
+        val height = timelineState.verticalOffsetOf(draft.outline.endInclusive) - top
+        val heightPx = with(LocalDensity.current) { height.toPx() }
+
+        ResizableEventItem(
+            timedEvent = event,
+            titleSizing = titleSizingFor(visibleHeight = height, width = maxWidth),
+            visibleHeight = { heightPx },
+            onClick = null,
+            modifier = Modifier
+                .offset(y = top)
+                .fillMaxWidth()
+                .height(height)
+                .border(OutlineWidth, color, MaterialTheme.shapes.small),
+        )
+    }
 }
 
 @Preview
 @Composable
-private fun NewEventOutlinePreview() {
+private fun NewEventCardPreview() {
     Surface {
         val initialScroll = with(LocalDensity.current) { (TimelineDefaults.HourHeight * 7).roundToPx() }
         val state = rememberDayTimelineState({}, scrollState = rememberScrollState(initial = initialScroll))
@@ -195,8 +233,8 @@ private fun NewEventOutlinePreview() {
         Box(modifier = Modifier.verticalTimelineScroll(state = state, contentPadding = PaddingValues())) {
             HourLabels(state = state, markedSpan = span, modifier = Modifier.width(gutterWidth))
             HourLines(state = state, modifier = Modifier.fillMaxWidth().padding(start = gutterWidth, end = endPadding))
-            NewEventOutline(
-                minutes = span.toRange(),
+            NewEventCard(
+                draft = NewEventDraft(LocalDate(2026, 12, 17), span, span.toRange()),
                 timelineState = state,
                 modifier = Modifier.matchParentSize().padding(start = gutterWidth, end = endPadding),
             )
