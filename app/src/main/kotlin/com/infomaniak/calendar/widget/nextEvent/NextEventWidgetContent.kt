@@ -18,9 +18,9 @@
 package com.infomaniak.calendar.widget.nextEvent
 
 import android.text.format.DateFormat
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
@@ -145,7 +145,7 @@ private fun Header(day: String, isCompact: Boolean, onDayClick: Action, onCreate
 private fun CreateEventButton(size: Dp, onClick: Action) {
     Box(
         modifier = GlanceModifier
-            .width(48.dp)
+            .width(LocalMinimumInteractiveComponentSize.current)
             .height(size)
             .clickable(onClick),
         contentAlignment = Alignment.Center,
