@@ -90,7 +90,6 @@ class CalendarDatePickerState(
 
 /** Whether the user may pick [date], which takes both [CalendarDatePickerState.yearRange] and its selectable dates. */
 internal fun CalendarDatePickerState.isSelectable(date: LocalDate): Boolean {
-    // TODO: date.year in yearRange && selectableDates.isSelectableYear(date.year) && selectableDates.isSelectableDate(date).
-    //  The year range check matters for the neighbouring days of the first and last months, which lie outside of it.
-    return true
+    // The year range check matters for the neighbouring days of the first and last months, which lie outside of it.
+    return date.year in yearRange && selectableDates.isSelectableYear(date.year) && selectableDates.isSelectableDate(date)
 }
