@@ -19,18 +19,16 @@ package com.infomaniak.calendar.components.eventdetail.component.reminder
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.infomaniak.calendar.components.eventdetail.form.component.reminder.CustomReminderState
+import com.infomaniak.calendar.components.eventdetail.form.component.PickerCard
 import com.infomaniak.calendar.components.eventdetail.form.component.PickerSectionTitle
+import com.infomaniak.calendar.components.eventdetail.form.component.reminder.CustomReminderState
 import com.infomaniak.calendar.components.eventdetail.form.component.reminder.rememberCustomReminderState
-import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatReminderOffset
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.scrollpicker.durationPicker.DurationScrollPicker
@@ -47,17 +45,6 @@ internal fun ReminderOffsetSection(state: CustomReminderState, modifier: Modifie
             PickerSectionTitle(stringResource(R.string.atReminder))
             PickerCard { TimeScrollPicker(state.timeState, modifier = Modifier.fillMaxWidth()) }
         }
-    }
-}
-
-@Composable
-private fun PickerCard(content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = CustomColors.EventFormItemContainerColor),
-        shape = MaterialTheme.shapes.large,
-    ) {
-        content()
     }
 }
 

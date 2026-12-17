@@ -33,8 +33,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -71,6 +69,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.eventdetail.component.DateSelectionDialog
+import com.infomaniak.calendar.components.eventdetail.form.component.PickerCard
 import com.infomaniak.calendar.components.eventdetail.form.component.PickerSectionTitle
 import com.infomaniak.calendar.components.eventdetail.models.DayRecurrenceType
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
@@ -133,13 +132,7 @@ private fun RecurrenceSection(
 ) {
     Column(modifier = modifier) {
         PickerSectionTitle(stringResource(R.string.recurrenceEvery))
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = CustomColors.EventFormItemContainerColor),
-            shape = MaterialTheme.shapes.large,
-        ) {
-            DurationScrollPicker(recurrenceState.durationState, modifier = Modifier.fillMaxWidth())
-        }
+        PickerCard { DurationScrollPicker(recurrenceState.durationState, modifier = Modifier.fillMaxWidth()) }
 
         AnimatedContent(
             targetState = recurrenceState.durationState.unit,
