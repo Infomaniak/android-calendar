@@ -180,14 +180,17 @@ app/
 - **Calendar views are roots**: picking one replaces the whole back stack, so back leaves the app. The one exception is
   a Month day click, which opens Day above Month so back returns to Month.
 - **List/detail (Settings)**: Material 3's `ListDetailSceneStrategy` (`adaptive-navigation3`) lays settings out side by
-  side on wide windows. The root settings entry is always `metaDataOf(SettingsListPane)` (it brings the
+  side when the window's smallest side is at least medium (`listDetailPaneScaffoldDirective`), so tablets do in any
+  orientation and phones never do. The root settings entry is always `metaDataOf(SettingsListPane)` (it brings the
   `SettingDetailPlaceholder` shown while nothing is opened). Build every sub-page with `backStack.settingsSubPageEntry`
   in `MainNavHost`: the last entry gets `DetailPane` and earlier ones `SettingsListPane`, so at any depth the last two
   settings screens show as list | detail (A > B > C shows B | C, back shows A | B). This is why the strategy uses
   `BackNavigationBehavior.PopLatest`. Open a page with `backStack.replaceAbove(currentDestination, next)` so it replaces
   the detail already shown instead of stacking on it. The helper hides the back button of whatever is drawn in the detail
   pane while the list pane is beside it (read from the pane, not the back stack, to avoid a flicker). On compact windows
-  the strategy steps aside and entries display one at a time as before.
+  the strategy steps aside and entries display one at a time as before. `rememberListDetailPaneInsetsNavEntryDecorator`
+  consumes the window insets of the sides where a pane meets another one shown beside it, so pane screens keep their
+  default `Scaffold` insets and only pad the sides on a window edge.
 - **Sharing a ViewModel between a parent entry and a child entry**: the child's key carries its parent
   (`AttendeeSearch(parent)`), and its metadata uses `SharedViewModelStoreNavEntryDecorator.parent(parent.toContentKey())`.
   The parent entry must set `contentKey = destination.toContentKey()`, so both resolve the same store. The child reads the

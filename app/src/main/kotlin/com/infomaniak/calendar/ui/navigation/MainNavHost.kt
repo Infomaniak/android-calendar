@@ -51,7 +51,9 @@ import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.Metada
 import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.NavigationDecoratorStrategy
 import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.ResponsiveDialogSceneStrategy
 import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.isDetailBesideList
+import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.listDetailPaneScaffoldDirective
 import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.metaDataOf
+import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.rememberListDetailPaneInsetsNavEntryDecorator
 import com.infomaniak.calendar.ui.screen.accounts.AccountActionsScreen
 import com.infomaniak.calendar.ui.screen.accounts.AccountsListScreen
 import com.infomaniak.calendar.ui.screen.day.DayScreen
@@ -72,9 +74,9 @@ import com.infomaniak.calendar.ui.screen.onboarding.login.LoginOnboardingScreen
 import com.infomaniak.calendar.ui.screen.onboarding.permissions.PermissionsOnboardingPage
 import com.infomaniak.calendar.ui.screen.onboarding.permissions.PermissionsOnboardingScreen
 import com.infomaniak.calendar.ui.screen.planning.PlanningScreen
-import com.infomaniak.calendar.ui.screen.settings.firstDayOfWeek.SettingFirstDayOfWeekScreen
-import com.infomaniak.calendar.ui.screen.settings.defaultEventDuration.SettingDefaultEventDurationScreen
 import com.infomaniak.calendar.ui.screen.settings.SettingsScreen
+import com.infomaniak.calendar.ui.screen.settings.defaultEventDuration.SettingDefaultEventDurationScreen
+import com.infomaniak.calendar.ui.screen.settings.firstDayOfWeek.SettingFirstDayOfWeekScreen
 import com.infomaniak.calendar.ui.screen.settings.theme.SettingThemeScreen
 import com.infomaniak.calendar.ui.screen.settings.timezone.SettingTimeZoneScreen
 import com.infomaniak.calendar.ui.state.LocalVisibleDayState
@@ -96,6 +98,7 @@ fun MainNavHost(
                 entryDecorators = listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberSharedViewModelStoreNavEntryDecorator(),
+                    rememberListDetailPaneInsetsNavEntryDecorator(),
                 ),
                 entryProvider = baseEntryProvider(
                     backStack = backStack,
@@ -341,7 +344,10 @@ private fun NavBackStack<NavDestination>.goToEventCreation(mode: EventCreationMo
 @Composable
 private fun <T : NavKey> sceneStrategies(windowSizeClass: WindowSizeClass): List<SceneStrategy<T>> {
     // Roles shift with the depth, so each back must only pop the last entry.
-    val listDetailStrategy = rememberListDetailSceneStrategy<T>(backNavigationBehavior = BackNavigationBehavior.PopLatest)
+    val listDetailStrategy = rememberListDetailSceneStrategy<T>(
+        backNavigationBehavior = BackNavigationBehavior.PopLatest,
+        directive = listDetailPaneScaffoldDirective(),
+    )
     // ResponsiveDialogSceneStrategy holds the scene of the ongoing dialog, it must survive recompositions.
     return remember(windowSizeClass, listDetailStrategy) {
         listOf(ResponsiveDialogSceneStrategy(windowSizeClass), listDetailStrategy)
@@ -367,7 +373,7 @@ private fun sceneDecoratorStrategies(
                     currentDestination = { backStack.getLastCalendarView() },
                     floatingActionButton = {
                         CalendarFab(
-                            onClick = { backStack.goToEventCreation(EventCreationMode.Empty(visibleDayState?.visibleDate ?: today)) },
+                            onClick = { backStack.goToEventCreation(EventCreationMode.Empty(visibleDayState?.visibleDate ?: today))},
                             modifier = Modifier.fillMaxSize(),
                         )
                     },
