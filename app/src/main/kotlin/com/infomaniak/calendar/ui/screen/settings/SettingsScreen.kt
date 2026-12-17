@@ -190,7 +190,7 @@ private fun SettingsScreen(
 
         SettingSection(title = stringResource(R.string.generalSettingsHelpAndPrivacyLabel)) {
             SettingItemOpen(
-                shapes = SettingShape.Single,
+                shapes = SettingShape.First,
                 text = stringResource(R.string.generalSettingsContactSupportLabel),
                 onClick = { context.openUrl(SUPPORT_URL) },
                 symbol = EsdsIcons.Headset,
@@ -198,7 +198,7 @@ private fun SettingsScreen(
 
             val urlFeedback = stringResource(R.string.urlUserReport)
             SettingItemOpen(
-                shapes = SettingShape.Single,
+                shapes = SettingShape.Last,
                 text = stringResource(R.string.generalSettingsSendFeedbackLabel),
                 onClick = { context.openUrl(urlFeedback) },
                 symbol = EsdsIcons.BubbleLeftText,
