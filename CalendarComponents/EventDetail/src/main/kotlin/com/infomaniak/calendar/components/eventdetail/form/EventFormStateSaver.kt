@@ -43,6 +43,7 @@ private const val END_KEY = "end"
 private const val END_TIME_ZONE_KEY = "endTimeZone"
 private const val HAS_END_EVER_BEEN_TOUCHED_KEY = "hasEndEverBeenTouched"
 private const val RECURRENCE_KEY = "recurrence"
+private const val RECURRENCE_EDITED_KEY = "recurrenceEdited"
 private const val LOCATION_KEY = "location"
 private const val PARTICIPANTS_KEY = "participants"
 private const val ORGANIZER_SOURCE_KEY = "organizerSource"
@@ -69,6 +70,7 @@ fun EventFormState.Companion.Saver(recurrenceFormatter: RecurrenceFormatter): Sa
             END_TIME_ZONE_KEY to with(TimeZoneSaver) { save(it.dateAndTimeState.end.timeZone) },
             HAS_END_EVER_BEEN_TOUCHED_KEY to it.dateAndTimeState.hasEndEverBeenTouched.value,
             RECURRENCE_KEY to it.recurrenceUi,
+            RECURRENCE_EDITED_KEY to it.isRecurrenceEdited,
             LOCATION_KEY to it.location,
             // TODO: Use autoSaver once on Compose 1.13+, SnapshotStateSet only parcels its first element before (b/537461421)
             PARTICIPANTS_KEY to ArrayList(it.participants),
@@ -94,6 +96,7 @@ fun EventFormState.Companion.Saver(recurrenceFormatter: RecurrenceFormatter): Sa
             endTimeZone = TimeZoneSaver.restore(it[END_TIME_ZONE_KEY] as String)!!,
             hasEndEverBeenTouched = it[HAS_END_EVER_BEEN_TOUCHED_KEY] as Boolean,
             recurrence = it[RECURRENCE_KEY] as EventRecurrenceUi?,
+            isRecurrenceEdited = it[RECURRENCE_EDITED_KEY] as? Boolean ?: false,
             recurrenceFormatter = recurrenceFormatter,
             location = it[LOCATION_KEY] as LocationUi?,
             participants = (it[PARTICIPANTS_KEY] as ArrayList<ParticipantUi>).toSet(),

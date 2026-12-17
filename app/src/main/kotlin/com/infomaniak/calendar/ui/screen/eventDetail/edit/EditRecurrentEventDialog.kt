@@ -27,8 +27,14 @@ import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import com.infomaniak.core.common.R as RCore
 
 @Composable
-fun EditRecurrentEventDialog(onEdit: (RecurrentEventScope) -> Unit, onDismissRequest: () -> Unit) {
+fun EditRecurrentEventDialog(
+    onEdit: (RecurrentEventScope) -> Unit,
+    onDismissRequest: () -> Unit,
+    hasRecurrenceChanged: Boolean = false,
+) {
     RecurrentEventScopeDialog(
+        // A single occurrence can't carry its own recurrence
+        scopes = if (hasRecurrenceChanged) RecurrentEventScope.entries - RecurrentEventScope.ThisEvent else RecurrentEventScope.entries,
         title = stringResource(R.string.editRecurringEventAlertTitle),
         confirmLabel = stringResource(RCore.string.edit),
         onConfirm = onEdit,

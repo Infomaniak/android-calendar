@@ -42,6 +42,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.infomaniak.calendar.components.eventdetail.form.EventForm
 import com.infomaniak.calendar.components.eventdetail.form.EventFormState
+import com.infomaniak.calendar.components.eventdetail.models.EventDetailRecurrence
 import com.infomaniak.calendar.components.eventdetail.models.EventDraft
 import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailCalendarGroups
@@ -102,6 +103,10 @@ fun EventEditScreen(
             eventFormState = formState,
             initialDraft = initialDraft,
             isRecurring = eventDetailUiState.eventDetail.isRecurring,
+            isRecurrenceEqualWhenUpdated = when (val recurrence = eventDetailUiState.eventDetail.recurrence) {
+                is EventDetailRecurrence.Recurrence -> recurrence.isRecurrenceEqualWhenUpdated
+                EventDetailRecurrence.Single -> { _ -> true }
+            },
         )
     } else {
         EventEditScreenState.Loading
@@ -158,6 +163,11 @@ private fun EventEditScreen(
                 onSubmit = onSubmit,
                 isSubmitEnabled = { isSubmitEnabled },
                 isRecurring = (uiState as? EventEditScreenState.Success)?.isRecurring ?: false,
+                hasExistingRecurrenceChanged = {
+                    if (uiState !is EventEditScreenState.Success) return@SubmitTopAppBar false
+
+                    !uiState.isRecurrenceEqualWhenUpdated(uiState.eventFormState.toEventDraft())
+                },
             )
         },
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.ime),
@@ -198,6 +208,7 @@ private sealed interface EventEditScreenState {
         val eventFormState: EventFormState,
         val initialDraft: EventDraft,
         val isRecurring: Boolean,
+        val isRecurrenceEqualWhenUpdated: (EventDraft) -> Boolean = { true },
     ) : EventEditScreenState
 }
 

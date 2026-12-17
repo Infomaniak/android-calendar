@@ -29,10 +29,13 @@ import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventTiming
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.MonthlyMode
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.RecurrenceEnd
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.RecurrencePattern
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.RecurrencePreset
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.SimpleRecurrence
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.UiRecurrence
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.YearlyMode
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.recurrenceStartDate
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.recurrenceRule.ui.toRecurrenceRule
+import com.infomaniak.multiplatform_calendar.recurrence.domain.model.event.recurrenceRule.RecurrenceRule
 import com.infomaniak.multiplatform_calendar.recurrence.domain.model.event.recurrenceRule.toLocalizedString
 import com.infomaniak.scrollpicker.durationPicker.BigDurationScrollPickerUnit
 import kotlinx.datetime.LocalDate
@@ -79,9 +82,13 @@ fun RecurrenceState.toEventRecurrenceUi(): Custom = Custom(
     },
 )
 
+fun EventRecurrenceUi.toRecurrenceRule(timing: EventTiming): RecurrenceRule {
+    return toSimpleRecurrence(timing.recurrenceStartDate).toRecurrenceRule(timing)
+}
+
 /** Describes this recurrence in the user's language, as it repeats an event happening at [timing]. */
 suspend fun EventRecurrenceUi.toLocalizedString(timing: EventTiming): String {
-    val rule = toSimpleRecurrence(timing.recurrenceStartDate).toRecurrenceRule(timing)
+    val rule = toRecurrenceRule(timing)
     return when (val bounds = timing.bounds) {
         is EventBounds.AllDay -> rule.toLocalizedString(bounds.start.atTime(0, 0))
         is EventBounds.Floating -> rule.toLocalizedString(bounds.start)
@@ -92,6 +99,43 @@ suspend fun EventRecurrenceUi.toLocalizedString(timing: EventTiming): String {
 /** [startDate] must be the event's recurrence start date (`EventTiming.recurrenceStartDate`). */
 fun EventRecurrenceUi.toSimpleRecurrence(startDate: LocalDate): SimpleRecurrence =
     toCustom(startDate).toSimpleRecurrence(startDate)
+
+/** The form's version of this recurrence, `null` when there is none or the form can't show it. */
+fun UiRecurrence.toEventRecurrenceUi(): EventRecurrenceUi? = when (this) {
+    UiRecurrence.None, is UiRecurrence.Unsupported -> null
+    is UiRecurrence.Preset -> when (type) {
+        RecurrencePreset.Daily -> Preset.EveryDay
+        RecurrencePreset.Weekly -> Preset.EveryWeek
+        RecurrencePreset.Monthly -> Preset.EveryMonth
+        RecurrencePreset.Yearly -> Preset.EveryYear
+    }
+    is UiRecurrence.Custom -> Custom(
+        interval = value.interval,
+        pattern = when (val pattern = value.pattern) {
+            RecurrencePattern.Daily -> Pattern.Daily
+            is RecurrencePattern.Weekly -> Pattern.Weekly(pattern.days)
+            is RecurrencePattern.Monthly -> Pattern.Monthly(pattern.mode.toDayRecurrenceType())
+            is RecurrencePattern.Yearly -> Pattern.Yearly(pattern.mode.toDayRecurrenceType())
+        },
+        end = when (val end = value.end) {
+            RecurrenceEnd.Never -> End.Never
+            is RecurrenceEnd.After -> End.After(end.occurrences)
+            is RecurrenceEnd.OnDate -> End.OnDate(end.date)
+        },
+    )
+}
+
+private fun MonthlyMode.toDayRecurrenceType(): DayRecurrenceType = when (this) {
+    is MonthlyMode.DayOfMonth -> DayRecurrenceType.OnTheDay
+    is MonthlyMode.FirstWeekday -> DayRecurrenceType.FirstOccurrence
+    is MonthlyMode.LastWeekday -> DayRecurrenceType.LastOccurrence
+}
+
+private fun YearlyMode.toDayRecurrenceType(): DayRecurrenceType = when (this) {
+    is YearlyMode.FixedDate -> DayRecurrenceType.OnTheDay
+    is YearlyMode.FirstWeekday -> DayRecurrenceType.FirstOccurrence
+    is YearlyMode.LastWeekday -> DayRecurrenceType.LastOccurrence
+}
 
 private fun Custom.toSimpleRecurrence(startDate: LocalDate): SimpleRecurrence = SimpleRecurrence(
     interval = interval,

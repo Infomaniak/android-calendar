@@ -236,7 +236,7 @@ fun EventForm(
             onRecurrenceClick = {
                 when (it) {
                     RecurrencePreset.Custom -> onCustomRecurrenceClick()
-                    else -> state.setRecurrenceUi(it)
+                    else -> state.pickRecurrence(it.eventRecurrenceUi)
                 }
                 isRecurrencePresetDialogVisible = false
             },

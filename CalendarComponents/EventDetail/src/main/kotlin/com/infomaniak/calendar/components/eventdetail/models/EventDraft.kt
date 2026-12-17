@@ -42,6 +42,9 @@ data class EventDraft(
     val startTimeZone: TimeZone,
     val end: LocalDateTime,
     val endTimeZone: TimeZone,
+    val recurrenceUi: EventRecurrenceUi?,
+    /** Whether the user picked a recurrence, so saving rewrites the rule even when it reads as the stored one. */
+    val isRecurrenceEdited: Boolean = false,
     val location: LocationUi?,
     val attendees: List<AttendeeUi>,
     val initialOrganizer: OrganizerUi?,

@@ -62,7 +62,7 @@ fun CustomRecurrenceScreen(
         firstDayOfWeek = { firstDayOfWeek },
         recurrenceText = { formState.formatRecurrence(recurrenceState.toEventRecurrenceUi()) },
         onSubmit = {
-            formState.recurrenceUi = recurrenceState.toEventRecurrenceUi()
+            formState.pickRecurrence(recurrenceState.toEventRecurrenceUi())
             goBack()
         },
         goBack = goBack,
@@ -83,8 +83,7 @@ private fun CustomRecurrenceScreen(
         topBar = {
             SubmitTopAppBar(
                 goBack = goBack,
-                onSubmit = { onSubmit() },
-                isRecurring = false,
+                onSubmit = onSubmit,
                 title = { Text(stringResource(R.string.customAlarmLabel)) },
             )
         },
