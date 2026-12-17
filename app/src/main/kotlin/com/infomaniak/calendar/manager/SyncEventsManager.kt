@@ -46,8 +46,8 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -68,9 +68,10 @@ class SyncEventsManager @Inject constructor(
     private val visibleDateManager: VisibleDateManager,
 ) {
 
-    private val runningRangeDownloads = MutableStateFlow(0)
+    private val rangeDownloadMutex = Mutex()
+    private val _isLoadingEvents = MutableStateFlow(false)
     @OptIn(ExperimentalCoroutinesApi::class)
-    val isLoadingEvents: Flow<Boolean> = runningRangeDownloads.map { it > 0 }.distinctUntilChanged().mapLatest { isLoading ->
+    val isLoadingEvents: Flow<Boolean> = _isLoadingEvents.mapLatest { isLoading ->
         if (isLoading) delay(LOADING_INDICATOR_DELAY)
         isLoading
     }
@@ -101,16 +102,26 @@ class SyncEventsManager @Inject constructor(
         }
     }
 
+    /** Ignored while another range download is running. */
     suspend fun loadCurrentMonths(visibleDate: LocalDate) {
+        if (!rangeDownloadMutex.tryLock()) return
+        try {
+            downloadAround(visibleDate)
+        } finally {
+            rangeDownloadMutex.unlock()
+        }
+    }
+
+    private suspend fun downloadAround(visibleDate: LocalDate) {
         val timeZone = timeZoneManager.timeZone.first()
         val firstDay = visibleDate.yearMonth.minus(SYNC_WINDOW_MONTHS_BEFORE, DateTimeUnit.MONTH).firstDay
         val lastDay = visibleDate.yearMonth.plus(SYNC_WINDOW_MONTHS_AFTER, DateTimeUnit.MONTH).lastDay.plus(1, DateTimeUnit.DAY)
 
-        runningRangeDownloads.update { it + 1 }
+        _isLoadingEvents.value = true
         try {
             downloadEventByRange(firstDay, timeZone, lastDay)
         } finally {
-            runningRangeDownloads.update { it - 1 }
+            _isLoadingEvents.value = false
         }
     }
 
