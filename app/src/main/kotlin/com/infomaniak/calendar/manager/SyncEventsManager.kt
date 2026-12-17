@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -67,9 +68,9 @@ class SyncEventsManager @Inject constructor(
     private val visibleDateManager: VisibleDateManager,
 ) {
 
-    private val _isLoadingEvents = MutableStateFlow(false)
+    private val runningRangeDownloads = MutableStateFlow(0)
     @OptIn(ExperimentalCoroutinesApi::class)
-    val isLoadingEvents: Flow<Boolean> = _isLoadingEvents.mapLatest { isLoading ->
+    val isLoadingEvents: Flow<Boolean> = runningRangeDownloads.map { it > 0 }.distinctUntilChanged().mapLatest { isLoading ->
         if (isLoading) delay(LOADING_INDICATOR_DELAY)
         isLoading
     }
@@ -105,11 +106,11 @@ class SyncEventsManager @Inject constructor(
         val firstDay = visibleDate.yearMonth.minus(SYNC_WINDOW_MONTHS_BEFORE, DateTimeUnit.MONTH).firstDay
         val lastDay = visibleDate.yearMonth.plus(SYNC_WINDOW_MONTHS_AFTER, DateTimeUnit.MONTH).lastDay.plus(1, DateTimeUnit.DAY)
 
-        _isLoadingEvents.value = true
+        runningRangeDownloads.update { it + 1 }
         try {
             downloadEventByRange(firstDay, timeZone, lastDay)
         } finally {
-            _isLoadingEvents.value = false
+            runningRangeDownloads.update { it - 1 }
         }
     }
 
