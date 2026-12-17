@@ -112,7 +112,6 @@ fun NextEventWidgetContent(
                 timing = event.formatWidgetTiming(context, locale, isNarrow),
                 onClick = onEventClick(event),
                 isCompact = isCompact,
-                timingMaxLines = 2,
                 // The compact layout only has room for 3 lines below the title.
                 showLocation = !isCompact || day == null || !isTimingWrapping,
                 modifier = GlanceModifier.fillMaxWidth(),
