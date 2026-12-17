@@ -35,8 +35,6 @@ fun WeekNumberText(weekNumber: Int, modifier: Modifier = Modifier) {
         text = stringResource(R.string.weekHeaderWeekNumber, weekNumber),
         style = WeekNumberTextStyle,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        softWrap = false,
         modifier = modifier,
     )
 }
