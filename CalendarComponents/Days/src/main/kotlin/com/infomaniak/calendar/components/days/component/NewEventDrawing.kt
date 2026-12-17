@@ -49,8 +49,8 @@ import com.infomaniak.calendar.components.days.TimelineDefaults
 import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
 import com.infomaniak.calendar.components.days.model.MinuteSpan
 import com.infomaniak.calendar.components.days.model.newEventSpan
-import com.infomaniak.calendar.components.days.model.stretchedRange
-import com.infomaniak.calendar.components.days.model.stretchedTo
+import com.infomaniak.calendar.components.days.model.resizedRange
+import com.infomaniak.calendar.components.days.model.resizedSpan
 import com.infomaniak.calendar.components.days.model.toRange
 import com.infomaniak.calendar.components.days.state.NewEventState
 import com.infomaniak.calendar.components.days.state.TimelineState
@@ -66,8 +66,8 @@ private val OutlineWidth = 2.dp
 
 /**
  * Draws a new event on [date] from a long press on this spot of the hour grid, laid under the events so that theirs wins.
- * The event starts on the quarter of an hour nearest to the press, then stretches its start or end under the finger until
- * it lifts, scrolling the timeline while the finger nears its top or bottom.
+ * The event starts on the quarter of an hour nearest to the press, then the finger drags its edge up or down until it
+ * lifts, scrolling the timeline while it nears its top or bottom.
  */
 @Composable
 internal fun NewEventDrawingArea(
@@ -92,8 +92,7 @@ internal fun NewEventDrawingArea(
                         val minuteHeight = timelineState.hourHeight.toPx() / MINUTES_PER_HOUR
                         val minDuration = TimelineDefaults.EventMinDuration.inWholeMinutes.toInt()
                         val step = TimelineDefaults.EventTimeStep.inWholeMinutes.toInt()
-                        val pressedMinute = longPress.position.y / minuteHeight
-                        val initialSpan = newEventSpan(pressedMinute, state.durationMinutes, minDuration, step)
+                        val initialSpan = newEventSpan(longPress.position.y / minuteHeight, state.durationMinutes, minDuration, step)
                         state.draw(date, initialSpan)
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                         longPress.consume()
@@ -106,11 +105,11 @@ internal fun NewEventDrawingArea(
                         fun followFinger() {
                             val scrolled = timelineState.scrollState.value - pressScroll
                             val movedMinutes = (fingerY - pressY + scrolled) / minuteHeight
-                            val fingerMinute = pressedMinute + movedMinutes
+                            val edgeMinute = initialSpan.end + movedMinutes
                             state.draw(
                                 date = date,
-                                span = initialSpan.stretchedTo(fingerMinute, step),
-                                outline = initialSpan.stretchedRange(fingerMinute),
+                                span = resizedSpan(initialSpan.start, initialSpan.end, edgeMinute, minDuration, step),
+                                outline = resizedRange(initialSpan.start, edgeMinute, minDuration),
                             )
                         }
 
