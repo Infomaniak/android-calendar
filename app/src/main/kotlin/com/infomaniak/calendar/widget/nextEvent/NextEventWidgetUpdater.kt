@@ -95,7 +95,7 @@ class NextEventWidgetUpdater(
         // An app language picked in the system settings changes the app's configuration only, without any broadcast.
         appContext.registerComponentCallbacks(object : ComponentCallbacks {
             override fun onConfigurationChanged(newConfig: Configuration) = requestRefresh()
-            @Deprecated("Deprecated in Java")
+            @Suppress("OVERRIDE_DEPRECATION")
             override fun onLowMemory() = Unit
         })
         if (SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
