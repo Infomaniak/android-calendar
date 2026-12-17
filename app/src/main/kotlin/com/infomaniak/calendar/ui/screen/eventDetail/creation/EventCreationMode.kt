@@ -19,6 +19,7 @@ package com.infomaniak.calendar.ui.screen.eventDetail.creation
 
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.Serializable
 
 /** What a new event's form starts from, and the [date] the new event takes place on. */
@@ -28,6 +29,12 @@ sealed interface EventCreationMode {
 
     @Serializable
     data class Empty(override val date: LocalDate) : EventCreationMode
+
+    /** An event from [start] to [end], drawn on an hour grid. */
+    @Serializable
+    data class TimeRange(val start: LocalDateTime, val end: LocalDateTime) : EventCreationMode {
+        override val date: LocalDate get() = start.date
+    }
 
     /** A copy of the event of [occurrenceId]. */
     @Serializable

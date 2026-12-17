@@ -79,6 +79,20 @@ object FormInitializer {
         recurrenceFormatter = recurrenceFormatter,
     )
 
+    fun timeRangeForm(
+        start: LocalDateTime,
+        end: LocalDateTime,
+        timeZone: TimeZone,
+        creationCalendars: EventCreationCalendars,
+    ): EventFormState = EventFormState.default(
+        calendar = creationCalendars.initialCalendar,
+        start = start,
+        end = end,
+        timeZone = timeZone,
+        calendars = creationCalendars.calendars,
+        recurrenceFormatter = recurrenceFormatter,
+    )
+
     /** @param defaultTimeZone The time zone of the event's start and end when they have none, e.g. all-day. */
     fun editForm(event: EventDetailUi, defaultTimeZone: TimeZone, defaultEventDuration: Duration): EventFormState {
         val bounds = adaptTimeBounds(event, defaultTimeZone)

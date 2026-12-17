@@ -35,12 +35,14 @@ import com.infomaniak.calendar.components.calendar.component.ExpandableCalendarD
 import com.infomaniak.calendar.components.calendar.component.collapseCalendarOnScroll
 import com.infomaniak.calendar.components.calendar.component.rememberCalendarExpansionState
 import com.infomaniak.calendar.components.days.MultiDayPager
+import com.infomaniak.calendar.components.days.model.TimeSlot
 import com.infomaniak.calendar.components.event.EventQuickAction
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.state.rememberVisibleDayState
 import com.infomaniak.calendar.components.foundation.utils.NAVIGABLE_DATES
 import com.infomaniak.calendar.ui.component.OverlaidTopBarScaffold
 import com.infomaniak.calendar.ui.component.topAppBar.CalendarTopAppBar
+import com.infomaniak.calendar.ui.model.EventDurationUiState
 import com.infomaniak.calendar.ui.model.occurrenceId
 import com.infomaniak.calendar.ui.modifier.backgroundBlur
 import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
@@ -83,6 +85,7 @@ fun MultiDaysScreen(
     MultiDaysScreen(
         dayCount = dayCount,
         goToEventDetail = goToEventDetail,
+        goToTimeRangeCreation = { goToEventCreation(EventCreationMode.TimeRange(it.start, it.end)) },
         onEventQuickAction = quickActionsViewModel::onEventQuickAction,
         state = state,
         modifier = modifier,
@@ -93,6 +96,7 @@ fun MultiDaysScreen(
 private fun MultiDaysScreen(
     dayCount: Int,
     goToEventDetail: (occurrenceId: OccurrenceId) -> Unit,
+    goToTimeRangeCreation: (TimeSlot) -> Unit,
     onEventQuickAction: (EventSummaryUi.Normal, EventQuickAction) -> Unit,
     state: TimelineScreenState,
     modifier: Modifier = Modifier,
@@ -145,6 +149,8 @@ private fun MultiDaysScreen(
             eventTextOverflow = TextOverflow.Clip,
             //TODO[eventDragAndDrop]: Move the whole event by the shift it was dragged by
             onEventMoved = { event, move -> Log.d("EventDragAndDrop", "${event.title} moved: $move") },
+            newEventDuration = (state.newEventDuration() as? EventDurationUiState.Loaded)?.duration,
+            onTimeSlotDrawn = goToTimeRangeCreation,
             // Placed here rather than on each page: the hour grid's vertical scroll reaches it through
             // the pager, which only consumes the horizontal axis.
             modifier = Modifier
@@ -163,6 +169,7 @@ private fun Preview() {
             MultiDaysScreen(
                 dayCount = 3,
                 goToEventDetail = {},
+                goToTimeRangeCreation = {},
                 onEventQuickAction = { _, _ -> },
                 state = previewTimelineScreenState(visibleDayState),
             )
