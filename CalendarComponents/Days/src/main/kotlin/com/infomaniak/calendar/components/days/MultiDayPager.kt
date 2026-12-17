@@ -333,7 +333,7 @@ private fun MultiDayTimeline(
 
                     newEventDraft?.takeIf { it.date == date }?.let {
                         NewEventOutline(
-                            span = it.span,
+                            minutes = it.outline,
                             timelineState = state,
                             modifier = Modifier
                                 .matchParentSize()

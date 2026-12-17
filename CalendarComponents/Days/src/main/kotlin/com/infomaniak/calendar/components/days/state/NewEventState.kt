@@ -31,6 +31,7 @@ import com.infomaniak.calendar.components.days.model.MINUTES_PER_DAY
 import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
 import com.infomaniak.calendar.components.days.model.MinuteSpan
 import com.infomaniak.calendar.components.days.model.TimeSlot
+import com.infomaniak.calendar.components.days.model.toRange
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -61,8 +62,8 @@ internal class NewEventState(
 
     val durationMinutes: Int get() = duration.value.inWholeMinutes.toInt()
 
-    fun draw(date: LocalDate, span: MinuteSpan) {
-        draft = NewEventDraft(date, span)
+    fun draw(date: LocalDate, span: MinuteSpan, outline: ClosedFloatingPointRange<Float> = span.toRange()) {
+        draft = NewEventDraft(date, span, outline)
     }
 
     fun release() {
@@ -75,8 +76,9 @@ internal class NewEventState(
     }
 }
 
+/** The [span] a new event will get, snapped to the grid, while its outline follows the finger over the [outline] minutes. */
 @Immutable
-internal data class NewEventDraft(val date: LocalDate, val span: MinuteSpan) {
+internal data class NewEventDraft(val date: LocalDate, val span: MinuteSpan, val outline: ClosedFloatingPointRange<Float>) {
     fun toTimeSlot() = TimeSlot(start = date.atMinute(span.start), end = date.atMinute(span.end))
 
     private fun LocalDate.atMinute(minuteOfDay: Int): LocalDateTime {

@@ -49,7 +49,9 @@ import com.infomaniak.calendar.components.days.TimelineDefaults
 import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
 import com.infomaniak.calendar.components.days.model.MinuteSpan
 import com.infomaniak.calendar.components.days.model.newEventSpan
+import com.infomaniak.calendar.components.days.model.resizedRange
 import com.infomaniak.calendar.components.days.model.resizedSpan
+import com.infomaniak.calendar.components.days.model.toRange
 import com.infomaniak.calendar.components.days.state.NewEventState
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
@@ -103,14 +105,12 @@ internal fun NewEventDrawingArea(
                         fun followFinger() {
                             val scrolled = timelineState.scrollState.value - pressScroll
                             val movedMinutes = (fingerY - pressY + scrolled) / minuteHeight
-                            val span = resizedSpan(
-                                anchor = initialSpan.start,
-                                initialEdge = initialSpan.end,
-                                edgeMinute = initialSpan.end + movedMinutes,
-                                minDuration = minDuration,
-                                step = step,
+                            val edgeMinute = initialSpan.end + movedMinutes
+                            state.draw(
+                                date = date,
+                                span = resizedSpan(initialSpan.start, initialSpan.end, edgeMinute, minDuration, step),
+                                outline = resizedRange(initialSpan.start, edgeMinute, minDuration),
                             )
-                            state.draw(date, span)
                         }
 
                         try {
@@ -157,14 +157,18 @@ private suspend fun AwaitPointerEventScope.followEdge(
     }
 }
 
-/** The outline of a new event spanning [span], across the width it is given. */
+/** The outline of a new event over the [minutes] of the day, across the width it is given. */
 @Composable
-internal fun NewEventOutline(span: MinuteSpan, timelineState: TimelineState, modifier: Modifier = Modifier) {
+internal fun NewEventOutline(
+    minutes: ClosedFloatingPointRange<Float>,
+    timelineState: TimelineState,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier = modifier
             .layout { measurable, constraints ->
-                val top = timelineState.verticalOffsetOf(span.start).roundToPx()
-                val height = timelineState.verticalOffsetOf(span.end).roundToPx() - top
+                val top = timelineState.verticalOffsetOf(minutes.start).roundToPx()
+                val height = timelineState.verticalOffsetOf(minutes.endInclusive).roundToPx() - top
                 val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
 
                 layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(x = 0, y = top) }
@@ -187,7 +191,7 @@ private fun NewEventOutlinePreview() {
             HourLabels(state = state, markedSpan = span, modifier = Modifier.width(gutterWidth))
             HourLines(state = state, modifier = Modifier.fillMaxWidth().padding(start = gutterWidth, end = endPadding))
             NewEventOutline(
-                span = span,
+                minutes = span.toRange(),
                 timelineState = state,
                 modifier = Modifier.matchParentSize().padding(start = gutterWidth, end = endPadding),
             )

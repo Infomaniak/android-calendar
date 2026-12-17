@@ -59,7 +59,7 @@ internal fun DayTimeline(
     newEventState: NewEventState? = null,
 ) {
     val currentDateTime by rememberCurrentDateTime()
-    val newEventSpan = newEventState?.draft?.takeIf { it.date == date }?.span
+    val newEventDraft = newEventState?.draft?.takeIf { it.date == date }
     val gutterWidth = TimelineDefaults.HourGutterWidth
     val endPadding = TimelineDefaults.TimelineEndPadding
 
@@ -74,7 +74,7 @@ internal fun DayTimeline(
             )
             .pinchToZoom(state), // Pinch to zoom after scroll which adds some more paddings
     ) {
-        HourLabels(state = state, markedSpan = newEventSpan, modifier = Modifier.width(gutterWidth))
+        HourLabels(state = state, markedSpan = newEventDraft?.span, modifier = Modifier.width(gutterWidth))
 
         HourLines(
             state = state,
@@ -106,9 +106,9 @@ internal fun DayTimeline(
             holdState = holdState,
         )
 
-        newEventSpan?.let {
+        newEventDraft?.let {
             NewEventOutline(
-                span = it,
+                minutes = it.outline,
                 timelineState = state,
                 modifier = Modifier
                     .matchParentSize()

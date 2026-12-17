@@ -73,6 +73,20 @@ class MinuteSpanTest {
         assertEquals(MinuteSpan(0, 15), resizedSpan(anchor = 0, initialEdge = 60, edgeMinute = -20f, minDuration = 15, step = 10))
     }
 
+    @Test
+    fun `the outline follows the finger, at least the minimum duration long and within the day`() {
+        assertEquals(480f..527.5f, resizedRange(anchor = 480, edgeMinute = 527.5f, minDuration = 15))
+        assertEquals(480f..495f, resizedRange(anchor = 480, edgeMinute = 483f, minDuration = 15))
+        assertEquals(480f..1440f, resizedRange(anchor = 480, edgeMinute = 1500f, minDuration = 15))
+    }
+
+    @Test
+    fun `dragged above the start, the outline grows upward and ends on the start`() {
+        assertEquals(442.5f..480f, resizedRange(anchor = 480, edgeMinute = 442.5f, minDuration = 15))
+        assertEquals(465f..480f, resizedRange(anchor = 480, edgeMinute = 476f, minDuration = 15))
+        assertEquals(0f..480f, resizedRange(anchor = 480, edgeMinute = -30f, minDuration = 15))
+    }
+
     private fun newEvent(pressedMinute: Float, duration: Int, step: Int = 15): MinuteSpan {
         return newEventSpan(pressedMinute = pressedMinute, duration = duration, minDuration = 15, step = step)
     }
