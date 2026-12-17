@@ -40,8 +40,11 @@ object TimelineDefaults {
     /** The shortest event drawn on the grid, however close to its other edge one is dragged. */
     val EventMinDuration: Duration = 15.minutes
 
-    /** The grid a dragged event edge snaps to, counted from midnight: from 10:45, it grows to 10:50 with 10 minutes. */
-    val EventResizeStep: Duration = 10.minutes
+    /**
+     * The grid a new event's start and dragged edges snap to, counted from midnight: pressed at 11:46, it starts at 11:45,
+     * and from 10:40, it grows to 10:45.
+     */
+    val EventTimeStep: Duration = 15.minutes
 
     /** How close to the top or bottom of the timeline a dragging finger starts scrolling it. */
     val AutoScrollEdgeHeight: Dp = 48.dp

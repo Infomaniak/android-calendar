@@ -66,7 +66,7 @@ private val OutlineWidth = 2.dp
 
 /**
  * Draws a new event on [date] from a long press on this spot of the hour grid, laid under the events so that theirs wins.
- * The event starts on the hour pressed, then the finger drags its edge up or down until it lifts, scrolling the timeline
+ * The event starts on the quarter of an hour pressed, then the finger drags its edge up or down until it lifts, scrolling the timeline
  * while it nears its top or bottom.
  */
 @Composable
@@ -91,7 +91,8 @@ internal fun NewEventDrawingArea(
 
                         val minuteHeight = timelineState.hourHeight.toPx() / MINUTES_PER_HOUR
                         val minDuration = TimelineDefaults.EventMinDuration.inWholeMinutes.toInt()
-                        val initialSpan = newEventSpan(longPress.position.y / minuteHeight, state.durationMinutes, minDuration)
+                        val step = TimelineDefaults.EventTimeStep.inWholeMinutes.toInt()
+                        val initialSpan = newEventSpan(longPress.position.y / minuteHeight, state.durationMinutes, minDuration, step)
                         state.draw(date, initialSpan)
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                         longPress.consume()
@@ -106,7 +107,7 @@ internal fun NewEventDrawingArea(
                                 initialEdge = initialSpan.end,
                                 edgeMinute = initialSpan.end + movedMinutes,
                                 minDuration = minDuration,
-                                step = TimelineDefaults.EventResizeStep.inWholeMinutes.toInt(),
+                                step = step,
                             )
                             state.draw(date, span)
                         }

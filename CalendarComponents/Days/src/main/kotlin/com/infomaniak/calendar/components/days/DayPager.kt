@@ -63,7 +63,7 @@ import kotlinx.datetime.plus
  * hour nearest to the card's top; on the all-day events, an [EventMove.AllDay] starting on the day under the
  * finger. Whichever of its days is grabbed, the dragged card is the event's first day, its start under the finger.
  * @param newEventDuration How long the event drawn by a long press on an empty spot of the hour grid, starting on the
- * hour pressed, first lasts. Null to leave the grid alone, e.g. while it is unknown.
+ * quarter of an hour pressed, first lasts. Null to leave the grid alone, e.g. while it is unknown.
  * @param onTimeSlotDrawn Called when that long press lifts after dragging the event's edge up or down.
  */
 @Composable

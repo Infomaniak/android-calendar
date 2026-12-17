@@ -23,18 +23,19 @@ import org.junit.Test
 class MinuteSpanTest {
 
     @Test
-    fun `a long press starts the span on the hour pressed`() {
-        assertEquals(MinuteSpan(8 * 60, 9 * 60), newEventSpan(pressedMinute = 8 * 60 + 37f, duration = 60, minDuration = 15))
+    fun `a long press starts the span on the step pressed`() {
+        assertEquals(MinuteSpan(11 * 60 + 45, 12 * 60 + 45), newEvent(pressedMinute = 11 * 60 + 46f, duration = 60))
+        assertEquals(MinuteSpan(8 * 60 + 30, 9 * 60 + 30), newEvent(pressedMinute = 8 * 60 + 37f, duration = 60, step = 10))
     }
 
     @Test
     fun `a long press near midnight keeps the span within the day`() {
-        assertEquals(MinuteSpan(23 * 60, 24 * 60), newEventSpan(pressedMinute = 23 * 60 + 50f, duration = 120, minDuration = 15))
+        assertEquals(MinuteSpan(23 * 60 + 45, 24 * 60), newEvent(pressedMinute = 23 * 60 + 50f, duration = 120))
     }
 
     @Test
     fun `a span is never shorter than the minimum duration`() {
-        assertEquals(MinuteSpan(8 * 60, 8 * 60 + 15), newEventSpan(pressedMinute = 8 * 60f, duration = 5, minDuration = 15))
+        assertEquals(MinuteSpan(8 * 60, 8 * 60 + 15), newEvent(pressedMinute = 8 * 60f, duration = 5))
     }
 
     @Test
@@ -69,6 +70,10 @@ class MinuteSpanTest {
     @Test
     fun `a span starting at midnight can't grow upward`() {
         assertEquals(MinuteSpan(0, 15), resizedSpan(anchor = 0, initialEdge = 60, edgeMinute = -20f, minDuration = 15, step = 10))
+    }
+
+    private fun newEvent(pressedMinute: Float, duration: Int, step: Int = 15): MinuteSpan {
+        return newEventSpan(pressedMinute = pressedMinute, duration = duration, minDuration = 15, step = step)
     }
 
     private fun resize(initialEdge: Int, edgeMinute: Float, step: Int): MinuteSpan {
