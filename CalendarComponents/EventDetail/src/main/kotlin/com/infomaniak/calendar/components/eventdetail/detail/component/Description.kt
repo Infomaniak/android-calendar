@@ -52,7 +52,7 @@ import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.ChevronDown
-import com.infomaniak.designsystem.icons.symbols.List
+import com.infomaniak.designsystem.icons.symbols.LineAlignJustifyLeft
 
 private const val COLLAPSED_MAX_LINES = 3
 
@@ -140,7 +140,7 @@ private fun AnimatedChevron(isCollapsed: () -> Boolean) {
 
 @Composable
 private fun DescriptionIcon() {
-    ItemIcon(EsdsIcons.List)
+    ItemIcon(EsdsIcons.LineAlignJustifyLeft)
 }
 
 @Preview
