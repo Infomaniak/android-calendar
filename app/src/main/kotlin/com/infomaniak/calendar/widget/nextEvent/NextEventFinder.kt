@@ -67,11 +67,13 @@ object NextEventFinder {
 
     private fun candidates(events: Iterable<EventSummary>, now: Instant, timeZone: TimeZone): List<Candidate> {
         return events
+            .asSequence()
             .filter { it.status != EventStatus.CANCELLED }
             .distinctBy { it.occurrenceId }
             .map { Candidate(it, it.timing.startInstant(timeZone), it.timing.endInstant(timeZone)) }
             .filter { it.end > now }
             .sortedBy { it.event.occurrenceId.value }
+            .toList()
     }
 
     private data class Candidate(val event: EventSummary, val start: Instant, val end: Instant)
