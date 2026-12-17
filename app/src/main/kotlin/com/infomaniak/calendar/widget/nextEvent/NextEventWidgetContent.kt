@@ -53,6 +53,8 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import com.infomaniak.calendar.MainActivity
 import com.infomaniak.calendar.R
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatWidgetDay
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatWidgetShortDay
 import com.infomaniak.calendar.widget.CalendarWidgetTheme
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import kotlinx.datetime.DateTimeUnit

@@ -27,20 +27,8 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.plus
-import kotlinx.datetime.toJavaLocalDate
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import com.infomaniak.calendar.components.resources.R as RComponents
-
-// Fixed patterns, so the widget's header keeps the same layout in every language, like the day view's header.
-private const val DAY_PATTERN = "EEEE d"
-private const val SHORT_DAY_PATTERN = "EEE d"
-
-/** `Monday 21`, the widget's header. */
-internal fun LocalDate.formatWidgetDay(locale: Locale): String = format(DAY_PATTERN, locale)
-
-/** `Wed 21`, the header of a narrow widget. */
-internal fun LocalDate.formatWidgetShortDay(locale: Locale): String = format(SHORT_DAY_PATTERN, locale)
 
 /** Nothing on [today], `Tomorrow` on the next day, `Wed, Dec 23` later on: the day the widget's event happens. */
 internal fun LocalDate.formatWidgetEventDay(context: Context, locale: Locale, today: LocalDate): String? = when (this) {
@@ -96,7 +84,3 @@ internal fun NextEventUi.isWidgetTimingWrapping(isNarrow: Boolean, is24Hour: Boo
 
 // So an event ending after midnight is formatted like one ending on its own day: `23:30 - 00:30`.
 private fun LocalDateTime.withDate(date: LocalDate) = LocalDateTime(date, time)
-
-private fun LocalDate.format(pattern: String, locale: Locale): String {
-    return toJavaLocalDate().format(DateTimeFormatter.ofPattern(pattern, locale)).replaceFirstChar { it.titlecase(locale) }
-}
