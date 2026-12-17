@@ -31,13 +31,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.calendar.component.CalendarHeaderState
 import com.infomaniak.calendar.components.calendar.component.Day
 import com.infomaniak.calendar.components.calendar.component.DaysOfWeekTitle
+import com.infomaniak.calendar.components.foundation.state.DateState
 import com.infomaniak.calendar.components.calendar.component.rememberCalendarHeaderState
 import com.infomaniak.calendar.components.calendar.modifier.FollowExternalSelection
 import com.infomaniak.calendar.components.calendar.modifier.SyncHeaderOffset
 import com.infomaniak.calendar.components.calendar.modifier.pagedSwipe
 import com.infomaniak.calendar.components.foundation.models.EventColorsUi
 import com.infomaniak.calendar.components.foundation.models.WeekNumbering
-import com.infomaniak.calendar.components.foundation.state.DateState
 import com.infomaniak.calendar.components.foundation.state.rememberToday
 import com.infomaniak.core.common.utils.today
 import com.kizitonwose.calendar.compose.HorizontalCalendar
@@ -129,15 +129,12 @@ private fun DayContent(
 ) {
     val dateState by remember(day) {
         derivedStateOf {
-            val isSelected = day.date == selectedDate()
-            val isToday = day.date == today()
-            when {
-                day.position != DayPosition.MonthDate -> DateState.NotMonth
-                isSelected && isToday -> DateState.Selected
-                isSelected -> DateState.SelectedNotToday
-                isToday -> DateState.Today
-                else -> DateState.None
-            }
+            val isInMonth = day.position == DayPosition.MonthDate
+            DateState.of(
+                isSelected = isInMonth && day.date == selectedDate(),
+                isToday = day.date == today(),
+                isDimmed = !isInMonth,
+            )
         }
     }
 

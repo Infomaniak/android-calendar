@@ -98,7 +98,7 @@ internal fun Day(
             ) { onClick() }
             .clearAndSetSemantics {
                 contentDescription = dayDescription
-                selected = dateState == DateState.Selected || dateState == DateState.SelectedNotToday
+                selected = dateState.isSelected
                 stateDescriptionToday?.let { stateDescription = it }
             }
             .padding(EsdsTheme.spacing.xs),

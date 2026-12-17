@@ -61,12 +61,7 @@ internal fun MonthDayCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val dateState = when {
-        !isInMonth -> DateState.NotMonth
-        isSelected() -> DateState.Selected
-        isToday -> DateState.Today
-        else -> DateState.None
-    }
+    val dateState = DateState.of(isSelected = isInMonth && isSelected(), isToday = isToday, isDimmed = !isInMonth)
     val description = dayContentDescription(date, eventCount)
     val todayDescription = if (isToday) stringResource(R.string.contentDescriptionToday) else null
 
@@ -77,7 +72,7 @@ internal fun MonthDayCell(
             .clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = description
-                selected = dateState == DateState.Selected
+                selected = dateState.isSelected
                 todayDescription?.let { stateDescription = it }
             }
             .padding(MonthDefaults.DayNumberPadding),
