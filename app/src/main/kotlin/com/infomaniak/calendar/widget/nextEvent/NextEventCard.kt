@@ -85,6 +85,8 @@ fun NextEventCard(
     val accentBarWidth = EsdsTheme.spacing.xs
     val cardCornerRadius = EsdsTheme.radius.xl.cornerRadius(LocalContext.current)
 
+    val accentColor = Color(event.colors.accentColor).let { ColorProvider(day = it, night = it) }
+
     Column(modifier = modifier) {
         day?.let {
             Text(
@@ -99,7 +101,7 @@ fun NextEventCard(
         Box(
             modifier = GlanceModifier
                 .fillMaxWidth()
-                .cardBackground(FixedColorProvider(Color(event.colors.accentColor)), R.drawable.widget_event_card_accent)
+                .cardBackground(accentColor, R.drawable.widget_event_card_accent)
                 // Ignored before Android 12, where the drawables are rounded instead.
                 .cornerRadius(cardCornerRadius)
                 .padding(start = accentBarWidth)
