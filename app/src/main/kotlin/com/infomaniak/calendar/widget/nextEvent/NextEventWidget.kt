@@ -75,7 +75,7 @@ class NextEventWidget : GlanceAppWidget() {
                         // Opened straight from the widget, and only offered when an app can, as the launcher fails silently.
                         onActionClick = { action ->
                             val intent = action.intent()
-                            if (intent.resolveActivity(context.packageManager) == null) null else actionStartActivity(intent)
+                            actionStartActivity(intent)
                         },
                     )
                 }
