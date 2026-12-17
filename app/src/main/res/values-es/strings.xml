@@ -37,6 +37,7 @@
     <string name="generalSettingsEventLabel">Evento</string>
     <string name="generalSettingsHelpAndPrivacyLabel">Ayuda y Privacidad</string>
     <string name="generalSettingsNotificationsLabel">Notificaciones</string>
+    <string name="generalSettingsSendFeedbackLabel">Enviar comentarios</string>
     <string name="generalSettingsShowWeekNumbersLabel">Mostrar números de semana</string>
     <string name="generalSettingsStartOfWeekLabel">Inicio de la semana</string>
     <string name="generalSettingsUseDeviceTimeZoneLabel">Zona horaria automática</string>
@@ -66,5 +67,6 @@
     <string name="signOutAccountAlertDescription">Esta cuenta y los calendarios asociados a ella se desconectarán de la aplicación «Calendario». Seguirán estando disponibles en tu cuenta en línea de Infomaniak.</string>
     <string name="syncEventsError">Error al recuperar los eventos</string>
     <string name="threeDaysTitle">3 días</string>
+    <string name="urlUserReport">https://feedback.userreport.com/e6010dec-6f2e-440a-bc2a-f9900ce8a808/</string>
     <string name="weekTitle">Semana</string>
 </resources>

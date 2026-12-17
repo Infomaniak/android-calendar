@@ -53,6 +53,7 @@ import com.infomaniak.core.common.extensions.openUrl
 import com.infomaniak.core.network.SUPPORT_URL
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Bell
+import com.infomaniak.designsystem.icons.symbols.BubbleLeftText
 import com.infomaniak.designsystem.icons.symbols.BubbleTopRightCircle
 import com.infomaniak.designsystem.icons.symbols.CalendarDots
 import com.infomaniak.designsystem.icons.symbols.Globe
@@ -193,6 +194,14 @@ private fun SettingsScreen(
                 text = stringResource(R.string.generalSettingsContactSupportLabel),
                 onClick = { context.openUrl(SUPPORT_URL) },
                 symbol = EsdsIcons.Headset,
+            )
+
+            val urlFeedback = stringResource(R.string.urlUserReport)
+            SettingItemOpen(
+                shapes = SettingShape.Single,
+                text = stringResource(R.string.generalSettingsSendFeedbackLabel),
+                onClick = { context.openUrl(urlFeedback) },
+                symbol = EsdsIcons.BubbleLeftText,
             )
         }
     }

@@ -37,6 +37,7 @@
     <string name="generalSettingsEventLabel">Evenement</string>
     <string name="generalSettingsHelpAndPrivacyLabel">Hulp &amp; Privacy</string>
     <string name="generalSettingsNotificationsLabel">Meldingen</string>
+    <string name="generalSettingsSendFeedbackLabel">Feedback geven</string>
     <string name="generalSettingsShowWeekNumbersLabel">Weeknummers weergeven</string>
     <string name="generalSettingsStartOfWeekLabel">Begin van de week</string>
     <string name="generalSettingsUseDeviceTimeZoneLabel">Automatische tijdzone</string>
@@ -66,5 +67,6 @@
     <string name="signOutAccountAlertDescription">Dit account en de bijbehorende agenda’s worden losgekoppeld van de app ‘Agenda’. Ze blijven beschikbaar in uw online Infomaniak-account.</string>
     <string name="syncEventsError">Fout bij het ophalen van gebeurtenissen</string>
     <string name="threeDaysTitle">3 dagen</string>
+    <string name="urlUserReport">https://feedback.userreport.com/9852f8a6-8214-4d2f-8d75-6adb49fe68c2/</string>
     <string name="weekTitle">Week</string>
 </resources>
