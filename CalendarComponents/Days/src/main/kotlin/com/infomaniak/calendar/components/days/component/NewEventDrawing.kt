@@ -102,15 +102,19 @@ internal fun NewEventDrawingArea(
                         val pressScroll = timelineState.scrollState.value
                         var fingerY = pressY
                         var autoScroll: Job? = null
+                        var stretchedSpan = initialSpan
 
                         fun followFinger() {
                             val scrolled = timelineState.scrollState.value - pressScroll
                             val movedMinutes = (fingerY - pressY + scrolled) / minuteHeight
                             val fingerMinute = pressedMinute + movedMinutes
+                            if (fingerMinute >= initialSpan.end) {
+                                stretchedSpan = MinuteSpan(initialSpan.start, initialSpan.start + minDuration)
+                            }
                             state.draw(
                                 date = date,
-                                span = initialSpan.stretchedTo(fingerMinute, step),
-                                outline = initialSpan.stretchedRange(fingerMinute),
+                                span = stretchedSpan.stretchedTo(fingerMinute, step),
+                                outline = stretchedSpan.stretchedRange(fingerMinute),
                             )
                         }
 
