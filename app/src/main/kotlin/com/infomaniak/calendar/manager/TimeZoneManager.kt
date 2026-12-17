@@ -21,6 +21,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import androidx.core.content.ContextCompat
 import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.calendar.model.settings.SettingTimeZone
@@ -38,7 +39,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.TimeZone
 
-private const val TIME_ZONE_EXTRA = "time-zone"
+private val TIME_ZONE_EXTRA = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) Intent.EXTRA_TIMEZONE else "time-zone"
 
 /**
  * The time zone the whole app shows dates in, following the time zone setting, and the device's time zone changes while
