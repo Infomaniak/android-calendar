@@ -40,58 +40,39 @@ class MinuteSpanTest {
     }
 
     @Test
-    fun `the end stays put until the finger nears the next step`() {
-        assertEquals(MinuteSpan(480, 645), resize(initialEdge = 645, edgeMinute = 646f, step = 10))
-        assertEquals(MinuteSpan(480, 650), resize(initialEdge = 645, edgeMinute = 648f, step = 10))
+    fun `the span keeps its first bounds while the finger stays within them`() {
+        assertEquals(MinuteSpan(480, 540), MinuteSpan(480, 540).stretchedTo(fingerMinute = 475f, step = 15))
+        assertEquals(MinuteSpan(480, 540), MinuteSpan(480, 540).stretchedTo(fingerMinute = 510f, step = 15))
+        assertEquals(MinuteSpan(480, 540), MinuteSpan(480, 540).stretchedTo(fingerMinute = 545f, step = 15))
     }
 
     @Test
-    fun `the end snaps to the steps counted from midnight`() {
-        assertEquals(MinuteSpan(480, 645), resize(initialEdge = 540, edgeMinute = 643f, step = 15))
-        assertEquals(MinuteSpan(480, 660), resize(initialEdge = 540, edgeMinute = 658f, step = 10))
+    fun `the end follows the finger below the span, snapped to the steps counted from midnight`() {
+        assertEquals(MinuteSpan(480, 645), MinuteSpan(480, 540).stretchedTo(fingerMinute = 643f, step = 15))
+        assertEquals(MinuteSpan(480, 660), MinuteSpan(480, 540).stretchedTo(fingerMinute = 658f, step = 10))
     }
 
     @Test
-    fun `the end can't come closer to the start than the minimum duration`() {
-        assertEquals(MinuteSpan(480, 495), resize(initialEdge = 540, edgeMinute = 482f, step = 10))
+    fun `the start follows the finger above the span`() {
+        assertEquals(MinuteSpan(450, 540), MinuteSpan(480, 540).stretchedTo(fingerMinute = 454f, step = 15))
     }
 
     @Test
-    fun `the end can't go past midnight`() {
-        assertEquals(MinuteSpan(480, 1440), resize(initialEdge = 540, edgeMinute = 1500f, step = 10))
+    fun `the span stays within the day`() {
+        assertEquals(MinuteSpan(0, 540), MinuteSpan(480, 540).stretchedTo(fingerMinute = -30f, step = 15))
+        assertEquals(MinuteSpan(480, 1440), MinuteSpan(480, 540).stretchedTo(fingerMinute = 1500f, step = 15))
     }
 
     @Test
-    fun `dragged above the start, the span grows upward and ends on the start`() {
-        assertEquals(MinuteSpan(440, 480), resize(initialEdge = 540, edgeMinute = 442f, step = 10))
-        assertEquals(MinuteSpan(465, 480), resize(initialEdge = 540, edgeMinute = 476f, step = 10))
-        assertEquals(MinuteSpan(0, 480), resize(initialEdge = 540, edgeMinute = -30f, step = 10))
-    }
-
-    @Test
-    fun `a span starting at midnight can't grow upward`() {
-        assertEquals(MinuteSpan(0, 15), resizedSpan(anchor = 0, initialEdge = 60, edgeMinute = -20f, minDuration = 15, step = 10))
-    }
-
-    @Test
-    fun `the outline follows the finger, at least the minimum duration long and within the day`() {
-        assertEquals(480f..527.5f, resizedRange(anchor = 480, edgeMinute = 527.5f, minDuration = 15))
-        assertEquals(480f..495f, resizedRange(anchor = 480, edgeMinute = 483f, minDuration = 15))
-        assertEquals(480f..1440f, resizedRange(anchor = 480, edgeMinute = 1500f, minDuration = 15))
-    }
-
-    @Test
-    fun `dragged above the start, the outline grows upward and ends on the start`() {
-        assertEquals(442.5f..480f, resizedRange(anchor = 480, edgeMinute = 442.5f, minDuration = 15))
-        assertEquals(465f..480f, resizedRange(anchor = 480, edgeMinute = 476f, minDuration = 15))
-        assertEquals(0f..480f, resizedRange(anchor = 480, edgeMinute = -30f, minDuration = 15))
+    fun `the outline follows the finger unsnapped, keeping its first bounds and within the day`() {
+        assertEquals(480f..540f, MinuteSpan(480, 540).stretchedRange(fingerMinute = 500f))
+        assertEquals(480f..567.5f, MinuteSpan(480, 540).stretchedRange(fingerMinute = 567.5f))
+        assertEquals(442.5f..540f, MinuteSpan(480, 540).stretchedRange(fingerMinute = 442.5f))
+        assertEquals(0f..540f, MinuteSpan(480, 540).stretchedRange(fingerMinute = -30f))
+        assertEquals(480f..1440f, MinuteSpan(480, 540).stretchedRange(fingerMinute = 1500f))
     }
 
     private fun newEvent(pressedMinute: Float, duration: Int, step: Int = 15): MinuteSpan {
         return newEventSpan(pressedMinute = pressedMinute, duration = duration, minDuration = 15, step = step)
-    }
-
-    private fun resize(initialEdge: Int, edgeMinute: Float, step: Int): MinuteSpan {
-        return resizedSpan(anchor = 480, initialEdge = initialEdge, edgeMinute = edgeMinute, minDuration = 15, step = step)
     }
 }
