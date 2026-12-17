@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.widget.nextEvent
 
+import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventStatus
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventSummary
 import kotlinx.datetime.DateTimeUnit
@@ -27,43 +28,96 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * Picks the event the next event widget shows, on the first day in the time zone with an ongoing or upcoming event: the
- * ongoing event that started first, kept until its end (the one ending first among those starting together), otherwise
- * the next one to start. That day's timed events come first: its all-day ones are only shown once no timed one is left.
+ * Picks the event the next event widget shows, on the first day in the time zone with an ongoing or upcoming event: an
+ * ongoing event, kept until its end, otherwise the next one to start. That day's timed events come first: its all-day
+ * ones are only shown once no timed one is left.
+ * Ongoing events favor a primary calendar, then an event whose attendees include the account user, then the one started
+ * first; equal starts of upcoming events favor them the same way. The end time and occurrence then break ties.
  * Cancelled events are skipped.
  */
 object NextEventFinder {
 
-    fun find(events: Iterable<EventSummary>, now: Instant, timeZone: TimeZone): EventSummary? {
-        return select(events, now, timeZone)?.event
+    fun find(
+        events: Iterable<EventSummary>,
+        now: Instant,
+        timeZone: TimeZone,
+        primaryCalendarIds: Set<CalendarId> = emptySet(),
+    ): EventSummary? {
+        return select(
+            events = events,
+            now = now,
+            timeZone = timeZone,
+            primaryCalendarIds = primaryCalendarIds,
+        )?.event
     }
 
     /**
-     * When the widget must be redrawn as the time moves on: the picked event's start, or its end once started, or the next
-     * midnight in [timeZone] if sooner. Other events can't take its place before then, and data changes are observed.
+     * When the widget must be redrawn as the time moves on: the picked event's start, or once started its end or the start
+     * of an event taking its place, or the next midnight in [timeZone] if sooner. Other events can't take its place before
+     * then, and data changes are observed.
      */
-    fun nextRefresh(events: Iterable<EventSummary>, now: Instant, timeZone: TimeZone): Instant {
+    fun nextRefresh(
+        events: Iterable<EventSummary>,
+        now: Instant,
+        timeZone: TimeZone,
+        primaryCalendarIds: Set<CalendarId> = emptySet(),
+    ): Instant {
         val nextDay = now.toLocalDateTime(timeZone).date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(timeZone)
-        val picked = select(events, now, timeZone) ?: return nextDay
-        return minOf(if (picked.start > now) picked.start else picked.end, nextDay)
+        val candidates = candidates(events, now, timeZone)
+        val picked = select(
+            candidates = candidates,
+            now = now,
+            timeZone = timeZone,
+            primaryCalendarIds = primaryCalendarIds,
+        ) ?: return nextDay
+        if (picked.start > now) return minOf(picked.start, nextDay)
+
+        val priority = priority(primaryCalendarIds)
+        val overtaking = candidates.filter { it.start > now && priority.compare(it, picked) < 0 }.minOfOrNull { it.start }
+        return listOfNotNull(picked.end, overtaking, nextDay).min()
     }
 
-    private fun select(events: Iterable<EventSummary>, now: Instant, timeZone: TimeZone): Candidate? {
+    private fun select(
+        events: Iterable<EventSummary>,
+        now: Instant,
+        timeZone: TimeZone,
+        primaryCalendarIds: Set<CalendarId>,
+    ): Candidate? = select(candidates(events, now, timeZone), now, timeZone, primaryCalendarIds)
+
+    private fun select(
+        candidates: List<Candidate>,
+        now: Instant,
+        timeZone: TimeZone,
+        primaryCalendarIds: Set<CalendarId>,
+    ): Candidate? {
         val today = now.toLocalDateTime(timeZone).date
-        val candidates = candidates(events, now, timeZone)
         // An ongoing event is on today, an upcoming one on the day it starts.
         fun Candidate.day() = maxOf(start.toLocalDateTime(timeZone).date, today)
 
         val firstDay = candidates.minOfOrNull { it.day() } ?: return null
         val (timed, allDay) = candidates.filter { it.day() == firstDay }.partition { !it.event.timing.isAllDay }
-        return firstOf(timed.ifEmpty { allDay }, now)
+        return firstOf(
+            candidates = timed.ifEmpty { allDay },
+            now = now,
+            primaryCalendarIds = primaryCalendarIds,
+        )
     }
 
-    private fun firstOf(candidates: List<Candidate>, now: Instant): Candidate? {
+    private fun firstOf(
+        candidates: List<Candidate>,
+        now: Instant,
+        primaryCalendarIds: Set<CalendarId>,
+    ): Candidate? {
         val (ongoing, upcoming) = candidates.partition { it.start <= now }
-        val byStart = compareBy<Candidate> { it.start }.thenBy { it.end }
-        return ongoing.minWithOrNull(byStart) ?: upcoming.minWithOrNull(byStart)
+        val priority = priority(primaryCalendarIds)
+        val ongoingOrder = priority.thenBy { it.start }.thenBy { it.end }
+        val upcomingOrder = compareBy<Candidate> { it.start }.then(priority).thenBy { it.end }
+        return ongoing.minWithOrNull(ongoingOrder) ?: upcoming.minWithOrNull(upcomingOrder)
     }
+
+    private fun priority(primaryCalendarIds: Set<CalendarId>) = compareByDescending<Candidate> {
+        it.event.calendarId in primaryCalendarIds
+    }.thenByDescending { it.event.myStatus != null }
 
     private fun candidates(events: Iterable<EventSummary>, now: Instant, timeZone: TimeZone): List<Candidate> {
         return events
