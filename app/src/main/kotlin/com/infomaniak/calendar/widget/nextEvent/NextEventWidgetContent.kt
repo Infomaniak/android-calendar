@@ -18,6 +18,7 @@
 package com.infomaniak.calendar.widget.nextEvent
 
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
@@ -173,7 +174,7 @@ private fun Header(day: String, isCompact: Boolean, onDayClick: Action, onCreate
     }
 }
 
-private val HeaderFontSize = 16.sp
+private val HeaderFontSize @Composable get() = MaterialTheme.typography.bodyLarge.fontSize
 private val TimingWidthMargin = 1.dp
 
 // The touch area reaches this far beyond each side of the "+" button's circle.
