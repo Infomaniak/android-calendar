@@ -17,9 +17,13 @@
  */
 package com.infomaniak.calendar.components.foundation.utils.timeFormatter
 
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateRange
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -73,6 +77,19 @@ class RangeFormatterTest {
     fun `range crossing into the next year carries the year on that bound only`() {
         val formatted = formatDateTime("2026-12-31T23:00:00+01:00", "2027-01-01T01:00:00+01:00")
         assertEquals("Thursday, December 31, 23:00 - Friday, January 1, 2027, 01:00", formatted)
+    }
+
+    @Test
+    fun `timing text shows the all day label only for a single all day today`() {
+        val today = LocalDate(CURRENT_YEAR, 5, 20)
+        assertEquals("All day", formatTiming(today..today))
+        assertEquals("May 21", formatTiming(today.plus(1, DateTimeUnit.DAY).let { it..it }))
+        assertEquals("May 20 - May 22", formatTiming(today..today.plus(2, DateTimeUnit.DAY)))
+    }
+
+    @Test
+    fun `timing text of a timed event is its short date time range`() {
+        assertEquals("08:00 - 09:00", formatTiming(allDayDates = null))
     }
 
     @Test
@@ -212,6 +229,16 @@ class RangeFormatterTest {
         private fun formatShort(start: String, end: String): String = formatShortDateTimeRange(
             start = Instant.parse(start).toLocalDateTime(PARIS),
             end = Instant.parse(end).toLocalDateTime(PARIS),
+            locale = LOCALE,
+            use24HourFormat = true,
+            today = LocalDate(CURRENT_YEAR, 5, 20),
+        )
+
+        private fun formatTiming(allDayDates: LocalDateRange?): String = formatTimingText(
+            start = LocalDateTime(CURRENT_YEAR, 5, 20, 8, 0),
+            end = LocalDateTime(CURRENT_YEAR, 5, 20, 9, 0),
+            allDayDates = allDayDates,
+            allDayText = "All day",
             locale = LOCALE,
             use24HourFormat = true,
             today = LocalDate(CURRENT_YEAR, 5, 20),

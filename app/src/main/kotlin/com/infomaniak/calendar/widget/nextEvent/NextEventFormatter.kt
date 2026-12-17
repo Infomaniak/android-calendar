@@ -20,9 +20,9 @@ package com.infomaniak.calendar.widget.nextEvent
 import android.content.Context
 import android.text.format.DateFormat
 import com.infomaniak.calendar.R
-import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortDateWithDayName
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortDateRange
-import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortDateTimeRange
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortDateWithDayName
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatTimingText
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -55,16 +55,24 @@ internal fun NextEventUi.widgetTimingFormat(isNarrow: Boolean): NextEventTimingF
 
 /** The event's timing, formatted as [widgetTimingFormat] picks. */
 internal fun NextEventUi.formatWidgetTiming(context: Context, locale: Locale, isNarrow: Boolean): String {
-    val is24Hour = DateFormat.is24HourFormat(context)
     return when (widgetTimingFormat(isNarrow)) {
         NextEventTimingFormat.AllDay -> context.getString(RComponents.string.notificationAllDay)
-        NextEventTimingFormat.Times -> {
-            formatShortDateTimeRange(start, end.withDate(start.date), locale, is24Hour, today = start.date)
-        }
+        NextEventTimingFormat.Times -> formatTiming(context, locale, end = end.withDate(start.date))
         NextEventTimingFormat.Dates -> formatShortDateRange(start.date, lastDay, locale, currentYear = start.year)
-        NextEventTimingFormat.DatesAndTimes -> formatShortDateTimeRange(start, end, locale, is24Hour, today = start.date)
+        NextEventTimingFormat.DatesAndTimes -> formatTiming(context, locale, end = end)
     }
 }
+
+// The day being shown above the timing, a timed event is formatted as if it happened today, like notifications do
+private fun NextEventUi.formatTiming(context: Context, locale: Locale, end: LocalDateTime): String = formatTimingText(
+    start = start,
+    end = end,
+    allDayDates = null,
+    allDayText = context.getString(RComponents.string.notificationAllDay),
+    locale = locale,
+    use24HourFormat = DateFormat.is24HourFormat(context),
+    today = start.date,
+)
 
 /**
  * Whether [formatWidgetTiming] takes 2 lines in the compact card, whose text is 78 dp wide when narrow, 148 dp otherwise.
