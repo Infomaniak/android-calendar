@@ -30,12 +30,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
@@ -50,13 +56,18 @@ import com.infomaniak.calendar.components.days.state.NewEventState
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
 import com.infomaniak.designsystem.core.theme.EsdsTheme.extendedColorScheme
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import kotlin.math.abs
 
 private val OutlineWidth = 2.dp
 
 /**
  * Draws a new event on [date] from a long press on this spot of the hour grid, laid under the events so that theirs wins.
- * The event starts on the hour pressed, then the finger drags its edge up or down until it lifts.
+ * The event starts on the hour pressed, then the finger drags its edge up or down until it lifts, scrolling the timeline
+ * while it nears its top or bottom.
  */
 @Composable
 internal fun NewEventDrawingArea(
@@ -66,50 +77,73 @@ internal fun NewEventDrawingArea(
     modifier: Modifier = Modifier,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
+    val coordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     Box(
-        modifier = modifier.pointerInput(date, state, timelineState) {
-            awaitEachGesture {
-                val down = awaitFirstDown()
-                val longPress = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+        modifier = modifier
+            .onPlaced { coordinates.value = it }
+            .pointerInput(date, state, timelineState) {
+                coroutineScope {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        val longPress = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+                        val area = coordinates.value ?: return@awaitEachGesture
 
-                val minuteHeight = timelineState.hourHeight.toPx() / MINUTES_PER_HOUR
-                val minDuration = TimelineDefaults.EventMinDuration.inWholeMinutes.toInt()
-                val initialSpan = newEventSpan(longPress.position.y / minuteHeight, state.durationMinutes, minDuration)
-                state.draw(date, initialSpan)
-                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                longPress.consume()
+                        val minuteHeight = timelineState.hourHeight.toPx() / MINUTES_PER_HOUR
+                        val minDuration = TimelineDefaults.EventMinDuration.inWholeMinutes.toInt()
+                        val initialSpan = newEventSpan(longPress.position.y / minuteHeight, state.durationMinutes, minDuration)
+                        state.draw(date, initialSpan)
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                        longPress.consume()
 
-                try {
-                    if (followEdge(longPress, minuteHeight) { edgeMinute ->
+                        var fingerY = area.localToWindow(longPress.position).y
+                        var autoScroll: Job? = null
+
+                        fun followFinger() {
+                            val movedMinutes = (area.windowToLocal(Offset(0f, fingerY)).y - longPress.position.y) / minuteHeight
                             val span = resizedSpan(
                                 anchor = initialSpan.start,
                                 initialEdge = initialSpan.end,
-                                edgeMinute = initialSpan.end + edgeMinute,
+                                edgeMinute = initialSpan.end + movedMinutes,
                                 minDuration = minDuration,
                                 step = TimelineDefaults.EventResizeStep.inWholeMinutes.toInt(),
                             )
                             state.draw(date, span)
                         }
-                    ) {
-                        state.release()
+
+                        try {
+                            val isLifted = followEdge(longPress) { change ->
+                                fingerY = area.localToWindow(change.position).y
+                                if (autoScroll == null && abs(change.position.y - longPress.position.y) > viewConfiguration.touchSlop) {
+                                    autoScroll = launch {
+                                        timelineState.autoScrollNearEdges(
+                                            density = this@pointerInput,
+                                            fingerY = { fingerY },
+                                            visibleBounds = { area.boundsInWindow() },
+                                            onScrolled = ::followFinger,
+                                        )
+                                    }
+                                }
+                                followFinger()
+                            }
+                            if (isLifted) state.release()
+                        } finally {
+                            autoScroll?.cancel()
+                            state.cancel()
+                        }
                     }
-                } finally {
-                    state.cancel()
                 }
-            }
-        },
+            },
     )
 }
 
 /**
- * Reports how many minutes the finger moved from [longPress] until it lifts, true then, or false once the gesture is
- * cancelled or a second finger lands.
+ * Reports each move of the [longPress] finger until it lifts, true then, or false once the gesture is cancelled or a
+ * second finger lands.
  */
 private suspend fun AwaitPointerEventScope.followEdge(
     longPress: PointerInputChange,
-    minuteHeight: Float,
-    onMoved: (minutes: Float) -> Unit,
+    onMoved: (PointerInputChange) -> Unit,
 ): Boolean {
     while (true) {
         val event = awaitPointerEvent()
@@ -118,7 +152,7 @@ private suspend fun AwaitPointerEventScope.followEdge(
         if (change.isConsumed) return false
         change.consume()
         if (!change.pressed) return true
-        onMoved((change.position.y - longPress.position.y) / minuteHeight)
+        onMoved(change)
     }
 }
 

@@ -42,4 +42,10 @@ object TimelineDefaults {
 
     /** The grid a dragged event edge snaps to, counted from midnight: from 10:45, it grows to 10:50 with 10 minutes. */
     val EventResizeStep: Duration = 10.minutes
+
+    /** How close to the top or bottom of the timeline a dragging finger starts scrolling it. */
+    val AutoScrollEdgeHeight: Dp = 48.dp
+
+    /** How far the timeline scrolls in a second once the dragging finger reaches its top or bottom. */
+    val AutoScrollMaxSpeed: Dp = 800.dp
 }
