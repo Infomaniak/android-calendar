@@ -37,6 +37,7 @@ android {
 }
 
 dependencies {
+    api(project(":CalendarComponents:Calendar"))
     api(project(":CalendarComponents:Foundation"))
     api(project(":ScrollPicker"))
     implementation(project(":CalendarComponents:Resources"))
