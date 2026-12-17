@@ -41,29 +41,36 @@ internal fun RecurrencePresetDialog(
     onDismissRequest: () -> Unit,
 ) {
     PresetAlertDialog(onDismissRequest) {
-        val colors = ListItemDefaults.colors(containerColor = AlertDialogDefaults.containerColor)
 
         val presets = remember { RecurrencePreset.entries.filterNot { it == RecurrencePreset.Custom } }
         presets.forEach { preset ->
-            val isSelected = selectedItem == preset.eventRecurrenceUi
-
-            ListItem(
-                selected = isSelected,
-                trailingContent = if (isSelected) ({ Icon(EsdsIcons.Check.Small, null) }) else null,
+            Item(
+                text = stringResource(preset.labelRes),
+                selected = { selectedItem == preset.eventRecurrenceUi },
                 onClick = { onRecurrenceClick(preset) },
-                colors = colors,
-            ) {
-                Text(stringResource(preset.labelRes))
-            }
+            )
         }
 
-        ListItem(
-            selected = selectedItem is EventRecurrenceUi.Custom,
+        Item(
+            text = stringResource(R.string.customAlarmLabel),
+            selected = { selectedItem is EventRecurrenceUi.Custom },
             onClick = { onRecurrenceClick(RecurrencePreset.Custom) },
-            colors = colors,
-        ) {
-            Text(stringResource(R.string.customAlarmLabel))
-        }
+        )
+    }
+}
+
+@Composable
+private fun Item(text: String, selected: () -> Boolean, onClick: () -> Unit) {
+    val colors = ListItemDefaults.colors(containerColor = AlertDialogDefaults.containerColor)
+    val isSelected = selected()
+
+    ListItem(
+        selected = isSelected,
+        trailingContent = if (isSelected) ({ Icon(EsdsIcons.Check.Small, null) }) else null,
+        onClick = onClick,
+        colors = colors,
+    ) {
+        Text(text)
     }
 }
 
