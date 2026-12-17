@@ -46,10 +46,12 @@ internal fun LocalDate.formatWidgetEventDay(context: Context, locale: Locale, to
 internal fun NextEventUi.widgetTimingFormat(isNarrow: Boolean): NextEventTimingFormat = when {
     isAllDay -> NextEventTimingFormat.AllDay
     isNarrow -> {
-        val endsOnAnotherDayAtItsStartTime = end.date != start.date && end.time == start.time
+        // If the event last less than 24h but ends on the same hours because of different Timezone,
+        // display the date to avoid confusion like "12:00 - 12:00" on two different day
+        val endsOnAnotherDayAtItsStartTime = isOnSeveralDays && end.time == start.time
         if (lastsADayOrMore || endsOnAnotherDayAtItsStartTime) NextEventTimingFormat.Dates else NextEventTimingFormat.Times
     }
-    start.date != end.date -> NextEventTimingFormat.DatesAndTimes
+    isOnSeveralDays -> NextEventTimingFormat.DatesAndTimes
     else -> NextEventTimingFormat.Times
 }
 
