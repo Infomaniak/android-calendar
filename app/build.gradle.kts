@@ -205,6 +205,7 @@ dependencies {
     implementation(libs.metrox.viewmodel.compose)
 
     testImplementation(core.junit)
+    testImplementation(core.kotlinx.coroutines.test)
     androidTestImplementation(platform(core.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(core.androidx.espresso.core)
