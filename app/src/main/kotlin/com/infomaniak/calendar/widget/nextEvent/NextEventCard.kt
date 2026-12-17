@@ -21,6 +21,7 @@ import android.content.Context
 import android.os.Build
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -30,7 +31,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
@@ -270,8 +270,8 @@ private val ActionTouchMargin @Composable get() = EsdsTheme.spacing.md
 // Half the gap between two buttons, so their touch areas meet in the middle, 40dp wide with the regular ones.
 private val ActionGapMargin @Composable get() = EsdsTheme.spacing.xs
 
-internal val NextEventTitleFontSize = 14.sp
-internal val NextEventDetailFontSize = 12.sp
+internal val NextEventTitleFontSize @Composable get() = MaterialTheme.typography.labelLarge.fontSize
+internal val NextEventDetailFontSize @Composable get() = MaterialTheme.typography.labelMedium.fontSize
 internal const val NextEventTimingMaxLines = 2
 
 @Composable
