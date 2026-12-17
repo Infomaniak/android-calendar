@@ -25,6 +25,7 @@ import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventStatus
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventSummary
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventTiming
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.ParticipationStatus
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -133,6 +134,199 @@ class NextEventFinderTest {
         assertEquals(instant(22, 0, 0), NextEventFinder.nextRefresh(listOf(nextWeek), now = instant(21, 12, 0), timeZone))
         assertEquals(instant(22, 0, 0), NextEventFinder.nextRefresh(listOf(allDay), now = instant(21, 12, 0), timeZone))
     }
+
+    @Test
+    fun `equal starts prefer the primary calendar even over an attendee event ending sooner`() {
+        val primary = tiedEvent(
+            id = "zPrimary",
+            calendarId = "primary",
+        )
+        val other = tiedEvent(
+            id = "aOther",
+            calendarId = "other",
+            myStatus = ParticipationStatus.Accepted,
+        ).copy(timing = EventTiming(bounds = EventBounds.Floating(at(21, 9, 0), at(21, 10, 0))))
+
+        assertPicked(
+            expected = primary,
+            events = listOf(other, primary),
+            primaryCalendarIds = setOf(primary.calendarId),
+        )
+    }
+
+    @Test
+    fun `equal starts in the same calendar prefer the account attendee regardless of response`() {
+        val other = tiedEvent(id = "aOther")
+        for (status in ParticipationStatus.entries) {
+            val attendee = tiedEvent(
+                id = "zAttendee",
+                myStatus = status,
+            )
+            assertPicked(
+                expected = attendee,
+                events = listOf(other, attendee),
+                primaryCalendarIds = setOf(attendee.calendarId),
+            )
+        }
+    }
+
+    @Test
+    fun `equal starts in different non-primary calendars prefer the account attendee`() {
+        val other = tiedEvent(
+            id = "aOther",
+            calendarId = "other",
+        )
+        val attendee = tiedEvent(
+            id = "zAttendee",
+            myStatus = ParticipationStatus.NeedsAction,
+        )
+
+        assertPicked(
+            expected = attendee,
+            events = listOf(other, attendee),
+        )
+    }
+
+    @Test
+    fun `equal starts in two accounts primary calendars prefer the account attendee`() {
+        val other = tiedEvent(
+            id = "aOther",
+            calendarId = "otherAccountPrimary",
+        )
+        val attendee = tiedEvent(
+            id = "zAttendee",
+            myStatus = ParticipationStatus.Accepted,
+        )
+
+        assertPicked(
+            expected = attendee,
+            events = listOf(other, attendee),
+            primaryCalendarIds = setOf(other.calendarId, attendee.calendarId),
+        )
+    }
+
+    @Test
+    fun `an upcoming primary calendar attendee event waits for its start to replace an ongoing one`() {
+        val earlier = tiedEvent(id = "zEarlier")
+        val later = tiedEvent(
+            id = "aLater",
+            calendarId = "primary",
+            myStatus = ParticipationStatus.Accepted,
+        ).copy(timing = EventTiming(bounds = EventBounds.Floating(at(21, 10, 0), at(21, 12, 0))))
+        val events = listOf(later, earlier)
+        val primaryCalendarIds = setOf(later.calendarId)
+
+        assertEquals(earlier, NextEventFinder.find(events, instant(21, 8, 0), timeZone, primaryCalendarIds))
+        assertEquals(earlier, NextEventFinder.find(events, instant(21, 9, 30), timeZone, primaryCalendarIds))
+        assertEquals(instant(21, 10, 0), NextEventFinder.nextRefresh(events, instant(21, 9, 30), timeZone, primaryCalendarIds))
+        assertEquals(later, NextEventFinder.find(events, instant(21, 10, 0), timeZone, primaryCalendarIds))
+        assertEquals(instant(21, 12, 0), NextEventFinder.nextRefresh(events, instant(21, 10, 0), timeZone, primaryCalendarIds))
+    }
+
+    @Test
+    fun `an ongoing primary calendar event wins over one started earlier in another calendar`() {
+        val works = timedEvent("works", start = at(21, 13, 0), end = at(21, 16, 0))
+            .copy(calendarId = CalendarId("calendar://shared"))
+        val timesheet = timedEvent("timesheet", start = at(21, 15, 30), end = at(21, 16, 30))
+            .copy(calendarId = CalendarId("calendar://primary"))
+        val events = listOf(works, timesheet)
+        val primaryCalendarIds = setOf(timesheet.calendarId)
+
+        assertEquals(works, NextEventFinder.find(events, instant(21, 14, 0), timeZone, primaryCalendarIds))
+        assertEquals(instant(21, 15, 30), NextEventFinder.nextRefresh(events, instant(21, 14, 0), timeZone, primaryCalendarIds))
+        assertEquals(timesheet, NextEventFinder.find(events, instant(21, 15, 45), timeZone, primaryCalendarIds))
+        assertEquals(instant(21, 16, 30), NextEventFinder.nextRefresh(events, instant(21, 15, 45), timeZone, primaryCalendarIds))
+    }
+
+    @Test
+    fun `an ongoing account attendee event wins over one started earlier in the same calendar`() {
+        val earlier = timedEvent("earlier", start = at(21, 9, 0), end = at(21, 12, 0))
+        val attendee = timedEvent("attendee", start = at(21, 10, 0), end = at(21, 11, 0))
+            .copy(hasAttendees = true, myStatus = ParticipationStatus.NeedsAction)
+        val events = listOf(earlier, attendee)
+
+        assertEquals(instant(21, 10, 0), NextEventFinder.nextRefresh(events, instant(21, 9, 30), timeZone))
+        assertEquals(attendee, NextEventFinder.find(events, instant(21, 10, 30), timeZone))
+        assertEquals(earlier, NextEventFinder.find(events, instant(21, 11, 0), timeZone))
+    }
+
+    @Test
+    fun `equal priorities preserve the existing end-time then occurrence order`() {
+        val first = tiedEvent(id = "aFirst")
+        val last = tiedEvent(id = "zLast")
+        val shorter = last.copy(timing = EventTiming(bounds = EventBounds.Floating(at(21, 9, 0), at(21, 10, 0))))
+
+        assertPicked(
+            expected = first,
+            events = listOf(last, first),
+        )
+        assertPicked(
+            expected = shorter,
+            events = listOf(first, shorter),
+        )
+    }
+
+    @Test
+    fun `timed events still win over primary calendar all-day attendee events`() {
+        val timed = tiedEvent(id = "timed")
+        val allDay = allDayEvent(
+            id = "allDay",
+            start = LocalDate(2026, 9, 21),
+            end = LocalDate(2026, 9, 22),
+        ).copy(
+            calendarId = CalendarId("calendar://primary"),
+            hasAttendees = true,
+            myStatus = ParticipationStatus.Accepted,
+        )
+
+        assertPicked(
+            expected = timed,
+            events = listOf(allDay, timed),
+            primaryCalendarIds = setOf(allDay.calendarId),
+        )
+    }
+
+    private fun assertPicked(
+        expected: EventSummary,
+        events: List<EventSummary>,
+        primaryCalendarIds: Set<CalendarId> = emptySet(),
+    ) {
+        for (now in listOf(instant(21, 8, 0), instant(21, 9, 30))) {
+            assertEquals(
+                expected,
+                NextEventFinder.find(
+                    events = events,
+                    now = now,
+                    timeZone = timeZone,
+                    primaryCalendarIds = primaryCalendarIds,
+                ),
+            )
+            assertEquals(
+                if (expected.timing.startInstant(timeZone) > now) expected.timing.startInstant(timeZone)
+                else expected.timing.endInstant(timeZone),
+                NextEventFinder.nextRefresh(
+                    events = events,
+                    now = now,
+                    timeZone = timeZone,
+                    primaryCalendarIds = primaryCalendarIds,
+                ),
+            )
+        }
+    }
+
+    private fun tiedEvent(
+        id: String,
+        calendarId: String = "main",
+        myStatus: ParticipationStatus? = null,
+    ) = timedEvent(
+        id = id,
+        start = at(21, 9, 0),
+        end = at(21, 11, 0),
+    ).copy(
+        calendarId = CalendarId("calendar://$calendarId"),
+        hasAttendees = true,
+        myStatus = myStatus,
+    )
 
     private fun at(day: Int, hour: Int, minute: Int) = LocalDateTime(2026, 9, day, hour, minute)
 

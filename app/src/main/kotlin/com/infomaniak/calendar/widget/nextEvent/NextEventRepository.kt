@@ -19,6 +19,7 @@ package com.infomaniak.calendar.widget.nextEvent
 
 import com.infomaniak.calendar.manager.TimeZoneManager
 import com.infomaniak.calendar.utils.account.AccountUtils
+import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventDaySlice
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventSummary
 import com.infomaniak.multiplatform_calendar.core.managers.CalendarManager
@@ -56,7 +57,12 @@ class NextEventRepository(
     ) { isConnected, timeZone -> isConnected to timeZone }
         .flatMapLatest { (isConnected, timeZone) ->
             // Logged out, the calendar never emits: the widget shows its empty state.
-            if (isConnected) observeEvents(timeZone) else flowOf(stateOf(events = emptyList(), timeZone))
+            if (isConnected) observeEvents(timeZone) else flowOf(
+                stateOf(
+                    events = emptyList(),
+                    timeZone = timeZone,
+                ),
+            )
         }
         .distinctUntilChanged()
 
@@ -66,19 +72,42 @@ class NextEventRepository(
     private fun observeEvents(timeZone: TimeZone): Flow<NextEventWidgetState> {
         val today = Clock.System.now().toLocalDateTime(timeZone).date
 
-        return calendarManager.observeDaySlices(
-            start = today.atStartOfDayIn(timeZone),
-            end = today.plus(LOOK_AHEAD_DAYS + 1, DateTimeUnit.DAY).atStartOfDayIn(timeZone),
-            timeZone = timeZone,
-        ).map { slicesByDay -> stateOf(slicesByDay.values.flatten().map(EventDaySlice::event), timeZone) }
+        return combine(
+            calendarManager.observeDaySlices(
+                start = today.atStartOfDayIn(timeZone),
+                end = today.plus(LOOK_AHEAD_DAYS + 1, DateTimeUnit.DAY).atStartOfDayIn(timeZone),
+                timeZone = timeZone,
+            ),
+            calendarManager.observeCalendars(),
+        ) { slicesByDay, sections ->
+            stateOf(
+                events = slicesByDay.values.flatten().map(EventDaySlice::event),
+                timeZone = timeZone,
+                primaryCalendarIds = sections.flatMap { it.calendars }.filter { it.isDefaultCalendar }.map { it.id }.toSet(),
+            )
+        }
     }
 
-    private fun stateOf(events: List<EventSummary>, timeZone: TimeZone): NextEventWidgetState {
+    private fun stateOf(
+        events: List<EventSummary>,
+        timeZone: TimeZone,
+        primaryCalendarIds: Set<CalendarId> = emptySet(),
+    ): NextEventWidgetState {
         val now = Clock.System.now()
         return NextEventWidgetState(
             today = now.toLocalDateTime(timeZone).date,
-            event = NextEventFinder.find(events, now, timeZone)?.toNextEventUi(timeZone),
-            nextRefresh = NextEventFinder.nextRefresh(events, now, timeZone),
+            event = NextEventFinder.find(
+                events = events,
+                now = now,
+                timeZone = timeZone,
+                primaryCalendarIds = primaryCalendarIds,
+            )?.toNextEventUi(timeZone),
+            nextRefresh = NextEventFinder.nextRefresh(
+                events = events,
+                now = now,
+                timeZone = timeZone,
+                primaryCalendarIds = primaryCalendarIds,
+            ),
         )
     }
 
