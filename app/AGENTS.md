@@ -180,7 +180,8 @@ app/
 - **Calendar views are roots**: picking one replaces the whole back stack, so back leaves the app. The one exception is
   a Month day click, which opens Day above Month so back returns to Month.
 - **List/detail (Settings)**: Material 3's `ListDetailSceneStrategy` (`adaptive-navigation3`) lays settings out side by
-  side on wide windows. The root settings entry is always `metaDataOf(SettingsListPane)` (it brings the
+  side when the window's smallest side is at least medium (`listDetailPaneScaffoldDirective`), so tablets do in any
+  orientation and phones never do. The root settings entry is always `metaDataOf(SettingsListPane)` (it brings the
   `SettingDetailPlaceholder` shown while nothing is opened). Build every sub-page with `backStack.settingsSubPageEntry`
   in `MainNavHost`: the last entry gets `DetailPane` and earlier ones `SettingsListPane`, so at any depth the last two
   settings screens show as list | detail (A > B > C shows B | C, back shows A | B). This is why the strategy uses

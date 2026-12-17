@@ -25,15 +25,21 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.union
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
+import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldPaneScope
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldRole
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth
 import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntryDecorator
+import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_MEDIUM_LOWER_BOUND
 
 /** Whether this content is drawn in the detail pane while the list pane is shown beside it. */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -43,6 +49,22 @@ fun isDetailBesideList(): Boolean {
     val isInDetailPane = pane.paneRole == ListDetailPaneScaffoldRole.Detail
     val scaffoldValue = pane.scaffoldStateTransition.targetState
     return isInDetailPane && scaffoldValue[ListDetailPaneScaffoldRole.List] == PaneAdaptedValue.Expanded
+}
+
+/**
+ * Shows the list and detail panes side by side when the window's smallest side is at least medium, so tablets show both panes
+ * in any orientation and phones never do.
+ */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+fun listDetailPaneScaffoldDirective(): PaneScaffoldDirective {
+    val directive = calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(currentWindowAdaptiveInfoV2())
+    val smallestSide = with(LocalWindowInfo.current.containerDpSize) { minOf(width, height) }
+    return if (smallestSide >= WIDTH_DP_MEDIUM_LOWER_BOUND.dp) {
+        directive
+    } else {
+        directive.copy(maxHorizontalPartitions = 1, horizontalPartitionSpacerSize = 0.dp)
+    }
 }
 
 /**

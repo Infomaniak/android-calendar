@@ -51,6 +51,7 @@ import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.Metada
 import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.NavigationDecoratorStrategy
 import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.ResponsiveDialogSceneStrategy
 import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.isDetailBesideList
+import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.listDetailPaneScaffoldDirective
 import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.metaDataOf
 import com.infomaniak.calendar.ui.navigation.decoratorStrategy.navigation.rememberListDetailPaneInsetsNavEntryDecorator
 import com.infomaniak.calendar.ui.screen.accounts.AccountActionsScreen
@@ -343,7 +344,10 @@ private fun NavBackStack<NavDestination>.goToEventCreation(mode: EventCreationMo
 @Composable
 private fun <T : NavKey> sceneStrategies(windowSizeClass: WindowSizeClass): List<SceneStrategy<T>> {
     // Roles shift with the depth, so each back must only pop the last entry.
-    val listDetailStrategy = rememberListDetailSceneStrategy<T>(backNavigationBehavior = BackNavigationBehavior.PopLatest)
+    val listDetailStrategy = rememberListDetailSceneStrategy<T>(
+        backNavigationBehavior = BackNavigationBehavior.PopLatest,
+        directive = listDetailPaneScaffoldDirective(),
+    )
     // ResponsiveDialogSceneStrategy holds the scene of the ongoing dialog, it must survive recompositions.
     return remember(windowSizeClass, listDetailStrategy) {
         listOf(ResponsiveDialogSceneStrategy(windowSizeClass), listDetailStrategy)
