@@ -26,6 +26,7 @@ import com.infomaniak.calendar.data.CalendarDataValues
 import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.calendar.di.metroAndroidExtensions.AndroidComponentProvider
 import com.infomaniak.calendar.manager.CachedCalendarManager
+import com.infomaniak.calendar.manager.SyncEventsManager
 import com.infomaniak.calendar.manager.TimeZoneManager
 import com.infomaniak.calendar.notification.AlarmScheduler
 import com.infomaniak.calendar.notification.CalendarNotificationChannels
@@ -79,6 +80,7 @@ interface AppGraph : AndroidComponentProvider, ViewModelGraph {
     val settingsDataValues: SettingsDataValues
 
     val alarmScheduler: AlarmScheduler
+    val syncEventsManager: SyncEventsManager
     val timeZoneManager: TimeZoneManager
     val networkSettings: NetworkSettings
 

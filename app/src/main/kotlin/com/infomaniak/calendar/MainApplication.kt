@@ -82,6 +82,7 @@ class MainApplication : Application(), MetroApplication {
     private fun initStoredAccounts() {
         applicationScope.launch {
             appGraph.accountUtils.initStoredAccounts()
+            appGraph.syncEventsManager.startObserving(this)
         }
     }
 

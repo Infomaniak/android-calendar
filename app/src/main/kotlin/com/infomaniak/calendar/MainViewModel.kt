@@ -33,7 +33,6 @@ import com.infomaniak.calendar.manager.TimeZoneManager
 import com.infomaniak.calendar.manager.VisibleDateManager
 import com.infomaniak.calendar.ui.navigation.NavDestination
 import com.infomaniak.calendar.utils.account.AccountUtils
-import com.infomaniak.core.auth.models.user.User
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -44,10 +43,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -87,29 +83,18 @@ class MainViewModel(
     val avatarFinder: AvatarFinder = appAvatarFinder
 
     init {
+        val dateBeforeRestore = visibleDate.value
         visibleDateManager.bindTo(savedStateHandle)
-        syncEventsForConnectedUsers()
+        // The account observer may have preloaded around the default date before the saved one was restored.
+        if (visibleDate.value != dateBeforeRestore) {
+            viewModelScope.launch { syncEventsManager.loadCurrentMonths(visibleDate.value) }
+        }
     }
+
+    fun syncEvents() = syncEventsManager.requestSync()
 
     fun saveCalendarView(calendarView: NavDestination.CalendarView) {
         viewModelScope.launch { calendarDataValues.lastCalendarView.setValue(calendarView) }
-    }
-
-    private fun syncEventsForConnectedUsers() {
-        var previousUserIds = emptySet<Int>()
-
-        viewModelScope.launch {
-            accountUtils.users
-                .map { users -> users.mapTo(mutableSetOf(), User::id) }
-                .distinctUntilChanged()
-                .collectLatest { userIds ->
-                    val hasNewUser = !previousUserIds.containsAll(userIds)
-                    previousUserIds = userIds
-                    if (!hasNewUser) return@collectLatest
-
-                    syncEventsManager.loadCurrentMonths(visibleDate = visibleDate.value)
-                }
-        }
     }
 
     @AssistedFactory
