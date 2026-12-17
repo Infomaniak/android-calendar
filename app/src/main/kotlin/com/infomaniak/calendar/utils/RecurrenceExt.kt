@@ -17,7 +17,7 @@
  */
 package com.infomaniak.calendar.utils
 
-import com.infomaniak.calendar.components.eventdetail.form.component.RecurrenceState
+import com.infomaniak.calendar.components.eventdetail.form.component.recurrence.RecurrenceState
 import com.infomaniak.calendar.components.eventdetail.models.DayRecurrenceType
 import com.infomaniak.calendar.components.eventdetail.models.EventRecurrenceUi
 import com.infomaniak.calendar.components.eventdetail.models.EventRecurrenceUi.Custom
@@ -40,7 +40,7 @@ import com.infomaniak.multiplatform_calendar.recurrence.domain.model.event.recur
 import com.infomaniak.scrollpicker.durationPicker.BigDurationScrollPickerUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atTime
-import com.infomaniak.calendar.components.eventdetail.form.component.RecurrenceEnd as RecurrenceStateEnd
+import com.infomaniak.calendar.components.eventdetail.form.component.recurrence.RecurrenceEnd as RecurrenceStateEnd
 
 /** Edits this recurrence, every unit it leaves unused starting at its default. */
 fun EventRecurrenceUi.toRecurrenceState(eventStartDate: LocalDate): RecurrenceState {
