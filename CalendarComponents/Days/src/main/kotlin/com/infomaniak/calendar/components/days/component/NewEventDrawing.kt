@@ -39,7 +39,6 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
@@ -120,7 +119,6 @@ internal fun NewEventDrawingArea(
                                         timelineState.autoScrollNearEdges(
                                             density = this@pointerInput,
                                             fingerY = { fingerY },
-                                            visibleBounds = { area.boundsInWindow() },
                                             onScrolled = ::followFinger,
                                         )
                                     }

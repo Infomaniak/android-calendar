@@ -18,7 +18,6 @@
 package com.infomaniak.calendar.components.days.component
 
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Density
 import com.infomaniak.calendar.components.days.TimelineDefaults
 import com.infomaniak.calendar.components.days.state.TimelineState
@@ -26,15 +25,10 @@ import com.infomaniak.calendar.components.days.state.TimelineState
 private const val NANOS_PER_SECOND = 1_000_000_000f
 
 /**
- * Scrolls the timeline until cancelled while the finger at [fingerY], in the window, is near the top or bottom of
- * [visibleBounds], faster as it gets closer to that edge. [onScrolled] follows each frame that scrolled.
+ * Scrolls the timeline until cancelled while the finger at [fingerY], in the window, is near the top or bottom of the
+ * visible grid, faster as it gets closer to that edge. [onScrolled] follows each frame that scrolled.
  */
-internal suspend fun TimelineState.autoScrollNearEdges(
-    density: Density,
-    fingerY: () -> Float,
-    visibleBounds: () -> Rect,
-    onScrolled: () -> Unit,
-) {
+internal suspend fun TimelineState.autoScrollNearEdges(density: Density, fingerY: () -> Float, onScrolled: () -> Unit) {
     val edgeHeight = with(density) { TimelineDefaults.AutoScrollEdgeHeight.toPx() }
     val maxSpeed = with(density) { TimelineDefaults.AutoScrollMaxSpeed.toPx() }
     var previousFrame = withFrameNanos { it }
@@ -44,7 +38,7 @@ internal suspend fun TimelineState.autoScrollNearEdges(
         val elapsedSeconds = (frame - previousFrame) / NANOS_PER_SECOND
         previousFrame = frame
 
-        val bounds = visibleBounds()
+        val bounds = visibleGridBounds
         val y = fingerY()
         val speedRatio = when {
             y > bounds.bottom - edgeHeight -> (y - bounds.bottom + edgeHeight) / edgeHeight

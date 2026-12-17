@@ -35,7 +35,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
@@ -88,12 +90,21 @@ internal fun Modifier.verticalTimelineScroll(
     contentPadding: PaddingValues,
     overscrollEffect: OverscrollEffect? = rememberOverscrollEffect(),
     enabled: Boolean = true,
-): Modifier = this
-    .verticalScroll(state.scrollState, overscrollEffect, enabled = enabled && !state.isPinching)
-    .padding(
-        top = HourLabelOverhang + contentPadding.calculateTopPadding(),
-        bottom = HourLabelOverhang + contentPadding.calculateBottomPadding(),
-    )
+): Modifier {
+    val topPadding = contentPadding.calculateTopPadding()
+    val topPaddingPx = with(LocalDensity.current) { topPadding.toPx() }
+
+    return this
+        .onPlaced { coordinates ->
+            val bounds = coordinates.boundsInWindow()
+            state.visibleGridBounds = bounds.copy(top = bounds.top + topPaddingPx)
+        }
+        .verticalScroll(state.scrollState, overscrollEffect, enabled = enabled && !state.isPinching)
+        .padding(
+            top = HourLabelOverhang + topPadding,
+            bottom = HourLabelOverhang + contentPadding.calculateBottomPadding(),
+        )
+}
 
 /**
  * A line at every hour, across the whole width it is given. Midnight is drawn again at the bottom so the grid closes on a line.
