@@ -103,6 +103,21 @@ fun LocalDate.formatShortDateWithYear(): String {
 }
 //endregion
 
+//region Widget formatting
+private const val WIDGET_DAY_PATTERN = "EEEE d"
+private const val WIDGET_SHORT_DAY_PATTERN = "EEE d"
+
+/** `Monday 21`, the widget's header. */
+fun LocalDate.formatWidgetDay(locale: Locale): String {
+    return toJavaLocalDate().format(fixedFormatter(WIDGET_DAY_PATTERN, locale)).titlecaseFirstChar(locale)
+}
+
+/** `Wed 21`, the header of a narrow widget. */
+fun LocalDate.formatWidgetShortDay(locale: Locale): String {
+    return toJavaLocalDate().format(fixedFormatter(WIDGET_SHORT_DAY_PATTERN, locale)).titlecaseFirstChar(locale)
+}
+//endregion
+
 //region Underlying testable logic
 internal fun LocalDate.formatFullDate(locale: Locale, currentYear: Int): String {
     return format(if (year == currentYear) FULL_DATE_SKELETON else FULL_DATE_WITH_YEAR_SKELETON, locale)
