@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.days.component.allday.AllDayEventsBand
 import com.infomaniak.calendar.components.days.model.DayEvents
 import com.infomaniak.calendar.components.days.preview.previewDayEvents
+import com.infomaniak.calendar.components.days.state.NewEventState
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
 import com.infomaniak.calendar.components.event.hold.EventHoldState
@@ -72,6 +73,7 @@ internal fun DayView(
     timelineModifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     holdState: EventHoldState? = null,
+    newEventState: NewEventState? = null,
     headerTrailingContent: @Composable () -> Unit = {},
     onHeaderHeightChanged: (Dp) -> Unit = {},
 ) {
@@ -91,6 +93,7 @@ internal fun DayView(
             events = events,
             state = state,
             holdState = holdState,
+            newEventState = newEventState,
             onEventClick = onEventClick,
             contentPadding = dayPadding + PaddingValues(top = headerHeight + EsdsTheme.spacing.md),
             modifier = timelineModifier.fillMaxSize(),

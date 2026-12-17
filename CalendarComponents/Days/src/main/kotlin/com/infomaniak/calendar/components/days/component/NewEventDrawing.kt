@@ -1,0 +1,161 @@
+/*
+ * Infomaniak Calendar - Android
+ * Copyright (C) 2026 Infomaniak Network SA
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package com.infomaniak.calendar.components.days.component
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import com.infomaniak.calendar.components.days.TimelineDefaults
+import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
+import com.infomaniak.calendar.components.days.model.MinuteSpan
+import com.infomaniak.calendar.components.days.model.newEventSpan
+import com.infomaniak.calendar.components.days.model.resizedSpan
+import com.infomaniak.calendar.components.days.state.NewEventState
+import com.infomaniak.calendar.components.days.state.TimelineState
+import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
+import com.infomaniak.designsystem.core.theme.EsdsTheme.extendedColorScheme
+import kotlinx.datetime.LocalDate
+
+private val OutlineWidth = 2.dp
+
+/**
+ * Draws a new event on [date] from a long press on this spot of the hour grid, laid under the events so that theirs wins.
+ * The event starts on the hour pressed, then the finger drags its edge up or down until it lifts.
+ */
+@Composable
+internal fun NewEventDrawingArea(
+    date: LocalDate,
+    state: NewEventState,
+    timelineState: TimelineState,
+    modifier: Modifier = Modifier,
+) {
+    val hapticFeedback = LocalHapticFeedback.current
+
+    Box(
+        modifier = modifier.pointerInput(date, state, timelineState) {
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                val longPress = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+
+                val minuteHeight = timelineState.hourHeight.toPx() / MINUTES_PER_HOUR
+                val minDuration = TimelineDefaults.EventMinDuration.inWholeMinutes.toInt()
+                val initialSpan = newEventSpan(longPress.position.y / minuteHeight, state.durationMinutes, minDuration)
+                state.draw(date, initialSpan)
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                longPress.consume()
+
+                try {
+                    if (followEdge(longPress, minuteHeight) { edgeMinute ->
+                            val span = resizedSpan(
+                                anchor = initialSpan.start,
+                                initialEdge = initialSpan.end,
+                                edgeMinute = initialSpan.end + edgeMinute,
+                                minDuration = minDuration,
+                                step = TimelineDefaults.EventResizeStep.inWholeMinutes.toInt(),
+                            )
+                            state.draw(date, span)
+                        }
+                    ) {
+                        state.release()
+                    }
+                } finally {
+                    state.cancel()
+                }
+            }
+        },
+    )
+}
+
+/**
+ * Reports how many minutes the finger moved from [longPress] until it lifts, true then, or false once the gesture is
+ * cancelled or a second finger lands.
+ */
+private suspend fun AwaitPointerEventScope.followEdge(
+    longPress: PointerInputChange,
+    minuteHeight: Float,
+    onMoved: (minutes: Float) -> Unit,
+): Boolean {
+    while (true) {
+        val event = awaitPointerEvent()
+        if (event.changes.count { it.pressed } > 1) return false
+        val change = event.changes.firstOrNull { it.id == longPress.id } ?: return false
+        if (change.isConsumed) return false
+        change.consume()
+        if (!change.pressed) return true
+        onMoved((change.position.y - longPress.position.y) / minuteHeight)
+    }
+}
+
+/** The outline of a new event spanning [span], across the width it is given. */
+@Composable
+internal fun NewEventOutline(span: MinuteSpan, timelineState: TimelineState, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .layout { measurable, constraints ->
+                val top = timelineState.verticalOffsetOf(span.start).roundToPx()
+                val height = timelineState.verticalOffsetOf(span.end).roundToPx() - top
+                val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(x = 0, y = top) }
+            }
+            .border(OutlineWidth, MaterialTheme.extendedColorScheme.datavizPink, MaterialTheme.shapes.small),
+    )
+}
+
+@Preview
+@Composable
+private fun NewEventOutlinePreview() {
+    Surface {
+        val initialScroll = with(LocalDensity.current) { (TimelineDefaults.HourHeight * 7).roundToPx() }
+        val state = rememberDayTimelineState({}, scrollState = rememberScrollState(initial = initialScroll))
+        val span = MinuteSpan(8 * MINUTES_PER_HOUR + 30, 10 * MINUTES_PER_HOUR)
+        val gutterWidth = TimelineDefaults.HourGutterWidth
+        val endPadding = TimelineDefaults.TimelineEndPadding
+
+        Box(modifier = Modifier.verticalTimelineScroll(state = state, contentPadding = PaddingValues())) {
+            HourLabels(state = state, markedSpan = span, modifier = Modifier.width(gutterWidth))
+            HourLines(state = state, modifier = Modifier.fillMaxWidth().padding(start = gutterWidth, end = endPadding))
+            NewEventOutline(
+                span = span,
+                timelineState = state,
+                modifier = Modifier.matchParentSize().padding(start = gutterWidth, end = endPadding),
+            )
+        }
+    }
+}

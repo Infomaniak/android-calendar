@@ -36,9 +36,11 @@ import com.infomaniak.calendar.components.days.component.rememberDayHoldState
 import com.infomaniak.calendar.components.days.model.DayEvents
 import com.infomaniak.calendar.components.days.model.DayPages
 import com.infomaniak.calendar.components.days.model.EventMove
+import com.infomaniak.calendar.components.days.model.TimeSlot
 import com.infomaniak.calendar.components.days.preview.previewDayEvents
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
+import com.infomaniak.calendar.components.days.state.rememberNewEventState
 import com.infomaniak.calendar.components.event.EventQuickAction
 import com.infomaniak.calendar.components.event.hold.HeldEventOverlay
 import com.infomaniak.calendar.components.event.hold.releaseHoldOnSecondPointer
@@ -47,6 +49,7 @@ import com.infomaniak.calendar.components.foundation.models.WeekNumbering
 import com.infomaniak.calendar.components.foundation.utils.FollowSelectedPage
 import com.infomaniak.core.common.utils.today
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
@@ -59,6 +62,9 @@ import kotlinx.datetime.plus
  * dropped: on an hour grid, an [EventMove.Timed] starting on the day under the finger at the quarter of an
  * hour nearest to the card's top; on the all-day events, an [EventMove.AllDay] starting on the day under the
  * finger. Whichever of its days is grabbed, the dragged card is the event's first day, its start under the finger.
+ * @param newEventDuration How long the event drawn by a long press on an empty spot of the hour grid, starting on the
+ * hour pressed, first lasts. Null to leave the grid alone, e.g. while it is unknown.
+ * @param onTimeSlotDrawn Called when that long press lifts after dragging the event's edge up or down.
  */
 @Composable
 fun DayPager(
@@ -77,6 +83,8 @@ fun DayPager(
     contentPadding: PaddingValues = PaddingValues(),
     headerTrailingContent: @Composable () -> Unit = {},
     onEventMoved: ((EventSummaryUi.Normal, EventMove) -> Unit)? = null,
+    newEventDuration: Duration? = null,
+    onTimeSlotDrawn: (TimeSlot) -> Unit = {},
 ) {
     val pages = remember(dateRange) { DayPages(dateRange, daysPerPage = 1) }
     val pagerState = rememberPagerState(initialPage = pages.pageOf(selectedDate())) { pages.count }
@@ -88,13 +96,14 @@ fun DayPager(
     )
 
     val holdState = rememberDayHoldState(onEventMoved, onEventQuickAction)
+    val newEventState = rememberNewEventState(newEventDuration, onTimeSlotDrawn)
 
     // Each page's header height, by page, so the held event of the shown one is kept under its header.
     val headerHeights = remember { mutableStateMapOf<Int, Dp>() }
 
     // The held event is drawn over the pager, so neither the page edge nor the header hides it.
     Box(modifier = modifier.releaseHoldOnSecondPointer(holdState), propagateMinConstraints = true) {
-        HorizontalPager(state = pagerState, userScrollEnabled = !holdState.isHeld) { page ->
+        HorizontalPager(state = pagerState, userScrollEnabled = !holdState.isHeld && newEventState?.isDrawing != true) { page ->
             val date = pages.firstDateOf(page)
 
             DayView(
@@ -102,6 +111,7 @@ fun DayPager(
                 events = eventsOf(date),
                 state = state,
                 holdState = holdState,
+                newEventState = newEventState,
                 weekNumbering = weekNumbering,
                 showWeekNumbers = showWeekNumbers,
                 onEventClick = onEventClick,

@@ -21,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.infomaniak.designsystem.core.theme.EsdsTheme
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 object TimelineDefaults {
     val HourHeight: Dp = 64.dp
@@ -34,4 +36,10 @@ object TimelineDefaults {
      */
     val TimelineEndPadding: Dp
         @Composable get() = EsdsTheme.spacing.xl
+
+    /** The shortest event drawn on the grid, however close to its other edge one is dragged. */
+    val EventMinDuration: Duration = 15.minutes
+
+    /** The grid a dragged event edge snaps to, counted from midnight: from 10:45, it grows to 10:50 with 10 minutes. */
+    val EventResizeStep: Duration = 10.minutes
 }

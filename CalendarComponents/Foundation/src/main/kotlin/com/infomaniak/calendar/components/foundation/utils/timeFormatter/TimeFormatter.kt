@@ -29,6 +29,7 @@ import java.util.Locale
 private const val TIME_24_HOURS_PATTERN = "HH:mm"
 private const val TIME_12_HOURS_PATTERN = "hh:mm a"
 private const val SHORT_TIME_12_HOURS_PATTERN = "h a"
+private const val MINUTES_PATTERN = "':'mm"
 
 /** Localised GMT offset, e.g. `GMT+2` or `UTC+2` depending on the locale. */
 private const val ZONE_PATTERN = "O"
@@ -45,6 +46,10 @@ fun LocalTime.formatShortTimeLabel(): String {
 /** `08:00`, or `08:00 AM` when the user is not on 24 hours format. */
 @Composable
 fun LocalTime.formatExplicitTimeLabel(): String = formatTime(currentLocale(), isUsing24HourFormat())
+
+/** `:30`, the minutes of a time off the hour, written in the timeline's hour gutter. */
+@Composable
+fun LocalTime.formatMinutesLabel(): String = formatMinutes(currentLocale())
 //endregion
 
 //region Underlying testable logic
@@ -53,6 +58,11 @@ internal fun LocalTime.formatTime(locale: Locale, use24HourFormat: Boolean): Str
     val pattern = if (use24HourFormat) TIME_24_HOURS_PATTERN else TIME_12_HOURS_PATTERN
 
     return toJavaLocalTime().format(fixedFormatter(pattern, locale))
+}
+
+/** `:30` */
+internal fun LocalTime.formatMinutes(locale: Locale): String {
+    return toJavaLocalTime().format(fixedFormatter(MINUTES_PATTERN, locale))
 }
 
 /** `GMT+2` */

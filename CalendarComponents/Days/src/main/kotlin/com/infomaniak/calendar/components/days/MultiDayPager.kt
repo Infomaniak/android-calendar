@@ -58,6 +58,8 @@ import com.infomaniak.calendar.components.days.component.DaysRow
 import com.infomaniak.calendar.components.days.component.HourLabelOverhang
 import com.infomaniak.calendar.components.days.component.HourLabels
 import com.infomaniak.calendar.components.days.component.HourLines
+import com.infomaniak.calendar.components.days.component.NewEventDrawingArea
+import com.infomaniak.calendar.components.days.component.NewEventOutline
 import com.infomaniak.calendar.components.days.component.PagerAlignedPages
 import com.infomaniak.calendar.components.days.component.WeekNumberGutter
 import com.infomaniak.calendar.components.days.component.allday.MultiDayAllDayBand
@@ -69,9 +71,12 @@ import com.infomaniak.calendar.components.days.layout.TimedEventsColumn
 import com.infomaniak.calendar.components.days.model.DayEvents
 import com.infomaniak.calendar.components.days.model.DayPages
 import com.infomaniak.calendar.components.days.model.EventMove
+import com.infomaniak.calendar.components.days.model.TimeSlot
 import com.infomaniak.calendar.components.days.preview.previewDayEvents
+import com.infomaniak.calendar.components.days.state.NewEventState
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
+import com.infomaniak.calendar.components.days.state.rememberNewEventState
 import com.infomaniak.calendar.components.event.EventQuickAction
 import com.infomaniak.calendar.components.event.hold.EventHoldState
 import com.infomaniak.calendar.components.event.hold.HeldEventOverlay
@@ -88,6 +93,7 @@ import com.infomaniak.core.common.utils.today
 import com.infomaniak.core.ui.compose.basics.onlyHorizontal
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
@@ -109,6 +115,9 @@ import kotlinx.datetime.plus
  * dropped: on an hour grid, an [EventMove.Timed] starting on the day under the finger at the quarter of an
  * hour nearest to the card's top; on the all-day events, an [EventMove.AllDay] starting on the day under the
  * finger. Whichever of its days is grabbed, the dragged card is the event's first day, its start under the finger.
+ * @param newEventDuration How long the event drawn by a long press on an empty spot of a day's hour grid, starting on
+ * the hour pressed, first lasts. Null to leave the grid alone, e.g. while it is unknown.
+ * @param onTimeSlotDrawn Called when that long press lifts after dragging the event's edge up or down.
  */
 @Composable
 fun MultiDayPager(
@@ -129,6 +138,8 @@ fun MultiDayPager(
     contentPadding: PaddingValues = PaddingValues(),
     eventTextOverflow: TextOverflow = TextOverflow.Ellipsis,
     onEventMoved: ((EventSummaryUi.Normal, EventMove) -> Unit)? = null,
+    newEventDuration: Duration? = null,
+    onTimeSlotDrawn: (TimeSlot) -> Unit = {},
 ) {
     require(daysPerPage in 1..visibleDayCount) { "daysPerPage must be between 1 and visibleDayCount" }
 
@@ -160,6 +171,8 @@ fun MultiDayPager(
             contentPadding = contentPadding,
             eventTextOverflow = eventTextOverflow,
             onEventMoved = onEventMoved,
+            newEventDuration = newEventDuration,
+            onTimeSlotDrawn = onTimeSlotDrawn,
         )
     }
 }
@@ -181,6 +194,8 @@ private fun MultiDayPagerContent(
     contentPadding: PaddingValues = PaddingValues(),
     eventTextOverflow: TextOverflow = TextOverflow.Ellipsis,
     onEventMoved: ((EventSummaryUi.Normal, EventMove) -> Unit)? = null,
+    newEventDuration: Duration? = null,
+    onTimeSlotDrawn: (TimeSlot) -> Unit = {},
 ) {
     val density = LocalDensity.current
     var headerHeight by remember { mutableStateOf(0.dp) }
@@ -188,6 +203,7 @@ private fun MultiDayPagerContent(
     val contentPadding = contentPadding + PaddingValues(start = EsdsTheme.spacing.md)
     val pageSize = remember(pages, visibleDayCount) { DaysPageSize(pages.daysPerPage, visibleDayCount) }
     val holdState = rememberDayHoldState(onEventMoved, onEventQuickAction)
+    val newEventState = rememberNewEventState(newEventDuration, onTimeSlotDrawn)
 
     // Where a held all-day chip unfolds: across the whole view, since its band is too short to show it, but
     // beside the hour gutter, like a held timed event.
@@ -200,6 +216,7 @@ private fun MultiDayPagerContent(
             eventsOf = eventsOf,
             state = state,
             holdState = holdState,
+            newEventState = newEventState,
             onEventClick = onEventClick,
             eventTextOverflow = eventTextOverflow,
             contentPadding = contentPadding + PaddingValues(top = headerHeight + EsdsTheme.spacing.md),
@@ -245,12 +262,15 @@ private fun MultiDayTimeline(
     eventsOf: (LocalDate) -> DayEvents,
     state: TimelineState,
     holdState: EventHoldState,
+    newEventState: NewEventState?,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     eventTextOverflow: TextOverflow,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val currentDateTime by rememberCurrentDateTime()
+    val newEventDraft = newEventState?.draft
+    val isScrollEnabled = !holdState.isHeld && newEventState?.isDrawing != true
     val gridTop by rememberUpdatedState(HourLabelOverhang + contentPadding.calculateTopPadding())
 
     Row(
@@ -261,17 +281,18 @@ private fun MultiDayTimeline(
     ) {
         HourLabels(
             state = state,
+            markedSpan = newEventDraft?.span,
             modifier = Modifier
                 .width(TimelineDefaults.HourGutterWidth)
                 .fillMaxHeight()
-                .verticalTimelineScroll(state, contentPadding, overscrollEffect = null, enabled = !holdState.isHeld)
+                .verticalTimelineScroll(state, contentPadding, overscrollEffect = null, enabled = isScrollEnabled)
                 .verticalEndDivider(),
         )
 
         HorizontalPager(
             state = pagerState,
             pageSize = pageSize,
-            userScrollEnabled = !state.isPinching && !holdState.isHeld,
+            userScrollEnabled = !state.isPinching && isScrollEnabled,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
@@ -283,11 +304,20 @@ private fun MultiDayTimeline(
                     state = state,
                     contentPadding = contentPadding,
                     overscrollEffect = null,
-                    enabled = !holdState.isHeld,
+                    enabled = isScrollEnabled,
                 ),
             ) { date ->
                 Box(modifier = Modifier.verticalEndDivider()) {
                     HourLines(state = state, modifier = Modifier.fillMaxWidth())
+
+                    newEventState?.let {
+                        NewEventDrawingArea(
+                            date = date,
+                            state = it,
+                            timelineState = state,
+                            modifier = Modifier.matchParentSize(),
+                        )
+                    }
 
                     TimedEventsColumn(
                         events = eventsOf(date).timed,
@@ -300,6 +330,16 @@ private fun MultiDayTimeline(
                         textOverflow = eventTextOverflow,
                         holdState = holdState,
                     )
+
+                    newEventDraft?.takeIf { it.date == date }?.let {
+                        NewEventOutline(
+                            span = it.span,
+                            timelineState = state,
+                            modifier = Modifier
+                                .matchParentSize()
+                                .padding(horizontal = 1.dp),
+                        )
+                    }
 
                     if (currentDateTime.date == date) {
                         // Inside its column: the pager clips whatever overhangs the first one, and every

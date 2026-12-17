@@ -33,6 +33,7 @@ import com.infomaniak.calendar.components.days.layout.TimedEventsColumn
 import com.infomaniak.calendar.components.days.model.DayEvents
 import com.infomaniak.calendar.components.days.pinchToZoom
 import com.infomaniak.calendar.components.days.preview.previewDayEvents
+import com.infomaniak.calendar.components.days.state.NewEventState
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
 import com.infomaniak.calendar.components.event.hold.EventHoldState
@@ -55,8 +56,10 @@ internal fun DayTimeline(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     holdState: EventHoldState? = null,
+    newEventState: NewEventState? = null,
 ) {
     val currentDateTime by rememberCurrentDateTime()
+    val newEventSpan = newEventState?.draft?.takeIf { it.date == date }?.span
     val gutterWidth = TimelineDefaults.HourGutterWidth
     val endPadding = TimelineDefaults.TimelineEndPadding
 
@@ -64,10 +67,14 @@ internal fun DayTimeline(
         modifier = modifier
             .fillMaxWidth()
             .padding(contentPadding.onlyHorizontal())
-            .verticalTimelineScroll(state, contentPadding, enabled = holdState?.isHeld != true)
+            .verticalTimelineScroll(
+                state = state,
+                contentPadding = contentPadding,
+                enabled = holdState?.isHeld != true && newEventState?.isDrawing != true,
+            )
             .pinchToZoom(state), // Pinch to zoom after scroll which adds some more paddings
     ) {
-        HourLabels(state = state, modifier = Modifier.width(gutterWidth))
+        HourLabels(state = state, markedSpan = newEventSpan, modifier = Modifier.width(gutterWidth))
 
         HourLines(
             state = state,
@@ -75,6 +82,17 @@ internal fun DayTimeline(
                 .fillMaxWidth()
                 .padding(start = gutterWidth, end = endPadding),
         )
+
+        newEventState?.let {
+            NewEventDrawingArea(
+                date = date,
+                state = it,
+                timelineState = state,
+                modifier = Modifier
+                    .matchParentSize()
+                    .padding(start = gutterWidth, end = endPadding),
+            )
+        }
 
         TimedEventsColumn(
             events = events.timed,
@@ -87,6 +105,16 @@ internal fun DayTimeline(
                 .then(holdState?.let { Modifier.timelineDropTarget(it, date) } ?: Modifier),
             holdState = holdState,
         )
+
+        newEventSpan?.let {
+            NewEventOutline(
+                span = it,
+                timelineState = state,
+                modifier = Modifier
+                    .matchParentSize()
+                    .padding(start = gutterWidth, end = endPadding),
+            )
+        }
 
         if (currentDateTime.date == date) {
             CurrentTimeIndicator(
