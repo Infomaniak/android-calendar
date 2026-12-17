@@ -33,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -96,11 +95,14 @@ internal fun NewEventDrawingArea(
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                         longPress.consume()
 
-                        var fingerY = area.localToWindow(longPress.position).y
+                        val pressY = area.localToWindow(longPress.position).y
+                        val pressScroll = timelineState.scrollState.value
+                        var fingerY = pressY
                         var autoScroll: Job? = null
 
                         fun followFinger() {
-                            val movedMinutes = (area.windowToLocal(Offset(0f, fingerY)).y - longPress.position.y) / minuteHeight
+                            val scrolled = timelineState.scrollState.value - pressScroll
+                            val movedMinutes = (fingerY - pressY + scrolled) / minuteHeight
                             val span = resizedSpan(
                                 anchor = initialSpan.start,
                                 initialEdge = initialSpan.end,
