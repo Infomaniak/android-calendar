@@ -39,12 +39,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -151,10 +152,13 @@ class SyncEventsManager @Inject constructor(
     }
 }
 
+private enum class SyncTrigger { Foreground, NewAccount, NoAccounts }
+
 /**
- * Runs [sync] for each of the [syncRequests] while accounts are connected, one at a time, at most once per
- * [SYNC_MIN_INTERVAL]. An added account first runs [loadRange] then [sync] without waiting for the cooldown, cancelling any
- * ongoing one so the new account is part of it. Removing an account cancels it too but doesn't start a new one.
+ * Runs [sync] one at a time for each trigger, never cancelling an ongoing one: a trigger received meanwhile waits for it.
+ * - [syncRequests] are dropped while no account is connected and during the [SYNC_MIN_INTERVAL] cooldown.
+ * - An added account bypasses the cooldown: it runs [loadRange] then [sync], and restarts the cooldown.
+ * - Removing an account (even the last one) never synchronizes.
  */
 internal suspend fun syncOnAccountChanges(
     accountIds: Flow<Set<AccountId>>,
@@ -164,17 +168,27 @@ internal suspend fun syncOnAccountChanges(
     sync: suspend () -> Unit,
 ) {
     var knownAccountIds = emptySet<AccountId>()
-    accountIds.distinctUntilChanged().collectLatest { currentIds ->
+    val accountTriggers = accountIds.distinctUntilChanged().mapNotNull { currentIds ->
         val hasNewAccount = !knownAccountIds.containsAll(currentIds)
         knownAccountIds = currentIds
-        if (currentIds.isEmpty()) return@collectLatest
-
-        if (hasNewAccount) loadRange()
-        syncRequests
-            .onStart { if (hasNewAccount) emit(Unit) }
-            .discardOnCooldown(SYNC_MIN_INTERVAL, timeSource)
-            .collect { sync() }
+        when {
+            currentIds.isEmpty() -> SyncTrigger.NoAccounts
+            hasNewAccount -> SyncTrigger.NewAccount
+            else -> null
+        }
     }
+
+    var hasAccounts = false
+    merge(accountTriggers, syncRequests.map { SyncTrigger.Foreground })
+        .filter { trigger ->
+            if (trigger != SyncTrigger.Foreground) hasAccounts = trigger == SyncTrigger.NewAccount
+            hasAccounts && trigger != SyncTrigger.NoAccounts
+        }
+        .discardOnCooldown(SYNC_MIN_INTERVAL, timeSource, bypassCooldown = { it == SyncTrigger.NewAccount })
+        .collect { trigger ->
+            if (trigger == SyncTrigger.NewAccount) loadRange()
+            sync()
+        }
 }
 
 private val SYNC_MIN_INTERVAL = 1.minutes

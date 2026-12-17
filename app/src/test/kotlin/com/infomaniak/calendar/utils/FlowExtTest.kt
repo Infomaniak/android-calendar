@@ -90,4 +90,21 @@ class FlowExtTest {
 
         assertEquals(listOf(1), received)
     }
+
+    @Test
+    fun `a bypassing value is emitted during the cooldown and restarts it`() = runTest(UnconfinedTestDispatcher()) {
+        val source = MutableSharedFlow<Int>()
+        val received = mutableListOf<Int>()
+        backgroundScope.launch {
+            source.discardOnCooldown(1.minutes, timeSource, bypassCooldown = { it == 2 }).collect { received += it }
+        }
+
+        source.emit(1)
+        timeSource += 30.seconds
+        source.emit(2)
+        timeSource += 59.seconds
+        source.emit(3)
+
+        assertEquals(listOf(1, 2), received)
+    }
 }

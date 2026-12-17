@@ -29,11 +29,17 @@ import kotlin.time.TimeSource
  *
  * The cooldown starts once the downstream has finished handling a value, so a value buffered upstream while a slow collector
  * was busy is dropped instead of being handled right after it, however long that took.
+ *
+ * Values matching [bypassCooldown] are always emitted and restart the cooldown.
  */
-fun <T> Flow<T>.discardOnCooldown(cooldown: Duration, timeSource: TimeSource = TimeSource.Monotonic): Flow<T> = flow {
+fun <T> Flow<T>.discardOnCooldown(
+    cooldown: Duration,
+    timeSource: TimeSource = TimeSource.Monotonic,
+    bypassCooldown: (T) -> Boolean = { false },
+): Flow<T> = flow {
     var cooldownStart: TimeMark? = null
     collect { value ->
-        if (cooldownStart?.let { it.elapsedNow() < cooldown } == true) return@collect
+        if (!bypassCooldown(value) && cooldownStart?.let { it.elapsedNow() < cooldown } == true) return@collect
         emit(value)
         cooldownStart = timeSource.markNow()
     }

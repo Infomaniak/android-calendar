@@ -18,6 +18,7 @@
 package com.infomaniak.calendar.manager
 
 import com.infomaniak.multiplatform_core.account.domain.model.AccountId
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
@@ -131,19 +132,77 @@ class SyncOnAccountChangesTest {
     }
 
     @Test
-    fun `an account added during a synchronization cancels it and is part of the next one`() = runTest {
+    fun `an account added during a synchronization waits for it then gets its own`() = runTest {
+        val release = CompletableDeferred<Unit>()
         var syncCount = 0
         accountIds.value = accounts(1)
         startObserving(sync = {
             calls += "sync${++syncCount}"
-            if (syncCount == 1) {
-                awaitCancellationAndRecord()
-            }
+            if (syncCount == 1) release.await()
         })
 
         accountIds.value = accounts(1, 2)
+        assertEquals(listOf("range", "sync1"), calls)
+        release.complete(Unit)
 
-        assertEquals(listOf("sync1", "cancelled", "sync2"), calls.filterNot { it == "range" })
+        assertEquals(listOf("range", "sync1", "range", "sync2"), calls)
+    }
+
+    @Test
+    fun `removing an account during a synchronization does not cancel it`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        accountIds.value = accounts(1, 2)
+        startObserving(sync = {
+            calls += "sync"
+            release.await()
+            calls += "done"
+        })
+
+        accountIds.value = accounts(1)
+        release.complete(Unit)
+
+        assertEquals(listOf("range", "sync", "done"), calls)
+    }
+
+    @Test
+    fun `removing an account keeps the cooldown running`() = runTest {
+        accountIds.value = accounts(1, 2)
+        startObserving()
+        calls.clear()
+
+        accountIds.value = accounts(1)
+        syncRequests.emit(Unit)
+
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    @Test
+    fun `a new account restarts the cooldown`() = runTest {
+        accountIds.value = accounts(1)
+        startObserving()
+        timeSource += 59.seconds
+        accountIds.value = accounts(1, 2)
+        calls.clear()
+
+        timeSource += 59.seconds
+        syncRequests.emit(Unit)
+
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    @Test
+    fun `a request during a synchronization is not synchronized again afterwards`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        accountIds.value = accounts(1)
+        startObserving(sync = {
+            calls += "sync"
+            release.await()
+        })
+
+        syncRequests.emit(Unit)
+        release.complete(Unit)
+
+        assertEquals(listOf("range", "sync"), calls)
     }
 
     @Test
