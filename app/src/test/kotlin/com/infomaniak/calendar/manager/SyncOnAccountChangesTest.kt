@@ -220,6 +220,96 @@ class SyncOnAccountChangesTest {
     }
 
     @Test
+    fun `queued account addition is ignored when all accounts disconnect`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        var syncCount = 0
+        accountIds.value = accounts(1)
+        startObserving(sync = {
+            calls += "sync${++syncCount}"
+            if (syncCount == 1) release.await()
+        })
+
+        accountIds.value = accounts(1, 2)
+        testScheduler.runCurrent()
+        accountIds.value = emptySet()
+        testScheduler.runCurrent()
+        release.complete(Unit)
+        testScheduler.runCurrent()
+
+        assertEquals(listOf("range", "sync1"), calls)
+    }
+
+    @Test
+    fun `queued account addition is ignored when the added account disconnects`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        var syncCount = 0
+        accountIds.value = accounts(1)
+        startObserving(sync = {
+            calls += "sync${++syncCount}"
+            if (syncCount == 1) release.await()
+        })
+
+        accountIds.value = accounts(1, 2)
+        testScheduler.runCurrent()
+        accountIds.value = accounts(1)
+        testScheduler.runCurrent()
+        release.complete(Unit)
+        testScheduler.runCurrent()
+
+        assertEquals(listOf("range", "sync1"), calls)
+    }
+
+    @Test
+    fun `queued account addition is processed when one added account remains connected`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        var syncCount = 0
+        accountIds.value = accounts(1)
+        startObserving(sync = {
+            calls += "sync${++syncCount}"
+            if (syncCount == 1) release.await()
+        })
+
+        accountIds.value = accounts(1, 2, 3)
+        testScheduler.runCurrent()
+        accountIds.value = accounts(1, 3)
+        testScheduler.runCurrent()
+        release.complete(Unit)
+        testScheduler.runCurrent()
+
+        assertEquals(listOf("range", "sync1", "range", "sync2"), calls)
+    }
+
+    @Test
+    fun `discarded account addition does not restart the cooldown`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        var syncCount = 0
+        accountIds.value = accounts(1)
+        startObserving(sync = {
+            calls += "sync${++syncCount}"
+            if (syncCount == 1) release.await()
+        })
+
+        accountIds.value = accounts(1, 2)
+        testScheduler.runCurrent()
+        accountIds.value = accounts(1)
+        testScheduler.runCurrent()
+        release.complete(Unit)
+        testScheduler.runCurrent()
+        assertEquals(listOf("range", "sync1"), calls)
+        calls.clear()
+
+        timeSource += 59.seconds
+        syncRequests.emit(Unit)
+        testScheduler.runCurrent()
+        assertEquals(emptyList<String>(), calls)
+
+        timeSource += 1.seconds
+        syncRequests.emit(Unit)
+        testScheduler.runCurrent()
+        assertEquals(listOf("sync2"), calls)
+    }
+
+    @Test
     fun `cancelling the scope during a synchronization leaves nothing locked`() = runTest {
         accountIds.value = accounts(1)
         val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
