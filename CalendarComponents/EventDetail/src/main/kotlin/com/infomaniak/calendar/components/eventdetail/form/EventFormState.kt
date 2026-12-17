@@ -18,6 +18,7 @@
 package com.infomaniak.calendar.components.eventdetail.form
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -30,6 +31,7 @@ import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendarGroup
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.models.EventDraft
+import com.infomaniak.calendar.components.eventdetail.models.EventRecurrenceUi
 import com.infomaniak.calendar.components.eventdetail.state.DateAndTimeState
 import com.infomaniak.calendar.components.eventdetail.state.computeDefaultValues
 import com.infomaniak.calendar.components.foundation.models.AttendeeUi
@@ -43,6 +45,11 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import java.net.URI
 import kotlin.time.Duration
+
+fun interface RecurrenceFormatter {
+    @Composable
+    fun format(formState: EventFormState, recurrence: EventRecurrenceUi): String
+}
 
 /**
  * The editable state of an event form, one state per field.
@@ -61,6 +68,8 @@ class EventFormState(
     end: LocalDateTime,
     endTimeZone: TimeZone,
     hasEndEverBeenTouched: Boolean,
+    recurrence: EventRecurrenceUi?,
+    private val recurrenceFormatter: RecurrenceFormatter,
     location: LocationUi?,
     participants: Set<ParticipantUi>,
     organizerSource: OrganizerSource?,
@@ -90,6 +99,11 @@ class EventFormState(
         ),
         hasEndEverBeenTouched = mutableStateOf(hasEndEverBeenTouched),
     )
+    /** How the event repeats, `null` when it doesn't. */
+    var recurrenceUi by mutableStateOf(recurrence)
+    val recurrenceText: String?
+        @Composable get() = recurrenceUi?.let { formatRecurrence(it) }
+
     var location by mutableStateOf(location)
     val participants = mutableStateSetOf<ParticipantUi>().apply { addAll(participants) }
     var organizerSource by mutableStateOf(organizerSource)
@@ -108,6 +122,9 @@ class EventFormState(
 
     internal val start get() = dateAndTimeState.start.date.atTime(dateAndTimeState.start.time)
     internal val end get() = dateAndTimeState.end.date.atTime(dateAndTimeState.end.time)
+
+    @Composable
+    fun formatRecurrence(recurrence: EventRecurrenceUi): String = recurrenceFormatter.format(this, recurrence)
 
     fun isValid(): Boolean = descriptionTextState.text.length <= DESCRIPTION_MAX_CHARACTERS
             && titleTextState.text.length <= TITLE_MAX_CHARACTERS
@@ -192,6 +209,7 @@ class EventFormState(
             timeZone: TimeZone,
             eventDuration: Duration,
             calendars: List<EventDetailCalendarGroup>,
+            recurrenceFormatter: RecurrenceFormatter,
         ): EventFormState {
             val (start, end) = computeDefaultValues(date, timeZone, eventDuration)
 
@@ -205,6 +223,8 @@ class EventFormState(
                 end = end,
                 endTimeZone = timeZone,
                 hasEndEverBeenTouched = false,
+                recurrence = null,
+                recurrenceFormatter = recurrenceFormatter,
                 location = null,
                 participants = emptySet(),
                 organizerSource = calendar.organizerAttendeeUi?.let(OrganizerSource::Dynamic),

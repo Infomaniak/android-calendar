@@ -18,6 +18,7 @@
 package com.infomaniak.calendar.utils
 
 import androidx.compose.ui.graphics.toArgb
+import com.infomaniak.calendar.components.eventdetail.form.EventFormState
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.models.EventDraft
 import com.infomaniak.calendar.components.eventdetail.models.ReminderTime
@@ -138,6 +139,11 @@ fun List<AttendeeUi>.toAttendeeEdit(): List<AttendeeEdit> = map { AttendeeEdit(e
 /** The bounds the form describes, knowing it shows the last day of an all-day event where KMP expects the day after it. */
 private fun EventDraft.bounds(): EventBounds = eventBounds(isAllDay, start, startTimeZone, end, endTimeZone)
 
+/** The bounds the form's dates and times describe, without reading its other fields. */
+fun EventFormState.bounds(): EventBounds = with(dateAndTimeState) {
+    eventBounds(isAllDay, start.dateTime, start.timeZone, end.dateTime, end.timeZone)
+}
+
 /** The bounds of an event edited from [start] to [end], both included, when it [isAllDay]. */
 fun eventBounds(
     isAllDay: Boolean,
@@ -146,7 +152,7 @@ fun eventBounds(
     end: LocalDateTime,
     endTimeZone: TimeZone,
 ): EventBounds = if (isAllDay) {
-    EventBounds.AllDay(start = start.date, end = end.date.plus(1, DateTimeUnit.DAY))
+    EventBounds.AllDay(start = start.date, endInclusive = end.date)
 } else {
     EventBounds.Zoned(start = ZonedWallClock(start, startTimeZone), end = ZonedWallClock(end, endTimeZone))
 }

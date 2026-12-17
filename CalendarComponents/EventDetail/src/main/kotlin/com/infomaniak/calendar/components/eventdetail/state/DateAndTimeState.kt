@@ -112,6 +112,8 @@ data class DateAndTimeState(
         var time by timeState::time
             internal set
 
+        val dateTime get() = date.atTime(time)
+
         var timeZone by timeZone
             internal set
 

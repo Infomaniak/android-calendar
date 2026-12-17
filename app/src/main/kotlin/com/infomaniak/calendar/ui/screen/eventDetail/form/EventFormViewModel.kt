@@ -82,6 +82,8 @@ class EventFormViewModel(
     var initialDraft: EventDraft? by savedStateHandle.saveable(INITIAL_DRAFT_KEY) { mutableStateOf<EventDraft?>(null) }
         private set
 
+    val firstDayOfWeek = settingsDataValues.firstDayOfWeek.flow
+
     private var isInitialized = false
 
     private var generateKMeetJob: Job? = null
@@ -190,9 +192,10 @@ class EventFormViewModel(
         private const val INITIAL_DRAFT_KEY = "initialDraft"
         private const val TAG = "EventFormViewModel"
 
+        private val formSaver = EventFormState.Saver(FormInitializer.recurrenceFormatter)
         private val NullableFormSaver = Saver<EventFormState?, Any>(
-            save = { formState -> formState?.let { with(EventFormState.Saver) { save(it) } } },
-            restore = EventFormState.Saver::restore,
+            save = { formState -> formState?.let { with(formSaver) { save(it) } } },
+            restore = formSaver::restore,
         )
     }
 }

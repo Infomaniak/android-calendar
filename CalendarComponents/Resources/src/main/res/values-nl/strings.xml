@@ -110,6 +110,7 @@
     <string name="recurrenceEndUntil">Tot een datum</string>
     <string name="recurrenceEndUntilTemplate">Tot %s</string>
     <string name="recurrenceEvery">Elke</string>
+    <string name="recurrenceLabel">Herhaling</string>
     <string name="recurrencePatternDate">Op %s</string>
     <string name="recurrencePatternDayOfMonth">Op de %de</string>
     <string name="recurrencePatternFirstWeekday">De eerste %s</string>

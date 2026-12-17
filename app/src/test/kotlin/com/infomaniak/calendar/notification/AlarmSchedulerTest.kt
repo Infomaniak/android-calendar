@@ -294,7 +294,7 @@ class AlarmSchedulerTest {
         val alarm = testAlarm(
             id = "all-day",
             firesAtMs = 2_000_000L,
-            bounds = EventBounds.AllDay(start = LocalDate(2026, 11, 19), end = LocalDate(2026, 11, 21)),
+            bounds = EventBounds.AllDay(start = LocalDate(2026, 11, 19), endInclusive = LocalDate(2026, 11, 20)),
         )
 
         val plan = AlarmScheduler.computeAlarmSyncPlan(

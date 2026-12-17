@@ -340,7 +340,7 @@ class AlarmScheduler @Inject constructor(
             endMs = event.timing.endInstant(timeZone).toEpochMilliseconds(),
             allDayDates = (event.timing.bounds as? EventBounds.AllDay)?.let {
                 // An all-day event ends exclusively, at the start of the day following its last one
-                it.start..maxOf(it.start, it.end.minus(1, DateTimeUnit.DAY))
+                it.start..maxOf(it.start, it.endInclusive)
             },
             hasMeetRoom = event.hasMeetRoom,
             isExact = isExact,
