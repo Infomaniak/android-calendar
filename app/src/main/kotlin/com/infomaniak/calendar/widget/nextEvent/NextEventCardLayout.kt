@@ -74,26 +74,69 @@ data class NextEventCardLayout(
                     title, location, timingLines, textWidth, textHeight, titleFontSize, detailFontSize,
                     actionsWidth, actionsHeight, lineCounter,
                 )
-                val isRoomForLocation = withLocation.showLocation &&
-                    withLocation.actionsPlacement == NextEventActionsPlacement.OwnRow &&
-                    withLocation.titleMaxLines >= withoutLocation.titleMaxLines
-                if (isRoomForLocation) return withLocation
-                if (withoutLocation.actionsPlacement != NextEventActionsPlacement.None) return withoutLocation
+                return chooseLayoutWithLocationAction(withLocation, withoutLocation)
             }
 
-            fun height(titleLines: Int, locationLines: Int, placement: NextEventActionsPlacement): Dp {
-                val locationHeight = textHeight(detailFontSize, locationLines)
-                return textHeight(titleFontSize, titleLines) + textHeight(detailFontSize, timingLines) + when (placement) {
-                    NextEventActionsPlacement.None -> locationHeight
-                    NextEventActionsPlacement.OwnRow -> locationHeight + actionsHeight
-                    NextEventActionsPlacement.BesideLocation -> max(locationHeight, actionsHeight)
-                }
+            val fitsAvailableHeight: (NextEventCardLayout) -> Boolean = { layout ->
+                layout.requiredHeight(titleFontSize, detailFontSize, timingLines, actionsHeight) <= textHeight
             }
-
-            val hasLocation = location != null
             val besideLocationWidth = textWidth - actionsWidth
+            val initialLayout = chooseInitialActionsPlacement(
+                hasLocation = location != null,
+                hasActions = actionsWidth > 0.dp,
+                besideLocationWidth = besideLocationWidth,
+                fitsAvailableHeight = fitsAvailableHeight,
+            )
+            val locationWidth = if (initialLayout.actionsPlacement == NextEventActionsPlacement.BesideLocation) {
+                besideLocationWidth
+            } else {
+                textWidth
+            }
+            val titleNeed = lineCounter.lines(title, titleFontSize, textWidth, isBold = true)
+            val locationNeed = location?.let { lineCounter.lines(it, detailFontSize, locationWidth, isBold = false) } ?: 0
+
+            return initialLayout
+                .growTextLines(titleNeed.coerceAtMost(TitleMaxLines), locationNeed, fitsAvailableHeight)
+                .growTextLines(TitleMaxLines, Int.MAX_VALUE, fitsAvailableHeight)
+        }
+
+        private fun chooseLayoutWithLocationAction(
+            withLocation: NextEventCardLayout,
+            withoutLocation: NextEventCardLayout,
+        ): NextEventCardLayout {
+            val isRoomForLocation = withLocation.showLocation &&
+                withLocation.actionsPlacement == NextEventActionsPlacement.OwnRow &&
+                withLocation.titleMaxLines >= withoutLocation.titleMaxLines
+            return when {
+                isRoomForLocation -> withLocation
+                withoutLocation.actionsPlacement != NextEventActionsPlacement.None -> withoutLocation
+                else -> withLocation
+            }
+        }
+
+        private fun NextEventCardLayout.requiredHeight(
+            titleFontSize: Dp,
+            detailFontSize: Dp,
+            timingLines: Int,
+            actionsHeight: Dp,
+        ): Dp {
+            val locationHeight = textHeight(detailFontSize, locationMaxLines)
+            val locationAndActionsHeight = when (actionsPlacement) {
+                NextEventActionsPlacement.None -> locationHeight
+                NextEventActionsPlacement.OwnRow -> locationHeight + actionsHeight
+                NextEventActionsPlacement.BesideLocation -> max(locationHeight, actionsHeight)
+            }
+            return textHeight(titleFontSize, titleMaxLines) + textHeight(detailFontSize, timingLines) + locationAndActionsHeight
+        }
+
+        private fun chooseInitialActionsPlacement(
+            hasLocation: Boolean,
+            hasActions: Boolean,
+            besideLocationWidth: Dp,
+            fitsAvailableHeight: (NextEventCardLayout) -> Boolean,
+        ): NextEventCardLayout {
             val placements = when {
-                actionsWidth <= 0.dp -> listOf(1 to NextEventActionsPlacement.None)
+                !hasActions -> listOf(1 to NextEventActionsPlacement.None)
                 else -> listOf(
                     1 to NextEventActionsPlacement.OwnRow,
                     1 to NextEventActionsPlacement.BesideLocation,
@@ -101,37 +144,32 @@ data class NextEventCardLayout(
                     1 to NextEventActionsPlacement.None,
                 )
             }
-            val (locationLines, placement) = placements.firstOrNull { (locationLines, placement) ->
+            return placements.firstNotNullOfOrNull { (locationLines, placement) ->
                 val isLocationReadable = placement != NextEventActionsPlacement.BesideLocation ||
                     besideLocationWidth >= MinLocationWidth
-                (locationLines == 0 || hasLocation && isLocationReadable) &&
-                    height(1, locationLines, placement) <= textHeight
-            } ?: (0 to NextEventActionsPlacement.None)
+                val layout = NextEventCardLayout(1, locationLines, placement)
+                layout.takeIf { (locationLines == 0 || hasLocation && isLocationReadable) && fitsAvailableHeight(it) }
+            } ?: NextEventCardLayout(1, 0, NextEventActionsPlacement.None)
+        }
 
-            val locationWidth = if (placement == NextEventActionsPlacement.BesideLocation) besideLocationWidth else textWidth
-            val titleNeed = lineCounter.lines(title, titleFontSize, textWidth, isBold = true)
-            val locationNeed = location?.let { lineCounter.lines(it, detailFontSize, locationWidth, isBold = false) } ?: 0
-
-            var titleMaxLines = 1
-            var locationMaxLines = locationLines
-            fun grow(titleNeed: Int, locationNeed: Int) {
-                do {
-                    var hasGrown = false
-                    if (titleMaxLines < titleNeed && height(titleMaxLines + 1, locationMaxLines, placement) <= textHeight) {
-                        titleMaxLines++
-                        hasGrown = true
-                    }
-                    val isLocationGrowing = locationMaxLines in 1 until locationNeed
-                    if (isLocationGrowing && height(titleMaxLines, locationMaxLines + 1, placement) <= textHeight) {
-                        locationMaxLines++
-                        hasGrown = true
-                    }
-                } while (hasGrown)
-            }
-            grow(titleNeed.coerceAtMost(TitleMaxLines), locationNeed)
-            grow(TitleMaxLines, Int.MAX_VALUE)
-
-            return NextEventCardLayout(titleMaxLines, locationMaxLines, placement)
+        private fun NextEventCardLayout.growTextLines(
+            titleLineLimit: Int,
+            locationLineLimit: Int,
+            fitsAvailableHeight: (NextEventCardLayout) -> Boolean,
+        ): NextEventCardLayout {
+            var layout = this
+            do {
+                val previousLayout = layout
+                if (layout.titleMaxLines < titleLineLimit) {
+                    val tallerTitle = layout.copy(titleMaxLines = layout.titleMaxLines + 1)
+                    if (fitsAvailableHeight(tallerTitle)) layout = tallerTitle
+                }
+                if (layout.locationMaxLines in 1 until locationLineLimit) {
+                    val tallerLocation = layout.copy(locationMaxLines = layout.locationMaxLines + 1)
+                    if (fitsAvailableHeight(tallerLocation)) layout = tallerLocation
+                }
+            } while (layout != previousLayout)
+            return layout
         }
     }
 }
