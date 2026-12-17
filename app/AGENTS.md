@@ -57,7 +57,7 @@ app/src/main/kotlin/com/infomaniak/calendar/
     │                              # UserCalendarsUi / CalendarSectionUi / CalendarUi / CalendarColorsUi, the calendars as the drawer and other views draw them
     ├── navigation/
     │   ├── MainNavHost.kt          # Top-level NavDisplay; manual `when` entry provider (dynamic per-key metadata)
-    │   ├── NavDestination.kt       # Navigation keys (Calendar views, EventDetail, AttendeeSearch(parent: EventForm), EventForm.{EventCreation, EventEdit, EditableAttendeeSearch(parent, config), EventTimeZone(parent, isStart), EventCustomReminder(parent), EventLocationSearch(parent)}, Accounts, Settings.Main / Settings.Theme, Onboarding.Login(onlyLogin) / Onboarding.Permissions)
+    │   ├── NavDestination.kt       # Navigation keys (Calendar views, EventDetail, AttendeeSearch(parent: EventForm), EventForm.{EventCreation, EventEdit, EditableAttendeeSearch(parent, config), EventTimeZone(parent, isStart), EventCustomReminder(parent), EventLocationSearch(parent)}, Accounts, Settings.Main / Settings.Theme / Settings.DataManagement / Settings.DataManagementTracker(tracker), Onboarding.Login(onlyLogin) / Onboarding.Permissions)
     │   ├── SharedViewModelStores.kt # `toContentKey` and the `shareViewModelStoreWith(parent)` metadata
     │   ├── SharedViewModelStoreNavEntryDecorator.kt # NavEntryDecorator + `LocalSharedViewModelStoreOwner`: lets a child entry
     │                                                # reach the ViewModelStore of a parent entry (declared via `parent(contentKey)` metadata)
@@ -77,6 +77,8 @@ app/src/main/kotlin/com/infomaniak/calendar/
     │   ├── accounts/              # AccountsListScreen + AccountActionsScreen + AccountsViewModel + AccountItem
     │                              # Drawer-backed account list, per-account detail/logout screen, and remove-account flow
     │   ├── settings/              # SettingScreen (opened from the drawer) + nested SettingThemeScreen + SettingThemeViewModel
+    │                              # dataManagement/: Core's PrivacyManagement content (tracker list, tracker consent)
+    │                              # in DataManagementScaffold, which styles it like the other settings
     │   ├── eventCreation/         # EventCreationScreen
     │   ├── eventDetail/           # EventDetailScreen + EventEditScreen + EventCreationScreen + their ViewModels, and
     │                              # attendeesSearch/ (AttendeesSearchScreen, reading and writing the form's participants;
@@ -483,6 +485,12 @@ fun MyComponent(
   required for `release` builds (the build fails fast otherwise), optional for debug builds.
 - **Analytics & crash reporting**: Sentry (`io.sentry.dsn` + `auto-init=false` in the manifest, initialised via Core's
   `configureSentry` in `MainApplication`) and Matomo (`MatomoCalendar`, built on Core's `Matomo` module).
+  Each tracker's consent, edited in the "Data management" setting (`SettingTrackerViewModel`), has a single source:
+  `SettingsDataValues.isSentryAuthorized` for Sentry, read by `MainApplication`'s Sentry filter, and Matomo's own SDK
+  for Matomo (`MatomoCalendar.tracker.isOptOut`, which it persists itself), as in the other Infomaniak apps.
+  `MainApplication` starts Sentry only once that choice is read: Core sets Sentry's session tracking from it at start,
+  so a refusal stops error reports at once and sessions from the next launch. It attaches the accounts (Sentry user and
+  `AccountIds` tag) only then, as Sentry ignores what is set before it starts. Session Replay is always off (Core).
 - **Submodule**: Run `git submodule update --init --recursive` after a fresh clone before building.
 
 ## Learned Preferences

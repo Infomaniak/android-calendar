@@ -74,6 +74,8 @@ import com.infomaniak.calendar.ui.screen.planning.PlanningScreen
 import com.infomaniak.calendar.ui.screen.settings.firstDayOfWeek.SettingFirstDayOfWeekScreen
 import com.infomaniak.calendar.ui.screen.settings.defaultEventDuration.SettingDefaultEventDurationScreen
 import com.infomaniak.calendar.ui.screen.settings.SettingsScreen
+import com.infomaniak.calendar.ui.screen.settings.dataManagement.SettingDataManagementScreen
+import com.infomaniak.calendar.ui.screen.settings.dataManagement.SettingTrackerScreen
 import com.infomaniak.calendar.ui.screen.settings.theme.SettingThemeScreen
 import com.infomaniak.calendar.ui.screen.settings.timezone.SettingTimeZoneScreen
 import com.infomaniak.calendar.ui.state.LocalVisibleDayState
@@ -261,6 +263,7 @@ private fun baseEntryProvider(
                 goToFirstDayOfWeek = { backStack.replaceAbove(destination, NavDestination.Settings.FirstDayOfWeek) },
                 goToDefaultEventDuration = { backStack.replaceAbove(destination, NavDestination.Settings.DefaultEventDuration) },
                 goToTimeZone = { backStack.replaceAbove(destination, NavDestination.Settings.TimeZone) },
+                goToDataManagement = { backStack.replaceAbove(destination, NavDestination.Settings.DataManagement) },
             )
         }
 
@@ -278,6 +281,17 @@ private fun baseEntryProvider(
 
         is NavDestination.Settings.TimeZone -> backStack.settingsSubPageEntry(destination) { goBack ->
             SettingTimeZoneScreen(goBack = goBack)
+        }
+
+        is NavDestination.Settings.DataManagement -> backStack.settingsSubPageEntry(destination) { goBack ->
+            SettingDataManagementScreen(
+                goToTracker = { backStack.replaceAbove(destination, NavDestination.Settings.DataManagementTracker(it)) },
+                goBack = goBack,
+            )
+        }
+
+        is NavDestination.Settings.DataManagementTracker -> backStack.settingsSubPageEntry(destination) { goBack ->
+            SettingTrackerScreen(tracker = destination.tracker, goBack = goBack)
         }
 
         is NavDestination.Onboarding.Login -> NavEntry(destination) {
