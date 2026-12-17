@@ -31,23 +31,27 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -55,6 +59,7 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeSource
@@ -69,6 +74,7 @@ class SyncEventsManager @Inject constructor(
 ) {
 
     private val rangeDownloadMutex = Mutex()
+    private val rangeDownload = AtomicReference<Job?>(null)
     private val _isLoadingEvents = MutableStateFlow(false)
     @OptIn(ExperimentalCoroutinesApi::class)
     val isLoadingEvents: Flow<Boolean> = _isLoadingEvents.mapLatest { isLoading ->
@@ -102,14 +108,13 @@ class SyncEventsManager @Inject constructor(
         }
     }
 
-    /** Ignored while another range download is running. */
-    suspend fun loadCurrentMonths(visibleDate: LocalDate) {
-        if (!rangeDownloadMutex.tryLock()) return
-        try {
-            downloadAround(visibleDate)
-        } finally {
-            rangeDownloadMutex.unlock()
+    /** Replaces the range download still running, if any. The mutex lets it reset the loading state before this one starts. */
+    suspend fun loadCurrentMonths(visibleDate: LocalDate) = coroutineScope {
+        val download = launch(start = CoroutineStart.LAZY) {
+            rangeDownloadMutex.withLock { downloadAround(visibleDate) }
         }
+        rangeDownload.getAndSet(download)?.cancel()
+        download.start()
     }
 
     private suspend fun downloadAround(visibleDate: LocalDate) {
