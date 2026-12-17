@@ -135,7 +135,10 @@ private fun EventCardContent(
         modifier = GlanceModifier
             .fillMaxWidth()
             .cardBackground(opaqueContainerColor, R.drawable.widget_event_card_content)
-            .padding(horizontal = EsdsTheme.spacing.md, vertical = if (isCompact) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.sm),
+            .padding(
+                horizontal = EsdsTheme.spacing.md,
+                vertical = if (isCompact) EsdsTheme.spacing.twoXs else EsdsTheme.spacing.sm,
+            ),
     ) {
         Text(
             text = event.title,
