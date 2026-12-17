@@ -83,7 +83,12 @@ class MainViewModel(
     val avatarFinder: AvatarFinder = appAvatarFinder
 
     init {
+        val dateBeforeRestore = visibleDate.value
         visibleDateManager.bindTo(savedStateHandle)
+        // The account observer may have preloaded around the default date before the saved one was restored.
+        if (visibleDate.value != dateBeforeRestore) {
+            viewModelScope.launch { syncEventsManager.loadCurrentMonths(visibleDate.value) }
+        }
     }
 
     fun syncEvents() = syncEventsManager.requestSync()
