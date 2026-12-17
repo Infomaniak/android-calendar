@@ -18,7 +18,6 @@
 package com.infomaniak.calendar.components.days.model
 
 import androidx.compose.runtime.Immutable
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** The minutes of a day from [start] to [end], [end] being up to [MINUTES_PER_DAY]. */
@@ -33,26 +32,14 @@ internal fun newEventSpan(pressedMinute: Float, duration: Int, minDuration: Int,
     return MinuteSpan(start, (start + maxOf(duration, minDuration)).coerceAtMost(MINUTES_PER_DAY))
 }
 
-/** The minutes from [anchor] to [edgeMinute], unsnapped, at least [minDuration] long: `08:00 - 10:48` at 10:48. */
-internal fun resizedRange(anchor: Int, edgeMinute: Float, minDuration: Int): ClosedFloatingPointRange<Float> {
-    return if (edgeMinute >= anchor || anchor < minDuration) {
-        anchor.toFloat()..edgeMinute.coerceIn(anchor + minDuration.toFloat(), MINUTES_PER_DAY.toFloat())
-    } else {
-        edgeMinute.coerceIn(0f, anchor - minDuration.toFloat())..anchor.toFloat()
-    }
+/** This span stretched to the [step] nearest to [fingerMinute]: `07:30 - 09:00` from `08:00 - 09:00` dragged to 7:34. */
+internal fun MinuteSpan.stretchedTo(fingerMinute: Float, step: Int): MinuteSpan {
+    val edge = ((fingerMinute / step).roundToInt() * step).coerceIn(0, MINUTES_PER_DAY)
+    return MinuteSpan(minOf(start, edge), maxOf(end, edge))
 }
 
-/**
- * The span from [anchor] to [edgeMinute], snapped to the nearest multiple of [step] or to [initialEdge] when nearer, and
- * at least [minDuration] long: `08:00 - 10:50` from `08:00 - 10:45` dragged to 10:48. Dragged above [anchor], it ends there.
- */
-internal fun resizedSpan(anchor: Int, initialEdge: Int, edgeMinute: Float, minDuration: Int, step: Int): MinuteSpan {
-    val gridMinute = (edgeMinute / step).roundToInt() * step
-    val edge = if (abs(edgeMinute - initialEdge) < abs(edgeMinute - gridMinute)) initialEdge else gridMinute
-
-    return if (edgeMinute >= anchor || anchor < minDuration) {
-        MinuteSpan(anchor, edge.coerceIn(anchor + minDuration, MINUTES_PER_DAY))
-    } else {
-        MinuteSpan(edge.coerceIn(0, anchor - minDuration), anchor)
-    }
+/** This span stretched to [fingerMinute], unsnapped: `07:34 - 09:00` from `08:00 - 09:00` dragged to 7:34. */
+internal fun MinuteSpan.stretchedRange(fingerMinute: Float): ClosedFloatingPointRange<Float> {
+    val edge = fingerMinute.coerceIn(0f, MINUTES_PER_DAY.toFloat())
+    return minOf(start.toFloat(), edge)..maxOf(end.toFloat(), edge)
 }
