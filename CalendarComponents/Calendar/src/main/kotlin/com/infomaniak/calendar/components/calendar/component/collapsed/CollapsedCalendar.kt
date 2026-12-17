@@ -117,16 +117,7 @@ private fun DayContent(
     dotsFor: () -> List<EventColorsUi>,
 ) {
     val dateState by remember(day) {
-        derivedStateOf {
-            val isSelected = day.date == selectedDate()
-            val isToday = day.date == today()
-            when {
-                isSelected && isToday -> DateState.Selected
-                isSelected -> DateState.SelectedNotToday
-                isToday -> DateState.Today
-                else -> DateState.None
-            }
-        }
+        derivedStateOf { DateState.of(isSelected = day.date == selectedDate(), isToday = day.date == today()) }
     }
 
     Day(

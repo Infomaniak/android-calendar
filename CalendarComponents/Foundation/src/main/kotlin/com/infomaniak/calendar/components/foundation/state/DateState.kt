@@ -67,7 +67,20 @@ enum class DateState(
         contentColor = { MaterialTheme.colorScheme.onSurface.copy(EsdsTheme.opacity.medium) },
         borderColor = { Color.Transparent },
         showDots = false,
-    ),
+    );
+
+    val isSelected: Boolean get() = this == Selected || this == SelectedNotToday
+
+    companion object {
+        /** The state of a day, a selection winning over [isDimmed] (another month's day, or an unselectable one). */
+        fun of(isSelected: Boolean, isToday: Boolean, isDimmed: Boolean = false): DateState = when {
+            isSelected && isToday -> Selected
+            isSelected -> SelectedNotToday
+            isDimmed -> NotMonth
+            isToday -> Today
+            else -> None
+        }
+    }
 }
 
 @Preview
