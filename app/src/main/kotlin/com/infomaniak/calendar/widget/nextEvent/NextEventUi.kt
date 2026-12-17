@@ -44,7 +44,7 @@ data class NextEventUi(
     val lastDay: LocalDate
         get() = if (end.time == LocalTime(0, 0) && end.date > start.date) end.date.minus(1, DateTimeUnit.DAY) else end.date
 
-    val isOnSeveralDays: Boolean get() = lastDay > start.date
+    val isOnSeveralDays: Boolean get() = lastDay != start.date
 
     /** Whether 24 hours or more elapse during the event: a narrow widget shows shorter ones with their times only. */
     val lastsADayOrMore: Boolean get() = duration >= 24.hours

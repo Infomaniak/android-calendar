@@ -48,14 +48,14 @@ class NextEventUiTest {
     }
 
     @Test
-    fun `an event from midnight to midnight gets its single date when narrow, its dates and times when wide`() {
+    fun `an event from midnight to midnight gets its single date when narrow and times when wide`() {
         val event = event(start = LocalDateTime(2026, 11, 19, 0, 0), end = LocalDateTime(2026, 11, 20, 0, 0))
 
         assertEquals(NextEventTimingFormat.Dates, event.widgetTimingFormat(isNarrow = true))
         assertEquals(event.start.date, event.lastDay)
         assertFalse(event.isWidgetTimingWrapping(isNarrow = true, is24Hour = true))
-        assertEquals(NextEventTimingFormat.DatesAndTimes, event.widgetTimingFormat(isNarrow = false))
-        assertTrue(event.isWidgetTimingWrapping(isNarrow = false, is24Hour = true))
+        assertEquals(NextEventTimingFormat.Times, event.widgetTimingFormat(isNarrow = false))
+        assertFalse(event.isWidgetTimingWrapping(isNarrow = false, is24Hour = true))
     }
 
     @Test
