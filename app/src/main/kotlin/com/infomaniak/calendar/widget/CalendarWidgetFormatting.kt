@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-package com.infomaniak.calendar.widget.nextEvent
+package com.infomaniak.calendar.widget
 
 import android.app.UiModeManager
 import android.content.Context
@@ -29,7 +29,7 @@ import android.text.format.DateFormat
  * change: the language, the time format, night mode and contrast, and the font size, bold text and display size their
  * lines are counted with.
  */
-data class NextEventWidgetFormatting(
+data class CalendarWidgetFormatting(
     val locales: LocaleList,
     val is24Hour: Boolean,
     val nightMode: Int,
@@ -40,9 +40,9 @@ data class NextEventWidgetFormatting(
 ) {
 
     companion object {
-        fun of(context: Context): NextEventWidgetFormatting {
+        fun of(context: Context): CalendarWidgetFormatting {
             val configuration = context.resources.configuration
-            return NextEventWidgetFormatting(
+            return CalendarWidgetFormatting(
                 locales = configuration.locales,
                 is24Hour = DateFormat.is24HourFormat(context),
                 nightMode = configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK,

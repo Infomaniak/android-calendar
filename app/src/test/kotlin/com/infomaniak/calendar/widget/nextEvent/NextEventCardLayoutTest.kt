@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.widget.nextEvent
 
+import com.infomaniak.calendar.widget.textHeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals

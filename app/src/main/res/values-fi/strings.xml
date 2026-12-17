@@ -25,6 +25,8 @@
     <string name="contentDescriptionBack">Takaisin</string>
     <string name="contentDescriptionMenuDrawer">Avaa valikko</string>
     <string name="contentDescriptionToolbarCurrentViewButton">Nykyinen näkymä: %s. Napauta vaihtaaksesi näkymää.</string>
+    <string name="dateWidgetDescription">Tämän päivän päivämäärä yhdellä silmäyksellä</string>
+    <string name="dateWidgetName">Päivämäärä</string>
     <string name="dayTitle">Päivä</string>
     <string name="deleteEventAlertTitle">Haluatko varmasti poistaa tämän tapahtuman?</string>
     <string name="deleteRecurringEventAlertTitle">Mitkä tapahtumat haluat poistaa?</string>
