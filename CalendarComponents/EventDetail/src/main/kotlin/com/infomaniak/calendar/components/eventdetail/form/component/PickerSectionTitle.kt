@@ -15,36 +15,27 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-package com.infomaniak.calendar.components.eventdetail.form
+package com.infomaniak.calendar.components.eventdetail.form.component
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import com.infomaniak.calendar.components.eventdetail.component.reminder.ReminderOffsetSection
-import com.infomaniak.calendar.components.eventdetail.component.reminder.ReminderTypeSection
+import com.infomaniak.designsystem.core.theme.EsdsTheme
 
 @Composable
-fun CustomReminder(state: CustomReminderState, modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues()) {
-    Column(
+internal fun PickerSectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(contentPadding),
-    ) {
-        ReminderOffsetSection(state)
-
-        ReminderTypeSection(
-            selectedType = state.type.value,
-            onTypeSelect = { type -> state.type.value = type },
-        )
-    }
+            .padding(horizontal = EsdsTheme.spacing.xl)
+            .padding(top = EsdsTheme.spacing.threeXl, bottom = EsdsTheme.spacing.md),
+    )
 }
 
 @Preview
@@ -52,7 +43,7 @@ fun CustomReminder(state: CustomReminderState, modifier: Modifier = Modifier, co
 private fun Preview() {
     MaterialTheme {
         Surface {
-            CustomReminder(state = rememberCustomReminderState(isAllDay = false), contentPadding = PaddingValues(16.dp))
+            PickerSectionTitle("Section title")
         }
     }
 }

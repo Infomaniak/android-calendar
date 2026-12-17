@@ -15,27 +15,36 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-package com.infomaniak.calendar.components.eventdetail.component.reminder
+package com.infomaniak.calendar.components.eventdetail.form.component.reminder
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.infomaniak.designsystem.core.theme.EsdsTheme
+import androidx.compose.ui.unit.dp
+import com.infomaniak.calendar.components.eventdetail.component.reminder.ReminderOffsetSection
+import com.infomaniak.calendar.components.eventdetail.component.reminder.ReminderTypeSection
 
 @Composable
-internal fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+fun CustomReminder(state: CustomReminderState, modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues()) {
+    Column(
         modifier = modifier
-            .padding(horizontal = EsdsTheme.spacing.xl)
-            .padding(top = EsdsTheme.spacing.threeXl, bottom = EsdsTheme.spacing.md),
-    )
+            .verticalScroll(rememberScrollState())
+            .padding(contentPadding),
+    ) {
+        ReminderOffsetSection(state)
+
+        ReminderTypeSection(
+            selectedType = state.type.value,
+            onTypeSelect = { type -> state.type.value = type },
+        )
+    }
 }
 
 @Preview
@@ -43,7 +52,7 @@ internal fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 private fun Preview() {
     MaterialTheme {
         Surface {
-            SectionTitle("Section title")
+            CustomReminder(state = rememberCustomReminderState(isAllDay = false), contentPadding = PaddingValues(16.dp))
         }
     }
 }

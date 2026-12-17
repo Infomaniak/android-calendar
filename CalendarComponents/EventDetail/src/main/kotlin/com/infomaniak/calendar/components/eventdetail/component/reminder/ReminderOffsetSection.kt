@@ -27,8 +27,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.infomaniak.calendar.components.eventdetail.form.CustomReminderState
-import com.infomaniak.calendar.components.eventdetail.form.rememberCustomReminderState
+import com.infomaniak.calendar.components.eventdetail.form.component.reminder.CustomReminderState
+import com.infomaniak.calendar.components.eventdetail.form.component.PickerSectionTitle
+import com.infomaniak.calendar.components.eventdetail.form.component.reminder.rememberCustomReminderState
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatReminderOffset
 import com.infomaniak.calendar.components.resources.R
@@ -39,11 +40,11 @@ import com.infomaniak.scrollpicker.timepicker.TimeScrollPicker
 internal fun ReminderOffsetSection(state: CustomReminderState, modifier: Modifier = Modifier) {
     val reminderOffsetTitle = "${stringResource(R.string.reminderTitle)}: ${state.offset.formatReminderOffset(state.isAllDay)}"
     Column(modifier) {
-        SectionTitle(reminderOffsetTitle)
+        PickerSectionTitle(reminderOffsetTitle)
         PickerCard { DurationScrollPicker(state.durationState, modifier = Modifier.fillMaxWidth()) }
 
         if (state.isAllDay) {
-            SectionTitle(stringResource(R.string.atReminder))
+            PickerSectionTitle(stringResource(R.string.atReminder))
             PickerCard { TimeScrollPicker(state.timeState, modifier = Modifier.fillMaxWidth()) }
         }
     }

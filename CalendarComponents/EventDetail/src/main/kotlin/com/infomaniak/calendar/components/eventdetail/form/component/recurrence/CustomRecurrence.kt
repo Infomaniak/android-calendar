@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-package com.infomaniak.calendar.components.eventdetail.form.component
+package com.infomaniak.calendar.components.eventdetail.form.component.recurrence
 
 import android.annotation.SuppressLint
 import android.os.Parcelable
@@ -71,7 +71,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.eventdetail.component.DateSelectionDialog
-import com.infomaniak.calendar.components.eventdetail.component.reminder.SectionTitle
+import com.infomaniak.calendar.components.eventdetail.form.component.PickerSectionTitle
 import com.infomaniak.calendar.components.eventdetail.models.DayRecurrenceType
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayAndFullMonth
@@ -114,7 +114,7 @@ fun CustomRecurrence(
 }
 
 @Composable
-fun RecurrenceText(recurrenceText: @Composable () -> String) {
+private fun RecurrenceText(recurrenceText: @Composable () -> String) {
     Text(
         text = recurrenceText(),
         style = MaterialTheme.typography.titleSmall,
@@ -132,7 +132,7 @@ private fun RecurrenceSection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        SectionTitle(stringResource(R.string.recurrenceEvery))
+        PickerSectionTitle(stringResource(R.string.recurrenceEvery))
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = CustomColors.EventFormItemContainerColor),
@@ -291,7 +291,7 @@ private fun RecurrenceEndSection(recurrenceState: RecurrenceState, modifier: Mod
     Column(modifier = modifier) {
         var isDatePickerVisible by rememberSaveable { mutableStateOf(false) }
 
-        SectionTitle(stringResource(R.string.recurrenceEnd))
+        PickerSectionTitle(stringResource(R.string.recurrenceEnd))
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             Item(
                 text = stringResource(R.string.recurrenceEndNever),

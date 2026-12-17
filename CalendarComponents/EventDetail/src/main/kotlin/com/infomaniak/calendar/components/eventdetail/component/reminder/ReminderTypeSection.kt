@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import com.infomaniak.calendar.components.eventdetail.form.component.PickerSectionTitle
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.designsystem.icons.EsdsIcons
@@ -42,7 +43,7 @@ internal fun ReminderTypeSection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
-        SectionTitle(stringResource(R.string.otherReminderAlarmKindLabel))
+        PickerSectionTitle(stringResource(R.string.otherReminderAlarmKindLabel))
 
         Column(Modifier.selectableGroup()) {
             reminderTypes.forEach { type ->
