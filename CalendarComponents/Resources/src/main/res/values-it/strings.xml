@@ -110,7 +110,12 @@
     <string name="recurrenceEndUntil">Fino a una data</string>
     <string name="recurrenceEndUntilTemplate">Fino al %s</string>
     <string name="recurrenceEvery">Ogni</string>
+    <string name="recurrenceFrequencyDaily">Ogni giorno</string>
+    <string name="recurrenceFrequencyMonthly">Ogni mese</string>
+    <string name="recurrenceFrequencyWeekly">Ogni settimana</string>
+    <string name="recurrenceFrequencyYearly">Ogni anno</string>
     <string name="recurrenceLabel">Ripetizione</string>
+    <string name="recurrenceNone">Nessuna</string>
     <string name="recurrencePatternDate">Il %s</string>
     <string name="recurrencePatternDayOfMonth">Il giorno %d</string>
     <string name="recurrencePatternFirstWeekday">Il primo %s</string>

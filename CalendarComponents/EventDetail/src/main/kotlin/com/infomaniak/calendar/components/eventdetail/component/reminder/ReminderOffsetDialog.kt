@@ -17,63 +17,39 @@
  */
 package com.infomaniak.calendar.components.eventdetail.component.reminder
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import com.infomaniak.calendar.components.eventdetail.component.dialog.PresetAlertDialog
 import com.infomaniak.calendar.components.eventdetail.models.ReminderPreset
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatReminderOffset
 import com.infomaniak.calendar.components.resources.R
-import com.infomaniak.designsystem.core.theme.EsdsTheme
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
-
 
 @Composable
 internal fun ReminderOffsetDialog(
     isAllDay: Boolean,
-    selectedOffset: Duration?,
     onOffsetSelect: (offset: Duration?) -> Unit,
     onCustomClick: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
-    BasicAlertDialog(onDismissRequest = onDismissRequest) {
-        Surface(
-            shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation,
-        ) {
-            Column(
-                Modifier
-                    .selectableGroup()
-                    .verticalScroll(rememberScrollState())
-                    .padding(EsdsTheme.spacing.md),
-            ) {
-                val colors = ListItemDefaults.colors(containerColor = AlertDialogDefaults.containerColor)
+    PresetAlertDialog(onDismissRequest) {
+        val colors = ListItemDefaults.colors(containerColor = AlertDialogDefaults.containerColor)
 
-                ReminderPreset.presetsFor(isAllDay).forEach { preset ->
-                    ListItem(onClick = { onOffsetSelect(preset.offset) }, colors = colors) {
-                        Text(preset.offset.formatReminderOffset(isAllDay))
-                    }
-                }
+        ReminderPreset.presetsFor(isAllDay).forEach { preset ->
+            ListItem(onClick = { onOffsetSelect(preset.offset) }, colors = colors) {
+                Text(preset.offset.formatReminderOffset(isAllDay))
+            }
+        }
 
-                if (!isAllDay) {
-                    ListItem(onClick = onCustomClick, colors = colors) {
-                        Text(stringResource(R.string.customAlarmLabel))
-                    }
-                }
+        if (!isAllDay) {
+            ListItem(onClick = onCustomClick, colors = colors) {
+                Text(stringResource(R.string.customAlarmLabel))
             }
         }
     }
@@ -85,7 +61,6 @@ private fun Preview() {
     MaterialTheme {
         ReminderOffsetDialog(
             isAllDay = false,
-            selectedOffset = -5.minutes,
             onOffsetSelect = {},
             onCustomClick = {},
             onDismissRequest = {},
@@ -99,7 +74,6 @@ private fun PreviewAllDay() {
     MaterialTheme {
         ReminderOffsetDialog(
             isAllDay = true,
-            selectedOffset = null,
             onOffsetSelect = {},
             onCustomClick = {},
             onDismissRequest = {},

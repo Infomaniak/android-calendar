@@ -110,7 +110,12 @@
     <string name="recurrenceEndUntil">Til en dato</string>
     <string name="recurrenceEndUntilTemplate">Til %s</string>
     <string name="recurrenceEvery">Hver</string>
+    <string name="recurrenceFrequencyDaily">Every day</string>
+    <string name="recurrenceFrequencyMonthly">Every month</string>
+    <string name="recurrenceFrequencyWeekly">Every week</string>
+    <string name="recurrenceFrequencyYearly">Every year</string>
     <string name="recurrenceLabel">Gjentakelse</string>
+    <string name="recurrenceNone">Ingen</string>
     <string name="recurrencePatternDate">Den %s</string>
     <string name="recurrencePatternDayOfMonth">Den %d.</string>
     <string name="recurrencePatternFirstWeekday">Den første %s</string>

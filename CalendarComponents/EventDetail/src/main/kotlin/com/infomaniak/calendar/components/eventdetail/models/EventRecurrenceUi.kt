@@ -23,38 +23,53 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.parcelize.Parcelize
 
-/** How an event repeats, every [interval] [pattern] until its [end], with days relative to the event's start date. */
 @Immutable
-@Parcelize
-data class EventRecurrenceUi(val interval: Int, val pattern: Pattern, val end: End) : Parcelable {
+sealed interface EventRecurrenceUi : Parcelable {
+    /** How an event repeats, every [interval] [pattern] until its [end], with days relative to the event's start date. */
+    @Parcelize
+    data class Custom(val interval: Int, val pattern: Pattern, val end: End) : EventRecurrenceUi {
+        sealed interface Pattern : Parcelable {
+            @Parcelize
+            data object Daily : Pattern
 
-    sealed interface Pattern : Parcelable {
-        @Parcelize
-        data object Daily : Pattern
+            @Parcelize
+            data class Weekly(val days: Set<DayOfWeek>) : Pattern
 
-        @Parcelize
-        data class Weekly(val days: Set<DayOfWeek>) : Pattern
+            @Parcelize
+            data class Monthly(val day: DayRecurrenceType) : Pattern
 
-        @Parcelize
-        data class Monthly(val day: DayRecurrenceType) : Pattern
+            @Parcelize
+            data class Yearly(val day: DayRecurrenceType) : Pattern
+        }
 
-        @Parcelize
-        data class Yearly(val day: DayRecurrenceType) : Pattern
+        sealed interface End : Parcelable {
+            @Parcelize
+            data object Never : End
+
+            @Parcelize
+            data class After(val occurrences: Int) : End
+
+            @Parcelize
+            data class OnDate(val date: LocalDate) : End
+        }
     }
 
-    sealed interface End : Parcelable {
+    sealed interface Preset : EventRecurrenceUi {
         @Parcelize
-        data object Never : End
+        data object EveryDay : Preset
 
         @Parcelize
-        data class After(val occurrences: Int) : End
+        data object EveryWeek : Preset
 
         @Parcelize
-        data class OnDate(val date: LocalDate) : End
+        data object EveryMonth : Preset
+
+        @Parcelize
+        data object EveryYear : Preset
     }
 
     companion object {
-        val Default = EventRecurrenceUi(interval = 1, pattern = Pattern.Daily, end = End.Never)
+        val Default = Custom(interval = 1, pattern = Custom.Pattern.Daily, end = Custom.End.Never)
     }
 }
 

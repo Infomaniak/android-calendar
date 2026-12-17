@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.setValue
+import com.infomaniak.calendar.components.eventdetail.component.recurrence.RecurrencePreset
 import com.infomaniak.calendar.components.eventdetail.models.EventColorChoice
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendarGroup
@@ -151,6 +152,10 @@ class EventFormState(
         if (kMeetUrlState == KMeetUrlState.Loading) {
             kMeetUrlState = KMeetUrlState.Empty
         }
+    }
+
+    internal fun setRecurrenceUi(recurrencePreset: RecurrencePreset) {
+        recurrenceUi = recurrencePreset.eventRecurrenceUi
     }
 
     /** Organizing a new event as the owner of [calendar], who must then not also be one of its attendees. */

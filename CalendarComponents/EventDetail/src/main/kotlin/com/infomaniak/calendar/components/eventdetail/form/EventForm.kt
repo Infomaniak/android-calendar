@@ -58,6 +58,8 @@ import com.infomaniak.calendar.components.eventdetail.component.Section
 import com.infomaniak.calendar.components.eventdetail.component.TitleEditable
 import com.infomaniak.calendar.components.eventdetail.component.dateAndTimeEditable
 import com.infomaniak.calendar.components.eventdetail.component.item
+import com.infomaniak.calendar.components.eventdetail.component.recurrence.RecurrencePreset
+import com.infomaniak.calendar.components.eventdetail.component.recurrence.RecurrencePresetDialog
 import com.infomaniak.calendar.components.eventdetail.component.rememberSelectedEntryState
 import com.infomaniak.calendar.components.eventdetail.component.reminder.AddReminderButton
 import com.infomaniak.calendar.components.eventdetail.component.reminder.ReminderOffsetDialog
@@ -99,6 +101,8 @@ fun EventForm(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) = ProvideEventSharedTransition(sharedTransitionScope, animatedVisibilityScope) {
+    var isRecurrencePresetDialogVisible by rememberSaveable { mutableStateOf(false) }
+
     Column(modifier.padding(contentPadding)) {
         val focusRequester = rememberInitialFocusRequester(shouldRequestFocus = { state.titleTextState.text.isEmpty() })
         Section {
@@ -134,7 +138,7 @@ fun EventForm(
             item {
                 RecurrenceEditable(
                     text = { state.recurrenceText },
-                    onClick = onCustomRecurrenceClick,
+                    onClick = { isRecurrencePresetDialogVisible = true },
                     shapes = it,
                 )
             }
@@ -225,6 +229,20 @@ fun EventForm(
             }
         }
     }
+
+    if (isRecurrencePresetDialogVisible) {
+        RecurrencePresetDialog(
+            selectedItem = state.recurrenceUi,
+            onRecurrenceClick = {
+                when (it) {
+                    RecurrencePreset.Custom -> onCustomRecurrenceClick()
+                    else -> state.setRecurrenceUi(it)
+                }
+                isRecurrencePresetDialogVisible = false
+            },
+            onDismissRequest = { isRecurrencePresetDialogVisible = false },
+        )
+    }
 }
 
 @Composable
@@ -238,7 +256,6 @@ private fun ReminderDialog(
     if (isReminderOffsetDialogVisible) {
         ReminderOffsetDialog(
             isAllDay = isAllDay(),
-            selectedOffset = null,
             onOffsetSelect = { offset ->
                 if (offset != null) {
                     reminders.add(
