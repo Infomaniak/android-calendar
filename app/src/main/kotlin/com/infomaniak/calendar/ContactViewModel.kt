@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.infomaniak.calendar.utils.account.AccountUtils
 import com.infomaniak.calendar.utils.account.accountId
+import com.infomaniak.calendar.utils.discardOnCooldown
 import com.infomaniak.core.auth.models.user.User
 import com.infomaniak.core.common.cancellable
 import com.infomaniak.multiplatform_core.account.domain.model.AccountId
@@ -30,18 +31,13 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 
 @Inject
 @ContributesIntoMap(AppScope::class)
@@ -84,15 +80,5 @@ class ContactViewModel(
 
     companion object {
         private val SYNC_CONTACTS_MIN_INTERVAL = 1.minutes
-    }
-}
-
-/** Emits a value only if [cooldown] has elapsed since the last emitted one, dropping the others. */
-private fun <T> Flow<T>.discardOnCooldown(cooldown: Duration): Flow<T> = flow {
-    var lastEmission: TimeMark? = null
-    collect { value ->
-        if (lastEmission?.let { it.elapsedNow() < cooldown } == true) return@collect
-        lastEmission = TimeSource.Monotonic.markNow()
-        emit(value)
     }
 }
