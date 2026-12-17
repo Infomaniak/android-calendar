@@ -51,7 +51,7 @@ internal fun ReminderTypeSection(
                 ListItem(
                     selected = isSelected,
                     onClick = { onTypeSelect(type) },
-                    trailingContent = { if (isSelected) Icon(EsdsIcons.Check.Small, "") },
+                    trailingContent = if (isSelected) ({ Icon(EsdsIcons.Check.Small, null) }) else null,
                 ) {
                     Text(stringResource(type.label))
                 }
