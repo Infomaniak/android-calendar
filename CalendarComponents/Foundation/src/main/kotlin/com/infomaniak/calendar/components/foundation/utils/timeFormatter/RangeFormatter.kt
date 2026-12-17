@@ -42,6 +42,20 @@ fun formatTimeRange(start: Instant, end: Instant, timeZone: TimeZone = LocalTime
     return formatTimeRange(start, end, currentLocale(), timeZone, isUsing24HourFormat())
 }
 
+/** `08:00 - 09:00` in [timeZone], for callers outside of a composition such as the widgets. */
+fun formatTimeRange(
+    start: Instant,
+    end: Instant,
+    locale: Locale,
+    timeZone: TimeZone,
+    use24HourFormat: Boolean,
+): String {
+    val formattedStart = start.toLocalDateTime(timeZone).time.formatTime(locale, use24HourFormat)
+    val formattedEnd = end.toLocalDateTime(timeZone).time.formatTime(locale, use24HourFormat)
+
+    return joinRange(formattedStart, formattedEnd)
+}
+
 /** `Wednesday, May 20, 08:00 - 09:00`, repeating the date on the end when the range spans several days. */
 @Composable
 fun formatDateTimeRange(
@@ -140,19 +154,6 @@ fun formatTimingText(
 //endregion
 
 //region Underlying testable logic
-internal fun formatTimeRange(
-    start: Instant,
-    end: Instant,
-    locale: Locale,
-    timeZone: TimeZone,
-    use24HourFormat: Boolean,
-): String {
-    val formattedStart = start.toLocalDateTime(timeZone).time.formatTime(locale, use24HourFormat)
-    val formattedEnd = end.toLocalDateTime(timeZone).time.formatTime(locale, use24HourFormat)
-
-    return joinRange(formattedStart, formattedEnd)
-}
-
 internal fun formatDateTimeRange(
     start: LocalDateTime,
     end: LocalDateTime,

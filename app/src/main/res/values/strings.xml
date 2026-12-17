@@ -47,6 +47,8 @@
     <string name="nextEventWidgetDescription">Your next event at a glance</string>
     <string name="nextEventWidgetName">Next event</string>
     <string name="nextEventWidgetTomorrow">Tomorrow</string>
+    <string name="planningWidgetName">Planning</string>
+    <string name="planningWidgetDescription">Your next 7 days at a glance</string>
     <string name="noWritableCalendar">No writable calendars found</string>
     <string name="notificationActionOpenMap">Open map</string>
     <plurals name="notificationActionSnooze">

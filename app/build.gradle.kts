@@ -152,6 +152,7 @@ dependencies {
     implementation(project(":CalendarComponents:AttendeesSearch"))
     implementation(project(":CalendarComponents:Calendar"))
     implementation(project(":CalendarComponents:Days"))
+    implementation(project(":CalendarComponents:Event"))
     implementation(project(":CalendarComponents:EventDetail"))
     implementation(project(":CalendarComponents:Foundation"))
     implementation(project(":CalendarComponents:Month"))

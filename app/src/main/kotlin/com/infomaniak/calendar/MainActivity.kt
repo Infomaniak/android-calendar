@@ -232,6 +232,12 @@ private fun NavBackStack<NavDestination>.navigateTo(
             onCalendarViewSelected(NavDestination.CalendarView.Day)
             replaceRoot(NavDestination.CalendarView.Day)
         }
+        PendingDestination.Planning -> {
+            visibleDayState.updateVisibleDate(today)
+            visibleDayState.jumpTo(today)
+            onCalendarViewSelected(NavDestination.CalendarView.Planning)
+            replaceRoot(NavDestination.CalendarView.Planning)
+        }
         PendingDestination.EventCreation -> addOnce(NavDestination.EventForm.EventCreation(EventCreationMode.Empty(today)))
         is PendingDestination.EventDetail -> addOnce(NavDestination.EventDetail(destination.occurrenceId))
     }

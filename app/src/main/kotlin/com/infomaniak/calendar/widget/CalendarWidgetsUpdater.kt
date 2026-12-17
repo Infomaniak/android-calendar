@@ -38,10 +38,10 @@ import com.infomaniak.calendar.model.settings.toTimeZone
 import com.infomaniak.calendar.notification.AlarmScheduler
 import com.infomaniak.calendar.widget.date.DateWidget
 import com.infomaniak.calendar.widget.date.DateWidgetReceiver
-import com.infomaniak.calendar.widget.nextEvent.NextEventRepository
 import com.infomaniak.calendar.widget.nextEvent.NextEventWidget
 import com.infomaniak.calendar.widget.nextEvent.NextEventWidgetReceiver
-import com.infomaniak.calendar.widget.nextEvent.NextEventWidgetState
+import com.infomaniak.calendar.widget.planning.PlanningWidget
+import com.infomaniak.calendar.widget.planning.PlanningWidgetReceiver
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -75,8 +75,8 @@ import kotlin.time.Instant
 /**
  * Keeps the calendar widgets up to date while some are on the home screen: redrawn whenever what they show changes, and
  * woken up by an alarm when the time moves it on (an event ends or starts, the day changes), exact when allowed. Every
- * widget kind but the date one is drawn from the same [state], the next event's. The date is [today], read by every run before
- * the events, so a failed read can't leave it stale.
+ * widget kind but the date one is drawn from the same [state], the events'. The date is [today], read by every run
+ * before the events, so a failed read can't leave it stale.
  *
  * Every trigger only requests a refresh, run by a single worker one at a time: it arms a retry first, so an alarm is
  * always set whatever happens next, then reads the state at that time, sets the alarm it calls for, draws it and only then
@@ -86,25 +86,26 @@ import kotlin.time.Instant
 @SingleIn(AppScope::class)
 class CalendarWidgetsUpdater(
     private val appContext: Context,
-    private val repository: NextEventRepository,
+    private val repository: CalendarWidgetsRepository,
     private val alarmScheduler: AlarmScheduler,
     private val timeZoneManager: TimeZoneManager,
 ) {
     private val widgetKinds = listOf(
         WidgetKind(NextEventWidgetReceiver::class.java, NextEventWidget()),
         WidgetKind(DateWidgetReceiver::class.java, DateWidget()),
+        WidgetKind(PlanningWidgetReceiver::class.java, PlanningWidget()),
     )
     private val alarmManager by lazy { appContext.getSystemService<AlarmManager>() }
     private val widgetChanges = MutableStateFlow(0)
     private val refreshRequests = CoalescedRequests()
-    private val _state = MutableStateFlow<NextEventWidgetState?>(null)
+    private val _state = MutableStateFlow<CalendarWidgetsState?>(null)
     // The day and event the last published state shows, both of which the repository's observation depends on.
     private val observedShown = MutableStateFlow<Pair<LocalDate, OccurrenceId?>?>(null)
     private val stateLock = Any()
     private var stateGeneration = 0L // Guarded by stateLock.
 
     /** What the widgets show, set by the latest refresh, `null` while none is shown. */
-    val state: StateFlow<NextEventWidgetState?> = _state.asStateFlow()
+    val state: StateFlow<CalendarWidgetsState?> = _state.asStateFlow()
 
     // Kept from the previous run if the settings' can't be read, the automatic one if it never was.
     private var timeZone: TimeZone = SettingTimeZone.Automatic.toTimeZone()
