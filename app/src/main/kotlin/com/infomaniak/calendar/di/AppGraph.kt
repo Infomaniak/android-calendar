@@ -37,6 +37,7 @@ import com.infomaniak.core.common.utils.buildUserAgent
 import com.infomaniak.core.login.InfomaniakLogin
 import com.infomaniak.core.network.ApiEnvironment
 import com.infomaniak.core.network.LOGIN_ENDPOINT_URL
+import com.infomaniak.core.twofactorauth.back.TwoFactorAuthManager
 import com.infomaniak.multiplatform_calendar.core.managers.AccountManager
 import com.infomaniak.multiplatform_core.appenvironment.AppEnvironment
 import com.infomaniak.multiplatform_core.crashreport.AndroidCrashReport
@@ -70,6 +71,8 @@ interface AppGraph : AndroidComponentProvider, ViewModelGraph {
 
     val infomaniakLogin: InfomaniakLogin
 
+    val twoFactorAuthManager: TwoFactorAuthManager
+
     val accountUtils: AccountUtils
 
     val accountManager: AccountManager
@@ -99,6 +102,12 @@ interface AppGraph : AndroidComponentProvider, ViewModelGraph {
         accessType = null,
         sentryCallback = null,
     )
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun provideTwoFactorAuthManager(accountUtils: AccountUtils): TwoFactorAuthManager {
+        return TwoFactorAuthManager { userId -> accountUtils.getHttpClient(userId) }
+    }
 
     @Provides
     @SingleIn(AppScope::class)

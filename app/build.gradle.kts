@@ -177,6 +177,8 @@ dependencies {
     implementation(core.infomaniak.core.privacymanagement)
     implementation(core.infomaniak.core.datavalue)
     implementation(core.infomaniak.core.sentry)
+    implementation(core.infomaniak.core.twofactorauth.back.withuserdb)
+    implementation(core.infomaniak.core.twofactorauth.front)
     implementation(core.infomaniak.core.ui.compose.basics)
     implementation(core.infomaniak.core.ui.compose.preview)
     implementation(core.infomaniak.core.ui.compose.theme)

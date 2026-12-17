@@ -71,6 +71,9 @@ import com.infomaniak.calendar.ui.state.LocalVisibleDayState
 import com.infomaniak.calendar.ui.state.LocalWeekNumbering
 import com.infomaniak.calendar.ui.theme.CalendarTheme
 import com.infomaniak.core.common.utils.today
+import com.infomaniak.core.twofactorauth.back.TwoFactorAuthManager
+import com.infomaniak.core.twofactorauth.front.TwoFactorAuthApprovalAutoManagedBottomSheet
+import com.infomaniak.core.ui.compose.theme.LocalIsThemeDarkMode
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
@@ -115,6 +118,7 @@ class MainActivity : AppCompatActivity() {
                     avatarFinder = mainViewModel.avatarFinder,
                     loadingEventsError = mainViewModel.loadingEventsError,
                     savingEventError = mainViewModel.savingEventError,
+                    twoFactorAuthManager = appGraph.twoFactorAuthManager,
                     pendingDestination = pendingDestination.value,
                     onClearPendingDestination = { pendingDestination.value = null },
                     onCalendarViewSelected = mainViewModel::saveCalendarView,
@@ -176,6 +180,7 @@ private fun MainContent(
     avatarFinder: AvatarFinder,
     loadingEventsError: ReceiveChannel<SyncEventsManager.SyncError>,
     savingEventError: ReceiveChannel<Unit>,
+    twoFactorAuthManager: TwoFactorAuthManager,
     pendingDestination: PendingDestination?,
     onClearPendingDestination: () -> Unit,
     onCalendarViewSelected: (NavDestination.CalendarView) -> Unit,
@@ -216,6 +221,10 @@ private fun MainContent(
                 )
             }
         }
+        TwoFactorAuthApprovalAutoManagedBottomSheet(
+            twoFactorAuthManager = twoFactorAuthManager,
+            isInDarkTheme = LocalIsThemeDarkMode.current,
+        )
     }
 }
 
