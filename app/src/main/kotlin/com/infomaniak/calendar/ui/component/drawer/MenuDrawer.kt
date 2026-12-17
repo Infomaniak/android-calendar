@@ -25,11 +25,9 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
@@ -127,15 +125,15 @@ private fun MenuDrawer(
 
     ModalNavigationDrawer(
         drawerContent = {
-            ModalDrawerSheet(
-                windowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
-            ) {
+            ModalDrawerSheet(windowInsets = WindowInsets()) {
+                val paddingValues = PaddingValues(start = EsdsTheme.spacing.xl, end = EsdsTheme.spacing.xl)
+                val windowInsetsPadding = ScaffoldDefaults.contentWindowInsets
+                    .only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)
+                    .asPaddingValues()
+
                 LazyColumn(
                     modifier = Modifier.fillMaxHeight(),
-                    contentPadding = PaddingValues(
-                        start = EsdsTheme.spacing.xl,
-                        end = EsdsTheme.spacing.xl,
-                    ) + WindowInsets.navigationBars.asPaddingValues(),
+                    contentPadding = paddingValues + windowInsetsPadding,
                     verticalArrangement = LastItemAtBottomArrangement,
                 ) {
                     drawerListItems(
