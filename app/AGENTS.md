@@ -187,7 +187,9 @@ app/
   `BackNavigationBehavior.PopLatest`. Open a page with `backStack.replaceAbove(currentDestination, next)` so it replaces
   the detail already shown instead of stacking on it. The helper hides the back button of whatever is drawn in the detail
   pane while the list pane is beside it (read from the pane, not the back stack, to avoid a flicker). On compact windows
-  the strategy steps aside and entries display one at a time as before.
+  the strategy steps aside and entries display one at a time as before. `rememberListDetailPaneInsetsNavEntryDecorator`
+  consumes the window insets of the sides where a pane meets another one shown beside it, so pane screens keep their
+  default `Scaffold` insets and only pad the sides on a window edge.
 - **Sharing a ViewModel between a parent entry and a child entry**: the child's key carries its parent
   (`AttendeeSearch(parent)`), and its metadata uses `SharedViewModelStoreNavEntryDecorator.parent(parent.toContentKey())`.
   The parent entry must set `contentKey = destination.toContentKey()`, so both resolve the same store. The child reads the
