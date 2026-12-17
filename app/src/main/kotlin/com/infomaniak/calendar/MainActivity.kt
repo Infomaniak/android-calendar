@@ -122,6 +122,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         contactViewModel.syncContacts()
+        mainViewModel.syncEvents()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
