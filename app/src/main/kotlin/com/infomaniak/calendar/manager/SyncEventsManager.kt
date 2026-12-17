@@ -19,20 +19,33 @@ package com.infomaniak.calendar.manager
 
 import androidx.annotation.StringRes
 import com.infomaniak.calendar.R
+import com.infomaniak.calendar.utils.account.AccountUtils
+import com.infomaniak.calendar.utils.account.accountId
+import com.infomaniak.calendar.utils.discardOnCooldown
+import com.infomaniak.core.auth.models.user.User
 import com.infomaniak.core.common.cancellable
 import com.infomaniak.multiplatform_calendar.core.managers.CalendarManager
 import com.infomaniak.multiplatform_calendar.data.remote.caldav.RustNetworkException
+import com.infomaniak.multiplatform_core.account.domain.model.AccountId
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -41,12 +54,16 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeSource
 import com.infomaniak.core.common.R as RCore
 
 @SingleIn(AppScope::class)
 class SyncEventsManager @Inject constructor(
     private val calendarManager: CalendarManager,
     private val timeZoneManager: TimeZoneManager,
+    private val accountUtils: AccountUtils,
+    private val visibleDateManager: VisibleDateManager,
 ) {
 
     private val _isLoadingEvents = MutableStateFlow(false)
@@ -58,6 +75,29 @@ class SyncEventsManager @Inject constructor(
 
     private val _loadingError = Channel<SyncError>(Channel.CONFLATED)
     val loadingError: ReceiveChannel<SyncError> = _loadingError
+
+    private val syncRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** Non-blocking. Dropped while on cooldown, while no account is connected and until [startObserving] is called. */
+    fun requestSync() {
+        syncRequests.tryEmit(Unit)
+    }
+
+    /**
+     * Must be called once the stored accounts are registered in the KMP layer. Loads the events around the visible date and
+     * synchronizes right away when an account is added, bypassing the cooldown of [requestSync].
+     */
+    fun startObserving(scope: CoroutineScope) {
+        scope.launch {
+            val accountIds = accountUtils.users.map { users -> users.mapTo(mutableSetOf(), User::accountId) }
+            syncOnAccountChanges(
+                accountIds = accountIds,
+                syncRequests = syncRequests,
+                loadRange = { loadCurrentMonths(visibleDateManager.visibleDate.value) },
+                sync = ::syncEvents,
+            )
+        }
+    }
 
     suspend fun loadCurrentMonths(visibleDate: LocalDate) {
         val timeZone = timeZoneManager.timeZone.first()
@@ -85,7 +125,7 @@ class SyncEventsManager @Inject constructor(
         _loadingError.trySend(it.toSyncError())
     }
 
-    suspend fun syncEvents() = runCatching {
+    private suspend fun syncEvents() = runCatching {
         calendarManager.syncEvents()
     }.cancellable().onFailure {
         _loadingError.trySend(it.toSyncError())
@@ -110,3 +150,31 @@ class SyncEventsManager @Inject constructor(
         private val LOADING_INDICATOR_DELAY = 600.milliseconds
     }
 }
+
+/**
+ * Runs [sync] for each of the [syncRequests] while accounts are connected, one at a time, at most once per
+ * [SYNC_MIN_INTERVAL]. An added account first runs [loadRange] then [sync] without waiting for the cooldown, cancelling any
+ * ongoing one so the new account is part of it. Removing an account cancels it too but doesn't start a new one.
+ */
+internal suspend fun syncOnAccountChanges(
+    accountIds: Flow<Set<AccountId>>,
+    syncRequests: Flow<Unit>,
+    timeSource: TimeSource = TimeSource.Monotonic,
+    loadRange: suspend () -> Unit,
+    sync: suspend () -> Unit,
+) {
+    var knownAccountIds = emptySet<AccountId>()
+    accountIds.distinctUntilChanged().collectLatest { currentIds ->
+        val hasNewAccount = !knownAccountIds.containsAll(currentIds)
+        knownAccountIds = currentIds
+        if (currentIds.isEmpty()) return@collectLatest
+
+        if (hasNewAccount) loadRange()
+        syncRequests
+            .onStart { if (hasNewAccount) emit(Unit) }
+            .discardOnCooldown(SYNC_MIN_INTERVAL, timeSource)
+            .collect { sync() }
+    }
+}
+
+private val SYNC_MIN_INTERVAL = 1.minutes
