@@ -174,7 +174,7 @@ private fun CreateEventButton(size: Dp, onClick: Action) {
 private fun EmptyState(modifier: GlanceModifier = GlanceModifier) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Text(
-            text = LocalContext.current.getString(R.string.nextEventWidgetEmpty),
+            text = LocalContext.current.getString(RComponents.string.planningNothingPlanned),
             style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp, textAlign = TextAlign.Center),
             maxLines = 2,
         )
