@@ -126,7 +126,7 @@ private fun MenuDrawer(
     ModalNavigationDrawer(
         drawerContent = {
             ModalDrawerSheet(windowInsets = WindowInsets()) {
-                val paddingValues = PaddingValues(start = EsdsTheme.spacing.xl, end = EsdsTheme.spacing.xl)
+                val paddingValues = PaddingValues(horizontal = EsdsTheme.spacing.xl)
                 val windowInsetsPadding = ScaffoldDefaults.contentWindowInsets
                     .only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)
                     .asPaddingValues()
