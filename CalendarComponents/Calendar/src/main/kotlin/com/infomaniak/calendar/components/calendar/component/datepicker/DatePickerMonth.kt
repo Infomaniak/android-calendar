@@ -29,9 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.calendar.component.Day
 import com.infomaniak.calendar.components.foundation.state.DateState
+import com.infomaniak.calendar.components.foundation.utils.startOfWeek
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.plus
+import kotlinx.datetime.yearMonth
 
 /** The weeks of [month] as rows of days, spread over the whole width, each date selectable through [onDateClick]. */
 @Composable
@@ -67,10 +71,9 @@ internal fun DatePickerMonth(
 
 /** `[[Nov 30, Dec 1, …, Dec 6], …, [Jan 4, …, Jan 10]]` for December 2026 starting on Mondays, always 6 weeks long. */
 internal fun weeksOf(month: YearMonth, firstDayOfWeek: DayOfWeek): List<List<LocalDate>> {
-    // TODO: Start from month.firstDay.startOfWeek(firstDayOfWeek) (Foundation's WeekUtils) and build the
-    //  WEEKS_PER_MONTH * 7 following days with List(…) { start.plus(it, DateTimeUnit.DAY) }.chunked(7). Always
-    //  filling 6 weeks, like Material does, keeps the picker's height from jumping between months.
-    return emptyList()
+    // Always 6 weeks, like Material, so the picker's height doesn't jump between months.
+    val start = month.firstDay.startOfWeek(firstDayOfWeek)
+    return List(WEEKS_PER_MONTH * DAYS_PER_WEEK) { start.plus(it, DateTimeUnit.DAY) }.chunked(DAYS_PER_WEEK)
 }
 
 @Composable
@@ -103,15 +106,14 @@ private fun dateStateOf(
     selectedDate: LocalDate?,
     today: LocalDate,
     isSelectable: Boolean,
-): DateState {
-    // TODO: Selected / SelectedNotToday first, so an initial selection that isn't selectable stays visible. Then
-    //  NotMonth for the neighbouring months' days and for the unselectable ones, which keeps to the existing styles.
-    //  Then Today, else None. ExpandedCalendar's DayContent holds the same when, so extract a shared DateState
-    //  builder in Day.kt and use it from both rather than writing it a second time.
-    return DateState.None
-}
+): DateState = DateState.of(
+    isSelected = date == selectedDate,
+    isToday = date == today,
+    isDimmed = date.yearMonth != month || !isSelectable,
+)
 
 private const val WEEKS_PER_MONTH = 6
+private const val DAYS_PER_WEEK = 7
 
 @Preview
 @Composable
