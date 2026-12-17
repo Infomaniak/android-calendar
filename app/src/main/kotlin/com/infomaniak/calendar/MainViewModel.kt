@@ -108,6 +108,7 @@ class MainViewModel(
                     if (!hasNewUser) return@collectLatest
 
                     syncEventsManager.loadCurrentMonths(visibleDate = visibleDate.value)
+                    syncEventsManager.syncEvents()
                 }
         }
     }

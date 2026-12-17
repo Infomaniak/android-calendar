@@ -65,12 +65,11 @@ class SyncEventsManager @Inject constructor(
         val lastDay = visibleDate.yearMonth.plus(SYNC_WINDOW_MONTHS_AFTER, DateTimeUnit.MONTH).lastDay.plus(1, DateTimeUnit.DAY)
 
         _isLoadingEvents.value = true
-        val result = downloadEventByRange(firstDay, timeZone, lastDay)
-        _isLoadingEvents.value = false
-
-        if (result.isFailure) return
-
-        syncEvents()
+        try {
+            downloadEventByRange(firstDay, timeZone, lastDay)
+        } finally {
+            _isLoadingEvents.value = false
+        }
     }
 
     private suspend fun downloadEventByRange(
@@ -86,7 +85,7 @@ class SyncEventsManager @Inject constructor(
         _loadingError.trySend(it.toSyncError())
     }
 
-    private suspend fun syncEvents() = runCatching {
+    suspend fun syncEvents() = runCatching {
         calendarManager.syncEvents()
     }.cancellable().onFailure {
         _loadingError.trySend(it.toSyncError())
