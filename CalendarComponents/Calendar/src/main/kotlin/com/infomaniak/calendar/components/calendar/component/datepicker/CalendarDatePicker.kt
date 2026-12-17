@@ -25,6 +25,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.calendar.component.DaysOfWeekTitle
 import com.infomaniak.calendar.components.foundation.state.rememberToday
@@ -33,6 +37,7 @@ import com.infomaniak.calendar.components.foundation.utils.NAVIGABLE_MONTHS
 import com.infomaniak.calendar.components.foundation.utils.monthAt
 import com.infomaniak.calendar.components.foundation.utils.monthCount
 import com.infomaniak.calendar.components.foundation.utils.pageOf
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatMonthAndOptionalYear
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
@@ -63,11 +68,18 @@ fun CalendarDatePicker(
         onPageChanged = { state.displayedMonth = months.monthAt(it) },
     )
 
-    // TODO: Announce the displayed month (Foundation's formatMonthAndOptionalYear) to accessibility services, through
-    //  the pager's semantics { liveRegion = LiveRegionMode.Polite } like Material, until the header shows it.
+    val displayedMonthText = state.displayedMonth.formatMonthAndOptionalYear()
+
     Column(modifier = modifier) {
         DaysOfWeekTitle(firstDayOfWeek = firstDayOfWeek)
-        HorizontalPager(state = pagerState) { page ->
+        // Announces the displayed month as it changes, like Material, until a header shows it.
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = displayedMonthText
+            },
+        ) { page ->
             DatePickerMonth(
                 month = months.monthAt(page),
                 firstDayOfWeek = firstDayOfWeek,
