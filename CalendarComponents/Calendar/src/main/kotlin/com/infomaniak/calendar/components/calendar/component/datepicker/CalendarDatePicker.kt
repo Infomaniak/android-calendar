@@ -138,14 +138,6 @@ private fun PreviewSelectableDates() {
     }
 }
 
-@Preview(name = "Nothing selected")
-@Composable
-private fun PreviewNoSelection() {
-    Surface {
-        CalendarDatePicker(state = rememberCalendarDatePickerState(), firstDayOfWeek = DayOfWeek.MONDAY)
-    }
-}
-
 @Preview(name = "Wide", widthDp = 720)
 @Composable
 private fun PreviewWide() {
