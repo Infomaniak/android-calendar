@@ -62,8 +62,8 @@ Remove the line (or set it to `false`) to switch back to the published AARs.
 
 The Calendar Android Firebase configuration (project `infomaniak-calendar`, client `com.infomaniak.calendar`) is
 committed at `app/src/standard/google-services.json`; don't replace it with another app's configuration. The Google
-Services plugin reads it to generate the Firebase resources of `standard`. `fdroid` does not use the configuration or
-include the Firebase SDK. Both variants retain local
+Services plugin is applied from the `standard` flavor and reads it to generate that variant's Firebase resources; its
+`fdroid` tasks are disabled, so `fdroid` gets neither these resources nor the Firebase SDK. Both variants retain local
 event reminders and check for pending approvals when brought to the foreground.
 
 The backend must accept Calendar device registrations through `/1/devices/register` and replace the topics for

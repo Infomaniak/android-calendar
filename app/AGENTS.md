@@ -147,13 +147,15 @@ app/
   signed-in accounts in both `standard` and `fdroid`. `MainApplication` initializes `AuthConfiguration`
   with the existing OAuth client ID for token refresh; there is no global account listener because the manager uses
   `AccountUtils.getHttpClient(userId)`.
-- **Two-factor push (`standard` only)**: `notification/push/StandardApplication` creates Core's approval channel
-  before observing registration changes. The Metro `RegisterUserDeviceWorker` syncs the token and topics for each
+- **Two-factor push (`standard` only)**: `MainApplication` creates Core's approval channel in every flavor, before
+  `notification/push/StandardApplication` observes registration changes. The Metro `RegisterUserDeviceWorker` syncs the token and topics for each
   eligible account; include the approval topic only while the channel and app notifications are enabled.
   `AccountUtils` uses the application's cleanup list to reset account registration on add/remove. The FCM service
   forwards approval messages to the same `TwoFactorAuthManager` as `MainActivity`, only for a connected, non-temporary
   account (a push queued before logout is dropped). The Calendar Firebase config is
-  `src/standard/google-services.json`; `fdroid` has none and no Firebase SDK.
+  `src/standard/google-services.json`. The Google Services plugin is applied from the `standard` flavor block; since
+  Gradle still applies it to the whole module, `build.gradle.kts` disables its `processFdroid*GoogleServices` tasks, so
+  `fdroid` gets no Firebase resources and no Firebase SDK.
 - **Theme preference**: `MainApplication` mirrors `SettingsDataValues.theme` into `AppCompatDelegate.setDefaultNightMode`,
   so `-night` resources (e.g. onboarding illustrations) and the AppCompat login activities follow the same mode as
   `CalendarTheme`. `MainActivity` must stay an `AppCompatActivity` for this override to reach its configuration. It

@@ -20,7 +20,6 @@ package com.infomaniak.calendar.notification.push
 import android.app.NotificationManager
 import com.infomaniak.calendar.MainApplication
 import com.infomaniak.core.notifications.registration.NotificationsRegistrationManager
-import com.infomaniak.core.twofactorauth.back.notifications.TwoFactorAuthNotifications
 import kotlinx.coroutines.launch
 
 class StandardApplication : MainApplication() {
@@ -30,8 +29,8 @@ class StandardApplication : MainApplication() {
     override fun onCreate() {
         super.onCreate()
 
+        // MainApplication has already created the approval channel the registration observes.
         val notificationManager = getSystemService(NotificationManager::class.java)
-        notificationManager.createNotificationChannel(TwoFactorAuthNotifications.channel())
         applicationScope.launch {
             NotificationsRegistrationManager.scheduleWorkerOnUpdate<RegisterUserDeviceWorker> {
                 notificationManager.observeApprovalTopics()
