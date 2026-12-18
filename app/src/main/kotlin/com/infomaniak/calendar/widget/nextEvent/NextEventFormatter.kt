@@ -1,0 +1,80 @@
+/*
+ * Infomaniak Calendar - Android
+ * Copyright (C) 2026 Infomaniak Network SA
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package com.infomaniak.calendar.widget.nextEvent
+
+import android.content.Context
+import android.text.format.DateFormat
+import com.infomaniak.calendar.R
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortDateRange
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortDateWithDayName
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatTimingText
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.plus
+import java.util.Locale
+import com.infomaniak.calendar.components.resources.R as RComponents
+
+/** Nothing on [today], `Tomorrow` on the next day, `Wed, Dec 23` later on: the day the widget's event happens. */
+internal fun LocalDate.formatWidgetEventDay(context: Context, locale: Locale, today: LocalDate): String? = when (this) {
+    today -> null
+    today.plus(1, DateTimeUnit.DAY) -> context.getString(R.string.nextEventWidgetTomorrow)
+    else -> formatShortDateWithDayName(locale)
+}
+
+/**
+ * `All day`, or `08:00 - 09:00`, its day being shown above it. In a wide widget, an event ending on another day than its
+ * start gets its dates and times. Both wouldn't fit in a narrow one: there, an event lasting 24 hours or more, or ending
+ * on another day at its start's time (shorter across a DST change), only gets its dates, up to [NextEventUi.lastDay], and
+ * another one only its times, like `23:30 - 00:30`.
+ */
+internal fun NextEventUi.widgetTimingFormat(isNarrow: Boolean): NextEventTimingFormat = when {
+    isAllDay -> NextEventTimingFormat.AllDay
+    isNarrow -> {
+        // If the event last less than 24h but ends on the same hours because of different Timezone,
+        // display the date to avoid confusion like "12:00 - 12:00" on two different day
+        val endsOnAnotherDayAtItsStartTime = isOnSeveralDays && end.time == start.time
+        if (lastsADayOrMore || endsOnAnotherDayAtItsStartTime) NextEventTimingFormat.Dates else NextEventTimingFormat.Times
+    }
+    isOnSeveralDays -> NextEventTimingFormat.DatesAndTimes
+    else -> NextEventTimingFormat.Times
+}
+
+/** The event's timing, formatted as [widgetTimingFormat] picks. */
+internal fun NextEventUi.formatWidgetTiming(context: Context, locale: Locale, isNarrow: Boolean): String {
+    return when (widgetTimingFormat(isNarrow)) {
+        NextEventTimingFormat.AllDay -> context.getString(RComponents.string.notificationAllDay)
+        NextEventTimingFormat.Times -> formatTiming(context, locale, end = end.withDate(start.date))
+        NextEventTimingFormat.Dates -> formatShortDateRange(start.date, lastDay, locale, currentYear = start.year)
+        NextEventTimingFormat.DatesAndTimes -> formatTiming(context, locale, end = end)
+    }
+}
+
+// The day being shown above the timing, a timed event is formatted as if it happened today, like notifications do
+private fun NextEventUi.formatTiming(context: Context, locale: Locale, end: LocalDateTime): String = formatTimingText(
+    start = start,
+    end = end,
+    allDayDates = null,
+    allDayText = context.getString(RComponents.string.notificationAllDay),
+    locale = locale,
+    use24HourFormat = DateFormat.is24HourFormat(context),
+    today = start.date,
+)
+
+// So an event ending after midnight is formatted like one ending on its own day: `23:30 - 00:30`.
+private fun LocalDateTime.withDate(date: LocalDate) = LocalDateTime(date, time)

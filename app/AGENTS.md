@@ -14,7 +14,7 @@ Kotlin Multiplatform library.
 - **Language**: Kotlin — JVM toolchain resolved via the Foojay resolver convention plugin (declared in `settings.gradle.kts`)
 - **Platform**: Android — `minSdk`, `targetSdk`, and `compileSdk` are set in `app/build.gradle.kts`
 - **Build System**: Gradle with Kotlin DSL, version catalog (`gradle/libs.versions.toml`)
-- **UI Framework**: Jetpack Compose (Material 3), Navigation 3
+- **UI Framework**: Jetpack Compose (Material 3), Navigation 3; home screen widgets with Jetpack Glance
 - **Architecture**: Single-Activity + Compose, with shared logic delegated to the KMP module
 - **Shared Logic**: Consumed from `multiplatform-calendar` (`CalendarCore` artifact, or the submodule as a composite build)
 - **Testing**: JUnit 4 (unit), Espresso + Compose UI Test (instrumented)
@@ -24,9 +24,12 @@ Kotlin Multiplatform library.
 ```
 app/src/main/kotlin/com/infomaniak/calendar/
 ├── MainApplication.kt              # Application class, initialises Metro AppGraph, Sentry and Matomo
-├── MainActivity.kt                 # Single Activity, hosts Compose content
+├── MainActivity.kt                 # Single Activity, hosts Compose content; navigates to an intent's PendingDestination once connected
 ├── MatomoCalendar.kt               # Matomo tracker (implements Core's Matomo interface)
 ├── notification/                   # Event notifications & AlarmManager scheduling (AlarmScheduler, AlarmReceiver, BootReceiver, NotificationHelper, CalendarNotificationChannels)
+├── widget/                         # Home screen widgets (Jetpack Glance): CalendarWidgetTheme (the app's colors, following the system's theme)
+│   └── nextEvent/                  # "Next event" 2×2 widget: NextEventFinder (pure selection), NextEventRepository (its state),
+│                                   # NextEventWidget + its receivers and NextEventWidgetUpdater (refresh), Glance UI and formatters
 ├── di/
 │   ├── AppGraph.kt                 # Metro @DependencyGraph (AppScope) — inherits CalendarCoreGraph, ViewModelGraph (metrox) + worker support
 │   └── metroAndroidExtensions/     # Portable Metro↔Android glue (no :app coupling)
@@ -57,6 +60,8 @@ app/src/main/kotlin/com/infomaniak/calendar/
     │                              # UserCalendarsUi / CalendarSectionUi / CalendarUi / CalendarColorsUi, the calendars as the drawer and other views draw them
     ├── navigation/
     │   ├── MainNavHost.kt          # Top-level NavDisplay; manual `when` entry provider (dynamic per-key metadata)
+    │   ├── PendingDestination.kt   # Where an intent opening MainActivity asks to go (Day on a date, EventCreation, EventDetail):
+    │   │                           # read from / written to the intent, saved across recreation as JSON
     │   ├── NavDestination.kt       # Navigation keys (Calendar views, EventDetail, AttendeeSearch(parent: EventForm), EventForm.{EventCreation, EventEdit, EditableAttendeeSearch(parent, config), EventTimeZone(parent, isStart), EventCustomReminder(parent), EventCustomRecurrence(parent), EventLocationSearch(parent)}, Accounts, Settings.Main / Settings.Theme, Onboarding.Login(onlyLogin) / Onboarding.Permissions)
     │   ├── SharedViewModelStores.kt # `toContentKey` and the `shareViewModelStoreWith(parent)` metadata
     │   ├── SharedViewModelStoreNavEntryDecorator.kt # NavEntryDecorator + `LocalSharedViewModelStoreOwner`: lets a child entry
@@ -119,7 +124,7 @@ app/src/main/res/
 ├── values-night/                   # Dark theme overrides
 ├── values-v31/                     # Android 12+ splash screen theme
 ├── values-<lang>/                  # Per-language string translations (da, de, el, es, fi, fr, it, nb, nl, pl, pt, sv)
-└── xml/                            # backup_rules.xml, data_extraction_rules.xml
+└── xml/                            # backup_rules.xml, data_extraction_rules.xml, next_event_widget_info.xml (widget provider)
 
 app/src/test/                       # JUnit unit tests (e.g., ExampleUnitTest.kt)
 app/src/androidTest/                # Instrumented / Compose UI tests (e.g., ExampleInstrumentedTest.kt)
@@ -146,7 +151,8 @@ app/
   `LocalWeekNumbering` to every calendar screen; `MonthViewModel` reads the setting directly to lay out its weeks.
 - **Time zone**: `SettingsDataValues.timeZone` is the single source of the time zone dates are shown in, resolved by
   `SettingTimeZone.toTimeZone()` (the device's unless a custom one is picked). Outside Compose, `TimeZoneManager.timeZone`
-  follows it (event loading, sync, form defaults, reminders); in Compose, `MainActivity` provides it as Foundation's
+  follows it (event loading, sync, form defaults, reminders), and while it follows the device, emits again on
+  `ACTION_TIMEZONE_CHANGED` (a receiver registered while collected); in Compose, `MainActivity` provides it as Foundation's
   `LocalTimeZone`, which `rememberToday()`, `rememberCurrentDateTime()` and the date formatters default to.
   Every new feature must use this time zone: never `TimeZone.currentSystemDefault()` or a zone-less `Clock.today()` outside
   previews, and pass the zone explicitly to KMP APIs whose `timeZone` parameter defaults to the device's.
@@ -260,6 +266,88 @@ app/
   again as exact ones once it's granted back).
   Notification small icons use ESDS vectors rendered by `ImageVector.toBitmap` into white-on-transparent bitmaps,
   wrapped in `IconCompat`; this works without an attached Compose UI, including from `AlarmReceiver`.
+- **Opening the app on a destination**: notifications and widgets open `MainActivity` with a `PendingDestination`
+  intent (`PendingDestination.toIntent`, its own `calendar://` data per destination so PendingIntents don't merge).
+  `MainActivity` keeps it (saved across recreation, ignored when launched from recents since the task replays it) until
+  the user is connected and no `NavDestination.Onboarding` screen is left in the back stack (login, account import,
+  permissions), then navigates: `Today` sets the shared visible date to today and replaces the root with the day
+  view, `EventCreation` (on today) and `EventDetail` are pushed. `Today` and `EventCreation` carry no date: today is read in
+  the settings time zone when navigating, so a widget not redrawn since midnight can't open yesterday. The activity is
+  exported: unreadable extras are ignored.
+- **Next event widget** (`widget/nextEvent/`, Jetpack Glance): a fixed 2×2 widget (`resizeMode="none"`;
+  `SizeMode.Exact`, drawn at the size the launcher gives its cells: an abbreviated weekday below `NextEventWidgetWideWidth`,
+  a compact layout below `NextEventWidgetRegularHeight`; the timing may wrap on 2 lines, measured from its
+  formatted text, localized all-day label included), and its timing's format is picked by `widgetTimingFormat`
+  (`NextEventTimingFormat`): in a wide widget, a timed event ending on another date than its start's (its actual end,
+  midnight included) shows its dates and times, otherwise its times only; a narrow widget shows only the dates of an
+  event during which 24 hours or more elapse (`NextEventUi.lastsADayOrMore`, from its `duration` between instants) or
+  ending on another day at its start's time (23 hours across a DST change), up to its exclusive end
+  (`NextEventUi.lastDay`: an event ending at midnight ends on the day before, a single date if it's its start's),
+  otherwise its times only, even across midnight) showing today (settings time zone) with a "+" creating an event on it,
+  over the next event within 30 days (`NextEventFinder`, on the first day with an ongoing or upcoming event: an ongoing
+  event stays until its end; that day's timed events come first, its all-day ones, always labelled "All day", only shown
+  once no timed one is left; ongoing events, and upcoming ones starting together, favor the account's primary calendar
+  (`Calendar.isDefaultCalendar`), then an event including the account user (`EventSummary.myStatus != null`, matched
+  by CalendarCore against the account's emails), then the one started first, then the end-time and occurrence order,
+  the widget refreshing when such a favored event starts during the shown one. Only confirmed events are shown: neither
+  cancelled nor tentative, and accepted, still awaiting an answer or not an invitation;
+  "Tomorrow" or its short date with day name and month, Foundation's `formatShortDateWithDayName`, above it when not today), or "No event" (also when
+  logged out). Taps open the day view on today, the event creation on today or the event detail. The event card fills
+  the rest of the widget, its texts at the top and its quick actions (`NextEventUi.actions`: joining its kMeet room,
+  only a parsed https link with a host, opened as a `BROWSABLE` view, then opening its place in a maps app with the event
+  detail's `geo:` query, the shared `EventSummary.mapsQuery()`) as round accent buttons at the bottom end, their icon
+  black or white by the WCAG contrast ratio. They open the other app straight from the widget, and are only offered
+  when an app resolves their intent (the manifest's `<queries>` for `geo` views and browsable `https` ones). Each button
+  is laid over the card with a touch area larger than its circle, the texts leaving its room: an ESDS icon token sizes
+  its icon (`icon.sizeMd`, or `icon.sizeXs` for small buttons), the circle adding an even spacing margin around it.
+  Neighbouring buttons are 8 dp apart, so regular (32 dp) ones keep 40 dp wide touch areas. The buttons are small on compact
+  cards, or when the regular ones would reach past the texts' start (`nextEventHasSmallActions`). On narrow widgets
+  (under 180 dp), the directions button stands for the location, which is hidden to leave the buttons and the title
+  its room (`isLocationInActions`), unless it still fits above the buttons without costing the title a line, or the buttons don't fit. Ripples stay round on
+  every API level (the "+" button is a 40 dp circle, 24 dp icon, with 4 dp of touch area on each side, smaller when compact): the action buttons and the "+" button, whose touch areas are larger than their circles, turn off
+  their touch area's ripple (`widget_no_ripple`) and draw `widget_circle_ripple` over their circle instead; the touch
+  area's pressed state reaches the circle, which isn't clickable itself. `NextEventCardLayout`
+  fits the texts and buttons in the card's free height, from their widths and heights (`nextEventCardTextWidth`,
+  `nextEventCardTextHeight`, `nextEventActionsWidth`), the timing's lines reserved before the title grows. Glance
+  doesn't measure its texts: their heights are estimated from the font size scaled by the user's font scale
+  (`NextEventTextMeasures`, from the font's metrics checked on device), and their lines measured by a
+  `NextEventLineCounter`: `measuringLineCounter` lays them out in a `StaticLayout` with a default-theme TextView's paint,
+  line breaking and hyphenation, bold for the title, the timing a dp narrower so a launcher font a bit wider never clips
+  it (unit tests inject a fake counter; `NextEventLineCounterTest`, instrumented, checks the real one). The buttons go on their own row, else beside the location while it
+  keeps a readable width, else on their own row instead of the location, else they are left out. They never go beside
+  the timing, which always shows in full. The title, two lines at most (`NextEventCardLayout.TitleMaxLines`) so the
+  buttons keep their room, and the location then wrap over the lines still free, one at a time
+  while they need some (a text needing fewer leaves its lines to the other), then in case the launcher lays them out longer
+  (`titleMaxLines`, `locationMaxLines`), ellipsized only past them. `NextEventRepository`
+  (app-scoped) observes `CalendarManager.observeDaySlices` in `TimeZoneManager.timeZone` and `observeCalendars` for
+  primary-calendar changes, and, for the event shown only,
+  its kMeet URL (`observeOccurrence`, as a summary only tells if it has a room), restarted when the shown event changes;
+  not read within 2 s, below the updater's whole-state timeout, the event is first published with the last URL observed
+  for it (`LastKnownValue`, forgotten once its room is removed), so a URL read late still reaches the refresh it triggers. `NextEventWidgetUpdater`
+  (started from `MainApplication`) owns the drawn `state` (dropped as soon as `onDisabled` reports the last widget
+  removed, a run that read it before then not publishing it; the widget waits for one before `provideContent`) and
+  refreshes through a single worker (`CoalescedRequests`): triggers only request a refresh, coalesced while one runs.
+  They are the repository's changes, collected only while widgets exist (and again from each new day or event a run reads,
+  so its 30 days range and the observed kMeet room follow), `NextEventWidgetReceiver` (`onUpdate` / `onEnabled` /
+  `onDisabled`, exported for system widget broadcasts and protected by `android.permission.BIND_APPWIDGET`), and the
+  non-exported
+  `NextEventWidgetRefreshReceiver` and `BootReceiver` (boot, time / format / time zone change; side by side with the
+  reminders sync), which await it within `BroadcastRefreshTimeout`. Each run arms a 15 min inexact retry first (its own
+  alarm, so the previous transition keeps its deadline), then reads the state at that time (`loadState`, bounded),
+  replaces the transition alarm with the one it calls for, draws it (`updateAll`) and only then cancels the retry, if
+  the transition alarm was registered, so a timeout or failure never loses an alarm. The transition alarm is non-wakeup,
+  exact when `AlarmScheduler.canScheduleExactAlarms()` allows it (inexact if that fails, doubled by an inexact one on
+  API 31–32, where revoking the access silently cancels exact alarms), at `NextEventWidgetState.nextRefresh`
+  (`NextEventFinder.nextRefresh`: the shown event's start, or its end once started, or midnight if sooner; data changes
+  come through the observed flow). A configuration change (an app language picked in the system settings sends no
+  broadcast) requests a run too, which publishes `NextEventWidgetFormatting` (locales, 12/24 h, and the font scale, bold
+  text setting and display density the card's lines are measured with): the content is keyed on it, as an unchanged
+  state wouldn't compose it again in the new language or measure its lines again. It also tracks night mode and the
+  system contrast level (a `UiModeManager` listener requests a refresh while the process runs): both Glance day/night
+  palettes and event-card surfaces use the selected contrast. The create button has a 48 dp wide touch area as tall as
+  its circle, preserving the card's space in the compact layout. Glance can't round corners before API 31:
+  backgrounds are tinted drawables (`widget_*`). Event colors come from the KMP event colors, like `EventItem`'s.
+  Previews use Glance's `@Preview`.
 - **Shared logic**: Prefer reusing models / logic from `com.infomaniak.multiplatform_calendar.*` instead of duplicating
   Android-only equivalents.
   KMP's `EventDaySlice` spans `startDate` through `endDate`; the app identifies each slice by its occurrence and

@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
 import com.infomaniak.core.common.utils.today
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
@@ -114,6 +115,27 @@ fun formatShortDateRange(startDate: LocalDate, endDate: LocalDate, locale: Local
     val formattedStart = startDate.formatShortDate(locale, currentYear)
 
     return if (startDate == endDate) formattedStart else joinRange(formattedStart, endDate.formatShortDate(locale, currentYear))
+}
+
+/**
+ * An event's timing as notifications and the next event widget show it: [allDayText] for an all-day event lasting
+ * only [today], `Nov 19 - Nov 20` for another all-day one, otherwise [formatShortDateTimeRange]'s `10:30 - 11:30`.
+ * Not Composable, for callers outside of a composition such as notifications.
+ */
+fun formatTimingText(
+    start: LocalDateTime,
+    end: LocalDateTime,
+    allDayDates: LocalDateRange?,
+    allDayText: String,
+    locale: Locale,
+    use24HourFormat: Boolean,
+    today: LocalDate,
+): String {
+    if (allDayDates == null) return formatShortDateTimeRange(start, end, locale, use24HourFormat, today)
+
+    val firstDay = allDayDates.start
+    if (firstDay == allDayDates.endInclusive && firstDay == today) return allDayText
+    return formatShortDateRange(firstDay, allDayDates.endInclusive, locale, today.year)
 }
 //endregion
 

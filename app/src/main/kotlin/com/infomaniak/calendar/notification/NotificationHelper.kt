@@ -29,8 +29,7 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
 import com.infomaniak.calendar.MainActivity
 import com.infomaniak.calendar.R
-import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortDateRange
-import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortDateTimeRange
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatTimingText
 import com.infomaniak.calendar.utils.toBitmap
 import com.infomaniak.core.common.utils.today
 import com.infomaniak.designsystem.icons.EsdsIcons
@@ -77,7 +76,15 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val timeText = formatTimingText(context, startInstantMs, endInstantMs, allDayDates, timeZone)
+        val timeText = formatTimingText(
+            start = Instant.fromEpochMilliseconds(startInstantMs).toLocalDateTime(timeZone),
+            end = Instant.fromEpochMilliseconds(endInstantMs).toLocalDateTime(timeZone),
+            allDayDates = allDayDates,
+            allDayText = context.getString(RComponents.string.notificationAllDay),
+            locale = context.resources.configuration.locales[0],
+            use24HourFormat = DateFormat.is24HourFormat(context),
+            today = Clock.today(timeZone),
+        )
         val contentText = if (!location.isNullOrBlank()) "$timeText • $location" else timeText
         val notificationTitle = title.ifBlank { context.getString(R.string.notificationDefaultEventTitle) }
 
@@ -128,26 +135,5 @@ object NotificationHelper {
         )
         return NotificationCompat.Action.Builder(null, context.getString(R.string.notificationActionOpenMap), pendingIntent)
             .build()
-    }
-
-    private fun formatTimingText(
-        context: Context,
-        startInstantMs: Long,
-        endInstantMs: Long,
-        allDayDates: LocalDateRange?,
-        timeZone: TimeZone,
-    ): String {
-        val locale = context.resources.configuration.locales[0]
-        val today = Clock.today(timeZone)
-
-        if (allDayDates != null) {
-            val firstDay = allDayDates.start
-            if (firstDay == allDayDates.endInclusive && firstDay == today) return context.getString(RComponents.string.notificationAllDay)
-            return formatShortDateRange(firstDay, allDayDates.endInclusive, locale, today.year)
-        }
-
-        val start = Instant.fromEpochMilliseconds(startInstantMs).toLocalDateTime(timeZone)
-        val end = Instant.fromEpochMilliseconds(endInstantMs).toLocalDateTime(timeZone)
-        return formatShortDateTimeRange(start, end, locale, DateFormat.is24HourFormat(context), today)
     }
 }
