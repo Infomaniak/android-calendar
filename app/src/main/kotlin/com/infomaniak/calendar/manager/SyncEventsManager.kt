@@ -35,11 +35,11 @@ import com.infomaniak.multiplatform_core.account.domain.model.AccountId
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
@@ -66,8 +66,8 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
-import java.util.concurrent.atomic.AtomicReference
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeSource
@@ -212,24 +212,23 @@ internal suspend fun runPeriodicSync(
     hasConnectedAccounts: suspend () -> Boolean,
     syncEvents: suspend () -> SyncOutcome,
 ): PeriodicSyncOutcome {
-    initializeAccounts().exceptionOrNull()?.let { error ->
-        if (error is CancellationException) throw error
-        return error.toPeriodicSyncOutcome()
+    initializeAccounts().exceptionOrNull()?.let { exception ->
+        if (exception is CancellationException) throw exception
+        return exception.toPeriodicSyncOutcome()
     }
     try {
         if (!hasConnectedAccounts()) return PeriodicSyncOutcome.Success
-    } catch (error: Throwable) {
-        return error.toPeriodicSyncOutcome()
+    } catch (exception: Throwable) {
+        return exception.toPeriodicSyncOutcome()
     }
 
     return try {
         when (syncEvents()) {
             SyncOutcome.Completed,
-            SyncOutcome.SkippedAlreadyRunning,
-            -> PeriodicSyncOutcome.Success
+            SyncOutcome.SkippedAlreadyRunning -> PeriodicSyncOutcome.Success
         }
-    } catch (error: CalendarSdkException) {
-        error.toPeriodicSyncOutcome()
+    } catch (exception: CalendarSdkException) {
+        exception.toPeriodicSyncOutcome()
     }
 }
 
@@ -256,8 +255,8 @@ internal fun Throwable.toPeriodicSyncOutcome(): PeriodicSyncOutcome = when (this
 
 private val Throwable.isTransientSyncCause: Boolean
     get() = this is RustNetworkException ||
-        this is IOException ||
-        this is CaldavHttpException && (statusCode == 408 || statusCode == 429 || statusCode in 500..599)
+            this is IOException ||
+            this is CaldavHttpException && (statusCode == 408 || statusCode == 429 || statusCode in 500..599)
 
 private const val MAX_PERIODIC_SYNC_CAUSE_DEPTH = 4
 
