@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
 
@@ -48,7 +49,7 @@ fun rememberCalendarDatePickerState(
  * The state of a [CalendarDatePicker], like Material's `DatePickerState` but in `kotlinx-datetime` dates, so no
  * UTC milliseconds conversion is needed.
  *
- * @param yearRange The years the picker pages through. Dates outside of it can't be selected or displayed.
+ * @param yearRange The years the picker pages through. Dates outside of it are brought back to its nearest bound.
  */
 @Stable
 class CalendarDatePickerState(
@@ -57,17 +58,26 @@ class CalendarDatePickerState(
     val yearRange: IntRange = CalendarDatePickerDefaults.YearRange,
     val selectableDates: SelectableDates = CalendarDatePickerDefaults.AllDates,
 ) {
-    // TODO: Reject a date outside of yearRange in a custom setter with require(date.year in yearRange), like
-    //  Material's setSelection does, so a pager page can never be asked for a month it doesn't hold.
-    /** The selected date */
-    var selectedDate: LocalDate by mutableStateOf(initialSelectedDate)
+    /** The months of [yearRange], one per page of the picker. */
+    internal val months = YearMonth(yearRange.first, Month.JANUARY)..YearMonth(yearRange.last, Month.DECEMBER)
+    private val dates = months.start.firstDay..months.endInclusive.lastDay
 
-    // TODO: Same require(month.year in yearRange) in a custom setter. Setting it pages the picker there, which is
-    //  what the future previous/next arrows of the header do with displayedMonth.plus(1, DateTimeUnit.MONTH).
-    /** The month on screen. Swiping updates it, and setting it pages the picker to it. */
-    var displayedMonth: YearMonth by mutableStateOf(initialDisplayedMonth)
+    private var _selectedDate by mutableStateOf(initialSelectedDate.coerceIn(dates))
+    private var _displayedMonth by mutableStateOf(initialDisplayedMonth.coerceIn(months))
 
-    // TODO: Check the init values the same way, with require() in an init block.
+    /** The selected date, coerced into [yearRange]. */
+    var selectedDate: LocalDate
+        get() = _selectedDate
+        set(date) {
+            _selectedDate = date.coerceIn(dates)
+        }
+
+    /** The month on screen, coerced into [yearRange]. Swiping updates it, and setting it pages the picker to it. */
+    var displayedMonth: YearMonth
+        get() = _displayedMonth
+        set(month) {
+            _displayedMonth = month.coerceIn(months)
+        }
 
     companion object {
         /** Saves the dates and range only, since [selectableDates] holds code and comes back from the caller. */
