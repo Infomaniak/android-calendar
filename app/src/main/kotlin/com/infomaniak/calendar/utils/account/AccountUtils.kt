@@ -69,6 +69,22 @@ class AccountUtils(
         }.cancellable().onFailure { if (it is Error) throw it }
     }
 
+    suspend fun addUser(calendarUser: CalendarUser) {
+        val user = calendarUser.user
+        davCredentialsManager.addCredential(user = user, davCredentials = calendarUser.davCredentials)
+        super.addUser(user)
+    }
+
+    @Deprecated("Use addUser with a CalendarUser instead", replaceWith = ReplaceWith("addUser(calendarUser)"))
+    override suspend fun addUser(user: User) {
+        super.addUser(user)
+    }
+
+    override suspend fun removeUser(userId: Int) {
+        davCredentialsManager.removeCredential(userId.toLong())
+        super.removeUser(userId)
+    }
+
     internal class RecoverableInitialization(private val scope: CoroutineScope) {
         private val mutex = Mutex()
         private var initialization: Deferred<Result<Unit>>? = null
@@ -85,21 +101,5 @@ class AccountUtils(
 
         @OptIn(ExperimentalCoroutinesApi::class)
         private fun Deferred<Result<Unit>>.awaitResult(): Result<Unit>? = runCatching { getCompleted() }.getOrNull()
-    }
-
-    suspend fun addUser(calendarUser: CalendarUser) {
-        val user = calendarUser.user
-        davCredentialsManager.addCredential(user = user, davCredentials = calendarUser.davCredentials)
-        super.addUser(user)
-    }
-
-    @Deprecated("Use addUser with a CalendarUser instead", replaceWith = ReplaceWith("addUser(calendarUser)"))
-    override suspend fun addUser(user: User) {
-        super.addUser(user)
-    }
-
-    override suspend fun removeUser(userId: Int) {
-        davCredentialsManager.removeCredential(userId.toLong())
-        super.removeUser(userId)
     }
 }
