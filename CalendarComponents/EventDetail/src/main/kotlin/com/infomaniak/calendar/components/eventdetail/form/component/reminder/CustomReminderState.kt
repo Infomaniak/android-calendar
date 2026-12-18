@@ -94,7 +94,7 @@ fun rememberCustomReminderState(isAllDay: Boolean): CustomReminderState {
         if (isAllDay) {
             DurationScrollPickerState(units, initialQuantity = 1, initialUnit = AllDayReminderUnit.Days)
         } else {
-            DurationScrollPickerState(units, initialQuantity = 30, initialUnit = TimedReminderUnit.Minutes)
+            DurationScrollPickerState(units, initialQuantity = 20, initialUnit = TimedReminderUnit.Minutes)
         }
     }
 
