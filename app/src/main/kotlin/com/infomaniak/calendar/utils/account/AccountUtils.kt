@@ -22,11 +22,24 @@ import com.infomaniak.calendar.MainApplication
 import com.infomaniak.calendar.secured.DavCredentialsManager
 import com.infomaniak.core.auth.UserAccountUtils
 import com.infomaniak.core.auth.models.user.User
+import com.infomaniak.core.common.cancellable
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CoroutineName
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 @Inject
 @SingleIn(AppScope::class)
@@ -34,12 +47,44 @@ class AccountUtils(
     appContext: Context,
     private val davCredentialsManager: DavCredentialsManager,
 ) : UserAccountUtils(appContext, { MainApplication.userDataCleanableList }) {
+    private val storedAccountsInitialization = RecoverableInitialization(
+        CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineName("StoredAccountsInitialization")),
+    )
+    private val _areStoredAccountsInitialized = MutableStateFlow(false)
+    val storedAccountsInitialized: Flow<Boolean> = _areStoredAccountsInitialized.asStateFlow()
+
     val emailsByUserId = users.map { user ->
         user.associateBy({ it.accountId }, { it.email })
     }
 
-    suspend fun initStoredAccounts() {
-        davCredentialsManager.initStoredCredentials(users.first())
+    /**
+     * Makes stored accounts available to KMP and allows observers to await successful initialization.
+     *
+     * Failures do not publish readiness, so a later caller can retry. Cancellation is not converted to a recoverable result.
+     */
+    suspend fun awaitStoredAccountsInitialization(): Result<Unit> = storedAccountsInitialization.await {
+        runCatching {
+            davCredentialsManager.initStoredCredentials(users.first())
+            _areStoredAccountsInitialized.value = true
+        }.cancellable().onFailure { if (it is Error) throw it }
+    }
+
+    internal class RecoverableInitialization(private val scope: CoroutineScope) {
+        private val mutex = Mutex()
+        private var initialization: Deferred<Result<Unit>>? = null
+
+        suspend fun await(initialize: suspend () -> Result<Unit>): Result<Unit> {
+            val current = mutex.withLock {
+                initialization?.takeIf { !it.isCompleted || it.awaitResult()?.isSuccess == true }?.let { return@withLock it }
+                scope.async { initialize() }.also { initialization = it }
+            }
+            return runCatching { current.await().getOrThrow() }
+                .cancellable()
+                .onFailure { if (it is Error) throw it }
+        }
+
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private fun Deferred<Result<Unit>>.awaitResult(): Result<Unit>? = runCatching { getCompleted() }.getOrNull()
     }
 
     suspend fun addUser(calendarUser: CalendarUser) {

@@ -38,6 +38,8 @@ app/src/main/kotlin/com/infomaniak/calendar/
 │       ├── viewModel/
 │       │   └── CalendarViewModelFactory.kt # Concrete metrox MetroViewModelFactory binding (multibinding maps)
 │       └── worker/                 # MetroWorker key, MetroWorkerFactory, WorkerGraphProvider, WorkerInstanceFactory
+├── worker/
+│   └── SyncEventsWorker.kt          # Metro-injected 15-minute connected periodic event sync and its scheduler
 ├── manager/
 │   ├── SyncEventsManager.kt        # App-scoped: downloads + syncs the events of the months around the visible date
 │   ├── BackgroundEventComposer.kt  # App-scoped, temporary until KMP is offline first: runs EventComposerUseCase's changes in

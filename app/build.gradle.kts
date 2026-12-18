@@ -216,6 +216,7 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(core.androidx.espresso.core)
     androidTestImplementation(core.androidx.junit)
+    androidTestImplementation(core.androidx.work.testing)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(core.compose.ui.tooling)
     implementation(kmpCalendar.kotlinx.datetime)
