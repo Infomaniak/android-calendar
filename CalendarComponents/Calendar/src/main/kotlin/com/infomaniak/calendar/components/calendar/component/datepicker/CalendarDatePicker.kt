@@ -40,8 +40,6 @@ import com.infomaniak.calendar.components.foundation.utils.pageOf
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatMonthAndOptionalYear
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.Month
-import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
 
 /**
@@ -58,7 +56,7 @@ fun CalendarDatePicker(
     firstDayOfWeek: DayOfWeek,
     modifier: Modifier = Modifier,
 ) {
-    val months = remember(state.yearRange) { state.yearRange.months }
+    val months = state.months
     val pagerState = rememberPagerState(initialPage = months.pageOf(state.displayedMonth)) { months.monthCount }
     val today by rememberToday()
 
@@ -104,8 +102,6 @@ object CalendarDatePickerDefaults {
 
     val AllDates: SelectableDates = object : SelectableDates {}
 }
-
-private val IntRange.months: ClosedRange<YearMonth> get() = YearMonth(first, Month.JANUARY)..YearMonth(last, Month.DECEMBER)
 
 @Preview
 @Composable
