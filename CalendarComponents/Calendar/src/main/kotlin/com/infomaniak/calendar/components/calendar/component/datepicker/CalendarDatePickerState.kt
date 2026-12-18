@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.infomaniak.scrollpicker.datePicker.DateScrollPickerState
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlinx.datetime.YearMonth
@@ -61,17 +62,14 @@ class CalendarDatePickerState(
 ) {
     /** The months of [yearRange], one per page of the picker. */
     internal val months = YearMonth(yearRange.first, Month.JANUARY)..YearMonth(yearRange.last, Month.DECEMBER)
-    private val dates = months.start.firstDay..months.endInclusive.lastDay
 
-    private var _selectedDate by mutableStateOf(initialSelectedDate.coerceIn(dates))
-    private var _displayedMonth by mutableStateOf(initialDisplayedMonth.coerceIn(months))
+    /** Holds [selectedDate], so the calendar grid and the wheels of [DisplayMode.Picker] always show the same date. */
+    internal val dateScrollPickerState = DateScrollPickerState(initialSelectedDate, yearRange)
 
     /** The selected date, coerced into [yearRange]. */
-    var selectedDate: LocalDate
-        get() = _selectedDate
-        set(date) {
-            _selectedDate = date.coerceIn(dates)
-        }
+    var selectedDate: LocalDate by dateScrollPickerState::date
+
+    private var _displayedMonth by mutableStateOf(initialDisplayedMonth.coerceIn(months))
 
     /** The month on screen, coerced into [yearRange]. Swiping updates it, and setting it pages the picker to it. */
     var displayedMonth: YearMonth
@@ -116,4 +114,13 @@ enum class DisplayMode {
 internal fun CalendarDatePickerState.isSelectable(date: LocalDate): Boolean {
     // The year range check matters for the neighbouring days of the first and last months, which lie outside of it.
     return date.year in yearRange && selectableDates.isSelectableYear(date.year) && selectableDates.isSelectableDate(date)
+}
+
+/**
+ * Selects [date] and pages to its month, even from the same month. Otherwise, picking a neighbouring month's day leaves the
+ * selection off screen.
+ */
+internal fun CalendarDatePickerState.selectAndShow(date: LocalDate) {
+    selectedDate = date
+    displayedMonth = date.yearMonth
 }

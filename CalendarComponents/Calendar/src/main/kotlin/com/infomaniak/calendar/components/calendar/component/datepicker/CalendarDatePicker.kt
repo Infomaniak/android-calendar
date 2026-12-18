@@ -61,12 +61,10 @@ import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.ChevronLeft
 import com.infomaniak.designsystem.icons.symbols.ChevronRight
 import com.infomaniak.scrollpicker.datePicker.DateScrollPicker
-import com.infomaniak.scrollpicker.datePicker.rememberDateScrollPickerState
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonthRange
-import kotlinx.datetime.yearMonth
 
 private const val CHEVRON_EXPANDED_ROTATION = 90f
 private val HeaderContentColor @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
@@ -134,12 +132,7 @@ private fun CalendarPager(
                 selectedDate = { state.selectedDate },
                 today = { today },
                 isSelectable = state::isSelectable,
-                onDateClick = { date ->
-                    state.selectedDate = date
-                    // Pages to the date's month, even from the same month. Otherwise, picking a neighbouring
-                    // month's day leaves the selection off screen.
-                    state.displayedMonth = date.yearMonth
-                },
+                onDateClick = state::selectAndShow,
             )
         }
     }
@@ -147,10 +140,10 @@ private fun CalendarPager(
 
 @Composable
 private fun DatePicker(state: CalendarDatePickerState, modifier: Modifier = Modifier) {
-    // TODO: Use CalendarDatePickerState.yearRange
     DateScrollPicker(
-        state = rememberDateScrollPickerState(state.selectedDate.day, state.selectedDate.month, state.selectedDate.year),
-        modifier = modifier,
+        state = state.dateScrollPickerState,
+        modifier = modifier.fillMaxWidth(),
+        onDateChange = { if (state.isSelectable(it)) state.selectAndShow(it) },
     )
 }
 
