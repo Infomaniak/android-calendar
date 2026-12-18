@@ -29,18 +29,18 @@ import com.infomaniak.calendar.worker.SyncEventsWorker
 import com.infomaniak.core.common.AssociatedUserDataCleanable
 import com.infomaniak.core.crossapplogin.back.internal.deviceinfo.DeviceInfoUpdateManager
 import com.infomaniak.core.network.NetworkConfiguration
-import com.infomaniak.core.sentry.SentryLog
 import com.infomaniak.core.sentry.SentryConfig.configureSentry
+import com.infomaniak.core.sentry.SentryLog
 import com.infomaniak.multiplatform_calendar.data.remote.caldav.CaldavClientConfig
 import com.infomaniak.multiplatform_calendar.data.remote.caldav.configureCaldavClient
 import dev.zacsweers.metro.createGraphFactory
 import io.sentry.Sentry
-import io.sentry.protocol.User as SentryUser
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import io.sentry.protocol.User as SentryUser
 
 class MainApplication : Application(), MetroApplication {
     override val appGraph by lazy { createGraphFactory<AppGraph.Factory>().create(applicationContext) }
