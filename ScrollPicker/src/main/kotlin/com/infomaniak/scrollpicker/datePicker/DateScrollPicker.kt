@@ -45,7 +45,6 @@ import com.infomaniak.scrollpicker.ScrollPicker
 import com.infomaniak.scrollpicker.ScrollPickerDefaults
 import com.infomaniak.scrollpicker.ScrollPickerState
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
@@ -165,9 +164,6 @@ class DateScrollPickerState(initialDate: LocalDate, val yearRange: IntRange) {
             return month.onDay((dayState.selectedIndex + 1).coerceAtMost(month.numberOfDays))
         }
 
-    private val isScrolling: Boolean
-        get() = dayState.isScrollInProgress || monthState.isScrollInProgress || yearState.isScrollInProgress
-
     /** Moves the wheels to [date] when it's set, and hands the dates picked on them to [onPick], while the picker is shown. */
     internal suspend fun syncWheels(onPick: (LocalDate) -> Unit) = coroutineScope {
         // Jumps to [date] before observing the wheels, because they keep their position while the picker is hidden.
@@ -175,8 +171,7 @@ class DateScrollPickerState(initialDate: LocalDate, val yearRange: IntRange) {
 
         launch { snapshotFlow { date }.collect { if (wheelDate != it) animateWheelsTo(it) } }
         launch {
-            // Waits for every wheel to settle. Otherwise, a fling commits each month it passes and its shorter months clamp the day.
-            snapshotFlow { wheelDate.takeUnless { isScrolling } }.filterNotNull().collect {
+            snapshotFlow { wheelDate }.collect {
                 if (it == date) return@collect
                 onPick(it)
                 // Brings the wheels back even when [onPick] leaves [date] unchanged, in case it rejects the pick.
