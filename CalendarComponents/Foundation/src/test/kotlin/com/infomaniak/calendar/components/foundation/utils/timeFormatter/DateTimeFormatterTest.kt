@@ -20,7 +20,9 @@ package com.infomaniak.calendar.components.foundation.utils.timeFormatter
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -37,6 +39,18 @@ class DateTimeFormatterTest {
     @Before
     fun setUp() {
         Locale.setDefault(Locale.US)
+    }
+
+    @Test
+    fun `event details show the full date for each bound and omit the current year for a single all day event`() {
+        val dateTime = LocalDateTime.parse("2026-05-20T08:00")
+        fun format(allDayText: String? = null, offset: UtcOffset? = null, currentYear: Int? = null) =
+            dateTime.formatEventDateTime(Locale.US, true, allDayText, offset, currentYear)
+
+        assertEquals("Wednesday, May 20, 2026, 08:00", format())
+        assertEquals("Wednesday, May 20, 2026, 08:00 (GMT+2)", format(offset = UtcOffset(hours = 2)))
+        assertEquals("Wednesday, May 20, 2026, All day", format("All day"))
+        assertEquals("Wednesday, May 20, All day", format("All day", currentYear = 2026))
     }
 
     @Test

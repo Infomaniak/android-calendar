@@ -18,8 +18,12 @@
 package com.infomaniak.calendar.components.eventdetail.component
 
 import android.os.Parcelable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
@@ -35,22 +39,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.eventdetail.component.items.ItemIcon
+import com.infomaniak.calendar.components.eventdetail.component.items.ItemIconDefaults
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailTiming
 import com.infomaniak.calendar.components.eventdetail.state.DateAndTimeState
 import com.infomaniak.calendar.components.eventdetail.state.rememberDateAndTimeState
 import com.infomaniak.calendar.components.eventdetail.state.rememberTimeSession
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
-import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDateRange
+import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDateTimeRange
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDateTimeRangeWithZone
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatEventDateTime
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.core.common.utils.today
+import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Clock
 import kotlinx.datetime.DayOfWeek
@@ -71,28 +79,43 @@ internal fun DateAndTime(
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
 ) {
+    val localStart = start.atLocale
+    val localEnd = end.atLocale
+    val showZones = !isAllDay && start is EventDetailTiming.Precise && end is EventDetailTiming.Precise &&
+            (start.utcOffsetAtTimeZone != start.utcOffsetAtLocale || end.utcOffsetAtTimeZone != end.utcOffsetAtLocale)
+    val isMultiDay = localStart.date != localEnd.date || start.atTimeZone.date != end.atTimeZone.date
+
+    if (isMultiDay) {
+        SegmentedListItem(
+            shapes = shapes,
+            colors = CustomColors.EventFormItemColors,
+            content = {
+                Column(verticalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.xl)) {
+                    DateAndTimeBound(start, isStart = true, isAllDay = isAllDay, showZones = showZones)
+                    DateAndTimeBound(end, isStart = false, isAllDay = isAllDay, showZones = showZones)
+                }
+            },
+            modifier = modifier,
+        )
+        return
+    }
+
     SegmentedListItem(
         leadingContent = { ItemIcon(EsdsIcons.Clock) },
         shapes = shapes,
         colors = CustomColors.EventFormItemColors,
         content = {
-            val startAtLocale = start.atLocale
-            val endAtLocale = end.atLocale
             Text(
                 text = if (isAllDay) {
-                    // Dates coming from KMP are exclusive so we need to subtract one day from the date to make it inclusive
-                    formatDateRange(startAtLocale.date, endAtLocale.date)
+                    localStart.formatEventDateTime(isAllDay = true, currentYear = Clock.today(LocalTimeZone.current).year)
                 } else {
-                    formatDateTimeRange(startAtLocale, endAtLocale)
+                    formatDateTimeRange(localStart, localEnd)
                 },
                 style = MaterialTheme.typography.bodyLarge,
             )
         },
         supportingContent = {
-            // Floating events and all day events never need to display UTC offset
-            if (isAllDay || start !is EventDetailTiming.Precise || end !is EventDetailTiming.Precise) return@SegmentedListItem
-
-            if (start.utcOffsetAtTimeZone != start.utcOffsetAtLocale || end.utcOffsetAtTimeZone != end.utcOffsetAtLocale) {
+            if (showZones) {
                 Text(
                     text = formatDateTimeRangeWithZone(
                         start = start.atTimeZone,
@@ -106,6 +129,38 @@ internal fun DateAndTime(
         },
         modifier = modifier,
     )
+}
+
+@Composable
+private fun DateAndTimeBound(timing: EventDetailTiming, isStart: Boolean, isAllDay: Boolean, showZones: Boolean) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (isStart) {
+            ItemIcon(EsdsIcons.Clock, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            Spacer(Modifier.width(ItemIconDefaults.size))
+        }
+        Column {
+            Text(
+                text = stringResource(if (isStart) R.string.startLabel else R.string.endLabel),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = timing.atLocale.formatEventDateTime(isAllDay = isAllDay),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            if (showZones && timing is EventDetailTiming.Precise) {
+                Text(
+                    text = timing.atTimeZone.formatEventDateTime(utcOffset = timing.utcOffsetAtTimeZone),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
 }
 
 /**

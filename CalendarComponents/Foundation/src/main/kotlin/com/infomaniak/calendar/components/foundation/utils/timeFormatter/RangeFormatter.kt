@@ -263,4 +263,4 @@ private fun joinRange(start: String, end: String) = start + RANGE_SEPARATOR + en
 
 private fun LocalDate.utcMillis() = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
 
-private fun String.withOffset(offset: String) = "$this ($offset)"
+internal fun String.withOffset(offset: String) = "$this ($offset)"
