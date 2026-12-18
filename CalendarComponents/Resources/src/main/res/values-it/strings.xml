@@ -60,7 +60,11 @@
     <string name="contentDescriptionHasKMeetLink">Contiene un link kMeet</string>
     <string name="contentDescriptionHasLocation">Ha una sede</string>
     <string name="contentDescriptionHasRoom">Ha una sala prenotata</string>
+    <string name="contentDescriptionNextMonth">Mese successivo</string>
+    <string name="contentDescriptionPreviousMonth">Mese precedente</string>
     <string name="contentDescriptionSearch">Cerca</string>
+    <string name="contentDescriptionSwitchToCalendarInput">Passa all’inserimento con calendario</string>
+    <string name="contentDescriptionSwitchToWheelInput">Passa all’inserimento con rotella</string>
     <string name="contentDescriptionToday">Oggi</string>
     <string name="customAlarmLabel">Personalizzato</string>
     <plurals name="dayAmount">

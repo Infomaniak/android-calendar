@@ -60,7 +60,11 @@
     <string name="contentDescriptionHasKMeetLink">Enthält einen kMeet-Link</string>
     <string name="contentDescriptionHasLocation">Hat einen Standort</string>
     <string name="contentDescriptionHasRoom">Hat einen gebuchten Raum</string>
+    <string name="contentDescriptionNextMonth">Nächster Monat</string>
+    <string name="contentDescriptionPreviousMonth">Vorheriger Monat</string>
     <string name="contentDescriptionSearch">Suchen</string>
+    <string name="contentDescriptionSwitchToCalendarInput">Zur Kalender-Eingabe wechseln</string>
+    <string name="contentDescriptionSwitchToWheelInput">Zur Drehrad-Eingabe wechseln</string>
     <string name="contentDescriptionToday">Heute</string>
     <string name="customAlarmLabel">Benutzerdefiniert</string>
     <plurals name="dayAmount">

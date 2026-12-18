@@ -60,7 +60,11 @@
     <string name="contentDescriptionHasKMeetLink">Bevat een kMeet-link</string>
     <string name="contentDescriptionHasLocation">Heeft een locatie</string>
     <string name="contentDescriptionHasRoom">Heeft een geboekte ruimte</string>
+    <string name="contentDescriptionNextMonth">Volgende maand</string>
+    <string name="contentDescriptionPreviousMonth">Vorige maand</string>
     <string name="contentDescriptionSearch">Zoeken</string>
+    <string name="contentDescriptionSwitchToCalendarInput">Overschakelen naar invoer met kalender</string>
+    <string name="contentDescriptionSwitchToWheelInput">Overschakelen naar invoer met draaiwiel</string>
     <string name="contentDescriptionToday">Vandaag</string>
     <string name="customAlarmLabel">Aangepast</string>
     <plurals name="dayAmount">
