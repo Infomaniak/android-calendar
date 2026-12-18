@@ -65,28 +65,27 @@ class SyncEventsWorker(
 
         internal fun schedule(workManager: WorkManager) {
             workManager.enqueueUniquePeriodicWork(
-                UNIQUE_WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
-                createPeriodicWorkRequest(),
+                uniqueWorkName = UNIQUE_WORK_NAME,
+                existingPeriodicWorkPolicy = ExistingPeriodicWorkPolicy.KEEP,
+                request = createPeriodicWorkRequest(),
             )
         }
 
-        internal fun createPeriodicWorkRequest(): PeriodicWorkRequest =
-            PeriodicWorkRequestBuilder<SyncEventsWorker>(
+        internal fun createPeriodicWorkRequest(): PeriodicWorkRequest {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+            return PeriodicWorkRequestBuilder<SyncEventsWorker>(
                 repeatInterval = SYNC_INTERVAL_MINUTES,
                 repeatIntervalTimeUnit = TimeUnit.MINUTES,
-            ).setConstraints(
-                Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                    .build(),
-            ).setInitialDelay(
-                INITIAL_DELAY_MINUTES,
-                TimeUnit.MINUTES,
-            ).setBackoffCriteria(
-                BackoffPolicy.EXPONENTIAL,
-                RETRY_BACKOFF_SECONDS.seconds.inWholeMilliseconds,
-                TimeUnit.MILLISECONDS,
-            ).build()
+            ).setConstraints(constraints)
+                .setInitialDelay(INITIAL_DELAY_MINUTES, TimeUnit.MINUTES)
+                .setBackoffCriteria(
+                    BackoffPolicy.EXPONENTIAL,
+                    RETRY_BACKOFF_SECONDS.seconds.inWholeMilliseconds,
+                    TimeUnit.MILLISECONDS,
+                ).build()
+        }
 
         internal const val UNIQUE_WORK_NAME = "sync-events"
         internal const val SYNC_INTERVAL_MINUTES = 15L
