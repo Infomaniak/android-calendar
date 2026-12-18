@@ -15,6 +15,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
+import com.google.gms.googleservices.GoogleServicesPlugin
+import com.google.gms.googleservices.GoogleServicesPlugin.GoogleServicesPluginConfig
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
@@ -25,6 +27,15 @@ plugins {
     alias(core.plugins.kotlin.serialization)
     alias(core.plugins.sentry.plugin)
     alias(kmpCalendar.plugins.metro)
+    alias(core.plugins.google.services) apply false
+}
+
+if (file("src/standard/google-services.json").isFile) {
+    apply<GoogleServicesPlugin>()
+    configure<GoogleServicesPluginConfig> {
+        // The plugin adds a task to every variant, but only standard has a config file.
+        missingGoogleServicesStrategy = GoogleServicesPlugin.MissingGoogleServicesStrategy.IGNORE
+    }
 }
 
 val appCompileSdk: Int by rootProject.extra
@@ -173,6 +184,8 @@ dependencies {
     implementation(core.infomaniak.core.matomo)
     implementation(core.infomaniak.core.network)
     implementation(core.infomaniak.core.notifications)
+    "standardImplementation"(core.infomaniak.core.notifications.registration)
+    "standardImplementation"(core.firebase.messaging.ktx)
     implementation(core.infomaniak.core.onboarding)
     implementation(core.infomaniak.core.privacymanagement)
     implementation(core.infomaniak.core.datavalue)

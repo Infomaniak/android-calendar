@@ -58,6 +58,22 @@ With this flag set, Gradle will:
 
 Remove the line (or set it to `false`) to switch back to the published AARs.
 
+### Firebase push for two-factor approval (`standard` only)
+
+Before running Gradle locally or in the distribution CI job, place the Calendar Android Firebase configuration at
+`app/src/standard/google-services.json` (ignored by Git). The file must contain the Calendar Android client for
+`com.infomaniak.calendar`; don't reuse another app's configuration. The Google Services plugin reads this file to
+generate the Firebase resources. Without it, `standard` still builds but logs that push is disabled and does not
+register for FCM. `fdroid` does not use the configuration or include the Firebase SDK. Both variants retain local
+event reminders and check for pending approvals when brought to the foreground.
+
+The backend must accept Calendar device registrations through `/1/devices/register` and replace the topics for
+each authenticated account/device (including an empty list when notifications are disabled). Use the matching Calendar
+Firebase project and its FCM HTTP v1 sending credentials. Target only tokens registered for that account and the
+`2fa:push_challenge` backend topic; remove obsolete bindings on token replacement or account/device revocation.
+Send a data-only Android message with `type=2fa:push_challenge:approval` and a decimal `user_id`, and set the Android
+FCM TTL to match the challenge's remaining lifetime. No backend credentials belong in the app.
+
 ## Contributing
 
 If you see a bug or an enhancement point, feel free to create an issue, so that we can discuss it. Once approved, we or you (

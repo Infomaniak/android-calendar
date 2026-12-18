@@ -33,7 +33,7 @@ import kotlinx.coroutines.flow.map
 class AccountUtils(
     appContext: Context,
     private val davCredentialsManager: DavCredentialsManager,
-) : UserAccountUtils(appContext, { MainApplication.userDataCleanableList }) {
+) : UserAccountUtils(appContext, { (appContext as MainApplication).userDataCleanableList }) {
     val emailsByUserId = users.map { user ->
         user.associateBy({ it.accountId }, { it.email })
     }

@@ -24,3 +24,6 @@ uitest-env.properties
 app/src/debug/assets/certificates/*
 app/standard/release/mapping.txt
 .import_loco_api
+
+# Install the Calendar Firebase config locally or in the distribution pipeline.
+app/**/google-services.json
