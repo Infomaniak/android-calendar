@@ -233,4 +233,4 @@ internal fun formatDateRange(startDate: LocalDate, endDate: LocalDate, locale: L
 
 private fun joinRange(start: String, end: String) = start + RANGE_SEPARATOR + end
 
-private fun String.withOffset(offset: String) = "$this ($offset)"
+internal fun String.withOffset(offset: String) = "$this ($offset)"

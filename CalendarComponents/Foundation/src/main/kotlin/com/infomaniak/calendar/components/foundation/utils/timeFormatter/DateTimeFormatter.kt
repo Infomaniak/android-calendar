@@ -25,8 +25,10 @@ import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.core.common.utils.SECONDS_IN_A_DAY
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.toLocalDateTime
 import java.util.Locale
 import kotlin.math.absoluteValue
@@ -37,6 +39,20 @@ private const val SHORT_NUMERIC_DATE_SKELETON = "dM"
 private const val SHORT_NUMERIC_DATE_WITH_YEAR_SKELETON = "yMd"
 
 //region Exposed formatting methods
+/** `Wednesday, May 20, 2026, 08:00`, `Wednesday, May 20, 2026, 08:00 (GMT+2)` or `Wednesday, May 20, All day`. */
+@Composable
+fun LocalDateTime.formatEventDateTime(
+    isAllDay: Boolean = false,
+    utcOffset: UtcOffset? = null,
+    currentYear: Int? = null,
+): String = formatEventDateTime(
+    locale = currentLocale(),
+    use24HourFormat = isUsing24HourFormat(),
+    allDayText = if (isAllDay) stringResource(R.string.notificationAllDay) else null,
+    utcOffset = utcOffset,
+    currentYear = currentYear,
+)
+
 /** `9/17, 05:30PM`, showing the year as well if it's not the current year. */
 @Composable
 fun Instant.formatDateTime(
@@ -92,6 +108,19 @@ fun Duration.formatDuration(): String {
 }
 
 //region Underlying testable logic
+/** `Wednesday, May 20, 2026, 08:00 (GMT+2)` or `Wednesday, May 20, All day` when omitting [currentYear]. */
+internal fun LocalDateTime.formatEventDateTime(
+    locale: Locale,
+    use24HourFormat: Boolean,
+    allDayText: String?,
+    utcOffset: UtcOffset?,
+    currentYear: Int?,
+): String {
+    val formattedTime = allDayText ?: time.formatTime(locale, use24HourFormat)
+    val result = joinDateAndTime(date.formatFullDate(locale, currentYear), formattedTime, locale)
+    return if (utcOffset == null || allDayText != null) result else result.withOffset(formatZoneOffset(utcOffset, locale))
+}
+
 /**
  * An all-day event's reminder [this] long before/after its start, midnight. How many days/weeks before or after,
  * and at what time.

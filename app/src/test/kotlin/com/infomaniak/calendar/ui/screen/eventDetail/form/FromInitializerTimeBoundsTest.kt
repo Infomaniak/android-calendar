@@ -17,10 +17,15 @@
  */
 package com.infomaniak.calendar.ui.screen.eventDetail.form
 
+import com.infomaniak.calendar.components.eventdetail.models.EventDetailTiming
+import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailUi
+import com.infomaniak.calendar.utils.bounds
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventBounds
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -29,6 +34,21 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
 class FromInitializerTimeBoundsTest {
+
+    @Test
+    fun editingAllDayEvents_preservesTheInclusiveLastDay() {
+        val start = LocalDate(2026, 12, 17)
+        for (end in listOf(start, LocalDate(2026, 12, 19))) {
+            val event = previewEventDetailUi.copy(
+                isAllDay = true,
+                start = EventDetailTiming.Floating(start.atTime(0, 0)),
+                end = EventDetailTiming.Floating(end.atTime(0, 0)),
+            )
+            val form = FormInitializer.editForm(event, TimeZone.UTC, 1.hours)
+
+            assertEquals(EventBounds.AllDay(start = start, endInclusive = end), form.bounds())
+        }
+    }
 
     @Test
     fun shiftedCrossTimeZoneEvent_preservesDurationWhenItOverlaps() {

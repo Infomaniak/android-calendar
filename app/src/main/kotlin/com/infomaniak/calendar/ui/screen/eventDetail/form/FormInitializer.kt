@@ -51,7 +51,6 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import kotlinx.datetime.daysUntil
-import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -243,15 +242,13 @@ object FormInitializer {
     private fun adaptTimeBounds(event: EventDetailUi, defaultTimeZone: TimeZone): TimeBounds {
         val start = event.start.atTimeZone
         val end = event.end.atTimeZone
-        // KMP ends an all-day event on the day after it, the form shows its last day
-        val endDate = if (event.isAllDay) end.date.minus(1, DateTimeUnit.DAY) else end.date
 
         val startTimeZone = event.start.timeZoneOr(defaultTimeZone)
         val endTimeZone = event.end.timeZoneOr(defaultTimeZone)
 
         return TimeBounds(
             start = start,
-            endDate = endDate,
+            endDate = end.date,
             endTime = end.time,
             startTimeZone = startTimeZone,
             endTimeZone = endTimeZone,
