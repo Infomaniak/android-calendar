@@ -31,6 +31,7 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -51,6 +52,7 @@ import com.infomaniak.calendar.components.eventdetail.state.DateAndTimeState
 import com.infomaniak.calendar.components.eventdetail.state.rememberDateAndTimeState
 import com.infomaniak.calendar.components.eventdetail.state.rememberTimeSession
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
+import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDateTimeRange
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDateTimeRangeWithZone
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatEventDateTime
@@ -290,19 +292,32 @@ private fun PreviewDateAndTime() {
             Column {
                 PreviewSectionHeadline("Same day")
                 DateAndTimeComponent(start = Clock.today().atTime(8, 0), end = Clock.today().atTime(9, 0))
+                PreviewSectionHeadline("Same day but different timezones")
+                
                 DateAndTimeComponent(
                     start = Clock.today().atTime(8, 0),
                     end = Clock.today().atTime(9, 0),
                     startTimeZone = tokyoTimeZone,
                 )
 
-                PreviewSectionHeadline("Special timezones")
-                DateAndTimeComponent(startTimeZone = null, endTimeZone = null)
-                DateAndTimeComponent(startTimeZone = parisTimeZone, endTimeZone = tokyoTimeZone)
+                DateAndTimeComponent(
+                    startTimeZone = parisTimeZone,
+                    endTimeZone = tokyoTimeZone,
+                    end = today.date.atTime(16, 0),
+                )
 
                 PreviewSectionHeadline("Multi days")
                 DateAndTimeComponent(end = tomorrow)
                 DateAndTimeComponent(end = tomorrow, endTimeZone = tokyoTimeZone)
+
+                CompositionLocalProvider(LocalTimeZone provides parisTimeZone) {
+                    DateAndTimeComponent(
+                        startTimeZone = parisTimeZone,
+                        endTimeZone = tokyoTimeZone,
+                        start = today.date.atTime(18, 0),
+                        end = tomorrow.date.atTime(2, 0),
+                    )
+                }
 
                 PreviewSectionHeadline("All day")
                 DateAndTimeComponent(startTimeZone = parisTimeZone, endTimeZone = parisTimeZone, isAllDay = true)
