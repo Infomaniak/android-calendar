@@ -145,8 +145,8 @@ app/
   signed-in accounts in both `standard` and `fdroid`. `MainApplication` initializes `AuthConfiguration`
   with the existing OAuth client ID for token refresh; there is no global account listener because the manager uses
   `AccountUtils.getHttpClient(userId)`.
-- **Two-factor push (`standard` only)**: `MainApplication` creates Core's approval channel in every flavor, before
-  `notification/push/StandardApplication` observes registration changes. The Metro `RegisterUserDeviceWorker` syncs the token and topics for each
+- **Two-factor push (`standard` only)**: `notification/push/StandardApplication` creates Core's approval channel
+  before observing registration changes (only FCM pushes post to it, so `fdroid` doesn't create it). The Metro `RegisterUserDeviceWorker` syncs the token and topics for each
   eligible account; include the approval topic only while the channel and app notifications are enabled.
   `AccountUtils` uses the application's cleanup list to reset account registration on add/remove. The FCM service
   forwards approval messages to the same `TwoFactorAuthManager` as `MainActivity`, only for a connected, non-temporary
