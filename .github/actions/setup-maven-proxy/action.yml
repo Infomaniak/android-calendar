@@ -20,4 +20,4 @@ runs:
 
         echo "INFOMANIAK_MAVEN_PROXY_ENABLED=true" >> "$GITHUB_ENV"
 
-        echo "Maven Central proxy configured successfully."
+        echo "Maven Central proxy init script installed successfully."
