@@ -15,7 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
@@ -26,12 +25,7 @@ plugins {
     alias(core.plugins.kotlin.serialization)
     alias(core.plugins.sentry.plugin)
     alias(kmpCalendar.plugins.metro)
-    alias(core.plugins.google.services)
-}
-
-googleServices {
-    // The plugin adds a task to every variant, but only standard has a config file.
-    missingGoogleServicesStrategy = MissingGoogleServicesStrategy.IGNORE
+    alias(core.plugins.google.services) apply false
 }
 
 val appCompileSdk: Int by rootProject.extra
@@ -72,6 +66,8 @@ android {
     productFlavors {
         create("standard") {
             dimension = "distribution"
+            // Like kDrive, but Gradle applies it to the whole module: its fdroid tasks are disabled below.
+            apply(plugin = "com.google.gms.google-services")
             isDefault = true
         }
         create("fdroid") {
@@ -239,4 +235,9 @@ dependencies {
     implementation(core.androidx.lifecycle.viewmodel.navigation3)
     implementation(core.androidx.navigation3.runtime)
     implementation(core.androidx.navigation3.ui)
+}
+
+// F-Droid builds have no Firebase config and must not get its generated resources.
+tasks.matching { it.name.startsWith("processFdroid") && it.name.endsWith("GoogleServices") }.configureEach {
+    enabled = false
 }

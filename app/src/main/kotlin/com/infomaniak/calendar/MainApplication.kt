@@ -18,6 +18,7 @@
 package com.infomaniak.calendar
 
 import android.app.Application
+import android.app.NotificationManager
 import android.os.StrictMode
 import androidx.appcompat.app.AppCompatDelegate
 import com.infomaniak.calendar.crossAppLogin.DeviceInfoUpdateWorker
@@ -30,6 +31,7 @@ import com.infomaniak.core.common.AssociatedUserDataCleanable
 import com.infomaniak.core.crossapplogin.back.internal.deviceinfo.DeviceInfoUpdateManager
 import com.infomaniak.core.network.NetworkConfiguration
 import com.infomaniak.core.sentry.SentryConfig.configureSentry
+import com.infomaniak.core.twofactorauth.back.notifications.TwoFactorAuthNotifications
 import com.infomaniak.multiplatform_calendar.data.remote.caldav.CaldavClientConfig
 import com.infomaniak.multiplatform_calendar.data.remote.caldav.configureCaldavClient
 import dev.zacsweers.metro.createGraphFactory
@@ -71,6 +73,8 @@ open class MainApplication : Application(), MetroApplication {
         MatomoCalendar.addTrackingCallbackForDebugLog()
         initCrossAppLogin()
 
+        // Created in every flavor so approval notifications posted while the app is open have their channel.
+        getSystemService(NotificationManager::class.java).createNotificationChannel(TwoFactorAuthNotifications.channel())
         appGraph.calendarNotificationChannels.startObserving(applicationScope)
         appGraph.alarmScheduler.startObserving(applicationScope)
         appGraph.nextEventWidgetUpdater.startObserving(applicationScope)
