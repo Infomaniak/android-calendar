@@ -101,12 +101,14 @@ fun CalendarDatePicker(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             MonthButton(state)
 
-            PagerButtons(
-                canGoPrevious = { pagerState.canScrollBackward },
-                canGoNext = { pagerState.canScrollForward },
-                onPreviousClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
-                onNextClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
-            )
+            if (state.displayMode == DisplayMode.Calendar) {
+                PagerButtons(
+                    canGoPrevious = { pagerState.canScrollBackward },
+                    canGoNext = { pagerState.canScrollForward },
+                    onPreviousClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
+                    onNextClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
+                )
+            }
         }
 
         AnimatedContent(state.displayMode) {
