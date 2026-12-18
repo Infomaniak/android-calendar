@@ -97,7 +97,7 @@
     <string name="occupiedLabel">Optaget</string>
     <string name="otherReminderAlarmKindLabel">Påmindelsestype</string>
     <string name="participateKMeetTitle">Deltag i kMeet</string>
-    <string name="planningNothingPlanned">Intet planlagt</string>
+    <string name="planningNothingPlanned">Ingen begivenhed</string>
     <string name="privateLabel">Privat</string>
     <string name="publicLabel">Offentligt</string>
     <string name="recurrenceEnd">Slutter</string>

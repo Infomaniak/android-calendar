@@ -97,7 +97,7 @@
     <string name="occupiedLabel">Occupied</string>
     <string name="otherReminderAlarmKindLabel">Alarm type</string>
     <string name="participateKMeetTitle">Join kMeet</string>
-    <string name="planningNothingPlanned">Nothing planned</string>
+    <string name="planningNothingPlanned">No event</string>
     <string name="privateLabel">Private</string>
     <string name="publicLabel">Public</string>
     <string name="recurrenceEnd">Ends</string>

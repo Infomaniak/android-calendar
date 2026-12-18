@@ -97,7 +97,7 @@
     <string name="occupiedLabel">Bezet</string>
     <string name="otherReminderAlarmKindLabel">Type herinnering</string>
     <string name="participateKMeetTitle">Deelnemen aan de kMeet</string>
-    <string name="planningNothingPlanned">Niets gepland</string>
+    <string name="planningNothingPlanned">Geen evenement</string>
     <string name="privateLabel">Privé</string>
     <string name="publicLabel">Openbaar</string>
     <string name="recurrenceEnd">Eindigt</string>

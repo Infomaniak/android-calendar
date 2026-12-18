@@ -97,7 +97,7 @@
     <string name="occupiedLabel">Varattu</string>
     <string name="otherReminderAlarmKindLabel">Muistutuksen tyyppi</string>
     <string name="participateKMeetTitle">Osallistu kMeet-tapahtumaan</string>
-    <string name="planningNothingPlanned">Ei suunnitelmia</string>
+    <string name="planningNothingPlanned">Ei tapahtumia</string>
     <string name="privateLabel">Yksityinen</string>
     <string name="publicLabel">Julkinen</string>
     <string name="recurrenceEnd">Päättyy</string>
