@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1055406961746",
+    "project_id": "infomaniak-calendar",
+    "storage_bucket": "infomaniak-calendar.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1055406961746:android:bfc2b77a1d01a1077a5b8b",
+        "android_client_info": {
+          "package_name": "com.infomaniak.calendar"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD8oLHAUD3iIiMCaRIDLKqZTvIuVOFxn8s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

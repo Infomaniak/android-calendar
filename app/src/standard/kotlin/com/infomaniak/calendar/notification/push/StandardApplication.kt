@@ -18,10 +18,6 @@
 package com.infomaniak.calendar.notification.push
 
 import android.app.NotificationManager
-import android.util.Log
-import androidx.work.WorkManager
-import androidx.work.await
-import com.google.firebase.FirebaseApp
 import com.infomaniak.calendar.MainApplication
 import com.infomaniak.core.notifications.registration.NotificationsRegistrationManager
 import com.infomaniak.core.twofactorauth.back.notifications.TwoFactorAuthNotifications
@@ -34,16 +30,6 @@ class StandardApplication : MainApplication() {
     override fun onCreate() {
         super.onCreate()
 
-        if (FirebaseApp.getApps(this).isEmpty()) {
-            Log.w(TAG, "2FA push disabled: Calendar Firebase configuration is missing.")
-            applicationScope.launch {
-                WorkManager.getInstance(this@StandardApplication)
-                    .cancelAllWorkByTag(RegisterUserDeviceWorker::class.java.name)
-                    .await()
-            }
-            return
-        }
-
         val notificationManager = getSystemService(NotificationManager::class.java)
         notificationManager.createNotificationChannel(TwoFactorAuthNotifications.channel())
         applicationScope.launch {
@@ -51,9 +37,5 @@ class StandardApplication : MainApplication() {
                 notificationManager.observeApprovalTopics()
             }
         }
-    }
-
-    private companion object {
-        const val TAG = "CalendarApprovalPush"
     }
 }

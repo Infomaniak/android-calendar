@@ -60,11 +60,10 @@ Remove the line (or set it to `false`) to switch back to the published AARs.
 
 ### Firebase push for two-factor approval (`standard` only)
 
-Before running Gradle locally or in the distribution CI job, place the Calendar Android Firebase configuration at
-`app/src/standard/google-services.json` (ignored by Git). The file must contain the Calendar Android client for
-`com.infomaniak.calendar`; don't reuse another app's configuration. The Google Services plugin reads this file to
-generate the Firebase resources. Without it, `standard` still builds but logs that push is disabled and does not
-register for FCM. `fdroid` does not use the configuration or include the Firebase SDK. Both variants retain local
+The Calendar Android Firebase configuration (project `infomaniak-calendar`, client `com.infomaniak.calendar`) is
+committed at `app/src/standard/google-services.json`; don't replace it with another app's configuration. The Google
+Services plugin reads it to generate the Firebase resources of `standard`. `fdroid` does not use the configuration or
+include the Firebase SDK. Both variants retain local
 event reminders and check for pending approvals when brought to the foreground.
 
 The backend must accept Calendar device registrations through `/1/devices/register` and replace the topics for
