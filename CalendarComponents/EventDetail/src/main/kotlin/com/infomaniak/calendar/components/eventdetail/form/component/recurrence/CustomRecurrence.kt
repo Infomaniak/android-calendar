@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-package com.infomaniak.calendar.components.eventdetail.form.component
+package com.infomaniak.calendar.components.eventdetail.form.component.recurrence
 
 import android.annotation.SuppressLint
 import android.os.Parcelable
@@ -33,8 +33,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -71,7 +69,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.eventdetail.component.DateSelectionDialog
-import com.infomaniak.calendar.components.eventdetail.component.reminder.SectionTitle
+import com.infomaniak.calendar.components.eventdetail.form.component.PickerCard
+import com.infomaniak.calendar.components.eventdetail.form.component.PickerSectionTitle
 import com.infomaniak.calendar.components.eventdetail.models.DayRecurrenceType
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayAndFullMonth
@@ -132,14 +131,8 @@ private fun RecurrenceSection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        Header(stringResource(R.string.recurrenceEvery))
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = CustomColors.EventFormItemContainerColor),
-            shape = MaterialTheme.shapes.large,
-        ) {
-            DurationScrollPicker(recurrenceState.durationState, modifier = Modifier.fillMaxWidth())
-        }
+        PickerSectionTitle(stringResource(R.string.recurrenceEvery))
+        PickerCard { DurationScrollPicker(recurrenceState.durationState, modifier = Modifier.fillMaxWidth()) }
 
         AnimatedContent(
             targetState = recurrenceState.durationState.unit,
@@ -291,7 +284,7 @@ private fun RecurrenceEndSection(recurrenceState: RecurrenceState, modifier: Mod
     Column(modifier = modifier) {
         var isDatePickerVisible by rememberSaveable { mutableStateOf(false) }
 
-        Header(stringResource(R.string.recurrenceEnd))
+        PickerSectionTitle(stringResource(R.string.recurrenceEnd))
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             Item(
                 text = stringResource(R.string.recurrenceEndNever),
@@ -386,16 +379,6 @@ private fun OccurrenceLimitUnit(range: IntRange, selectedOccurrenceCount: () -> 
         textAlign = TextAlign.Center,
         // Keeps the widest label's width. Otherwise, the row recenters the wheel when the label changes with the count.
         modifier = Modifier.width(rememberWidestTextWidth(allLabels, ScrollPickerDefaults.textStyle)),
-    )
-}
-
-@Composable
-private fun Header(text: String, modifier: Modifier = Modifier) {
-    SectionTitle(
-        text = text,
-        modifier = modifier
-            .padding(horizontal = EsdsTheme.spacing.xl)
-            .padding(top = EsdsTheme.spacing.threeXl),
     )
 }
 

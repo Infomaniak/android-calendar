@@ -15,9 +15,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-package com.infomaniak.calendar.components.eventdetail.form
+package com.infomaniak.calendar.components.eventdetail.form.component.reminder
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -31,22 +30,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.eventdetail.component.reminder.ReminderOffsetSection
 import com.infomaniak.calendar.components.eventdetail.component.reminder.ReminderTypeSection
-import com.infomaniak.designsystem.core.theme.EsdsTheme
 
 @Composable
 fun CustomReminder(state: CustomReminderState, modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues()) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.xl),
         modifier = modifier
             .verticalScroll(rememberScrollState())
             .padding(contentPadding),
     ) {
-        ReminderOffsetSection(
-            amountTextFieldState = state.amountTextFieldState,
-            amount = state.amount ?: 0,
-            selectedUnit = state.unit.value,
-            onUnitSelect = { unit -> state.unit.value = unit },
-        )
+        ReminderOffsetSection(state)
 
         ReminderTypeSection(
             selectedType = state.type.value,
@@ -60,7 +52,7 @@ fun CustomReminder(state: CustomReminderState, modifier: Modifier = Modifier, co
 private fun Preview() {
     MaterialTheme {
         Surface {
-            CustomReminder(state = rememberCustomReminderState(), contentPadding = PaddingValues(16.dp))
+            CustomReminder(state = rememberCustomReminderState(isAllDay = false), contentPadding = PaddingValues(16.dp))
         }
     }
 }

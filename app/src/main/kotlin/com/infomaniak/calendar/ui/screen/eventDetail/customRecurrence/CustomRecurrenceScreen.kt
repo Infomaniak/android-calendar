@@ -31,8 +31,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.infomaniak.calendar.components.eventdetail.form.component.CustomRecurrence
-import com.infomaniak.calendar.components.eventdetail.form.component.RecurrenceState
+import com.infomaniak.calendar.components.eventdetail.form.component.recurrence.CustomRecurrence
+import com.infomaniak.calendar.components.eventdetail.form.component.recurrence.RecurrenceState
 import com.infomaniak.calendar.components.eventdetail.models.EventRecurrenceUi
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.calendar.ui.component.topAppBar.SubmitTopAppBar

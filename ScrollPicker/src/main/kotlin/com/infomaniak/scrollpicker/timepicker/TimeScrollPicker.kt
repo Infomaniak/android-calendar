@@ -77,7 +77,7 @@ fun TimeScrollPicker(
     val currentOnTimeChange by rememberUpdatedState(onTimeChange)
     LaunchedEffect(state) { state.syncWheels { currentOnTimeChange(it) } }
 
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         // Wheels share the width left by the separators, shrinking below MinWheelWidth when it runs out.
         val wheelModifier = Modifier
             .weight(1f, fill = false)
