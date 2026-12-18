@@ -64,7 +64,7 @@ class CalendarDatePickerState(
     internal val months = YearMonth(yearRange.first, Month.JANUARY)..YearMonth(yearRange.last, Month.DECEMBER)
 
     /** Holds [selectedDate], so the calendar grid and the wheels of [DisplayMode.Picker] always show the same date. */
-    internal val dateScrollPickerState = DateScrollPickerState(initialSelectedDate, yearRange)
+    internal val dateScrollPickerState = DateScrollPickerState(initialSelectedDate, yearRange) { isSelectable(it) }
 
     /** The selected date, coerced into [yearRange]. */
     var selectedDate: LocalDate by dateScrollPickerState::date

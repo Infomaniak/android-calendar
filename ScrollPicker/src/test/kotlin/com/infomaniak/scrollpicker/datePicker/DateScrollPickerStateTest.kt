@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
+import kotlinx.datetime.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -34,7 +35,7 @@ class DateScrollPickerStateTest {
     @Test
     fun pickingAShorterMonth_bringsTheDayBackWithinIt() = runTest {
         val state = DateScrollPickerState(LocalDate(2026, 1, 31), yearRange = 2020..2030)
-        backgroundScope.launch { state.syncWheels { state.date = it } }
+        backgroundScope.launch { state.followWheels() }
         settle()
 
         state.monthState.select(Month.FEBRUARY.ordinal)
@@ -43,14 +44,28 @@ class DateScrollPickerStateTest {
     }
 
     @Test
-    fun wheelsGoBackWhenAPickIsRejected() = runTest {
-        val state = DateScrollPickerState(LocalDate(2026, 1, 15), yearRange = 2020..2030)
-        backgroundScope.launch { state.syncWheels {} }
+    fun pickingAYear_movesToItsNearestSelectableDate() = runTest {
+        val state = DateScrollPickerState(LocalDate(2027, 1, 3), yearRange = 2020..2030) { it >= LocalDate(2026, 12, 8) }
+        backgroundScope.launch { state.followWheels() }
         settle()
 
-        state.yearState.select(2027 - 2020)
+        state.yearState.select(2026 - 2020)
         settle()
-        assertEquals(2026 - 2020, state.yearState.selectedIndex)
+        assertEquals(LocalDate(2026, 12, 8), state.date)
+        assertEquals(listOf(YearMonth(2026, Month.DECEMBER)), state.months)
+        assertEquals(8, state.days.first().day)
+    }
+
+    @Test
+    fun pickingAYearWithoutSelectableDates_sendsTheWheelsBack() = runTest {
+        val state = DateScrollPickerState(LocalDate(2027, 1, 3), yearRange = 2020..2030) { it >= LocalDate(2026, 12, 8) }
+        backgroundScope.launch { state.followWheels() }
+        settle()
+
+        state.yearState.select(2025 - 2020)
+        settle()
+        assertEquals(LocalDate(2027, 1, 3), state.date)
+        assertEquals(2027 - 2020, state.yearState.selectedIndex)
     }
 
     @Test

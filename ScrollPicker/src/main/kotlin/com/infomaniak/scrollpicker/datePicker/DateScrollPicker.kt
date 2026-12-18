@@ -25,11 +25,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -44,30 +44,18 @@ import com.infomaniak.scrollpicker.R
 import com.infomaniak.scrollpicker.ScrollPicker
 import com.infomaniak.scrollpicker.ScrollPickerDefaults
 import com.infomaniak.scrollpicker.ScrollPickerState
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.number
-import kotlinx.datetime.onDay
 import kotlinx.datetime.yearMonth
 import java.time.format.TextStyle
+import kotlin.math.abs
 
-/**
- * Needs a bounded width: its wheels share the width it is given.
- *
- * @param onDateChange called with each date picked on the wheels, which it commits to [state] itself, like a text field's
- * `onValueChange`, so it may correct or reject it.
- */
+/** Needs a bounded width: its wheels share the width it is given. */
 @Composable
-fun DateScrollPicker(
-    state: DateScrollPickerState,
-    modifier: Modifier = Modifier,
-    onDateChange: (LocalDate) -> Unit = { state.date = it },
-) {
-    val currentOnDateChange by rememberUpdatedState(onDateChange)
-    LaunchedEffect(state) { state.syncWheels { currentOnDateChange(it) } }
+fun DateScrollPicker(state: DateScrollPickerState, modifier: Modifier = Modifier) {
+    LaunchedEffect(state) { state.followWheels() }
 
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         // Wheels share the width they are given, shrinking below MinWheelWidth when it runs out.
@@ -81,18 +69,15 @@ fun DateScrollPicker(
     }
 }
 
-/** Holds the days of the selected date's month, so the wheel loops over 28 to 31 days. */
 @Composable
 private fun DayPicker(state: DateScrollPickerState, modifier: Modifier = Modifier) {
-    val dayCount = state.date.yearMonth.numberOfDays
-    val days = remember(dayCount) { (1..dayCount).toList() }
-
     ScrollPicker(
-        items = days,
+        items = state.days,
         state = state.dayState,
         contentDescription = pluralStringResource(R.plurals.unitDays, 1),
         loop = true,
         modifier = modifier,
+        itemLabel = { it.day.toString() },
     )
 }
 
@@ -104,20 +89,19 @@ private fun MonthPicker(state: DateScrollPickerState, modifier: Modifier = Modif
     }
 
     ScrollPicker(
-        items = labels,
+        items = state.months,
         state = state.monthState,
         contentDescription = pluralStringResource(R.plurals.unitMonths, 1),
         loop = true,
         modifier = modifier,
+        itemLabel = { labels[it.month.ordinal] },
     )
 }
 
 @Composable
 private fun YearPicker(state: DateScrollPickerState, modifier: Modifier = Modifier) {
-    val years = remember(state.yearRange) { state.yearRange.toList() }
-
     ScrollPicker(
-        items = years,
+        items = state.years,
         state = state.yearState,
         contentDescription = pluralStringResource(R.plurals.unitYears, 1),
         modifier = modifier,
@@ -125,20 +109,29 @@ private fun YearPicker(state: DateScrollPickerState, modifier: Modifier = Modifi
 }
 
 @Composable
-fun rememberDateScrollPickerState(initialDate: LocalDate, yearRange: IntRange): DateScrollPickerState {
-    return rememberSaveable(yearRange, saver = DateScrollPickerState.Saver(yearRange)) {
-        DateScrollPickerState(initialDate, yearRange)
+fun rememberDateScrollPickerState(
+    initialDate: LocalDate,
+    yearRange: IntRange,
+    isSelectableDate: (LocalDate) -> Boolean = { true },
+): DateScrollPickerState {
+    return rememberSaveable(yearRange, saver = DateScrollPickerState.Saver(yearRange, isSelectableDate)) {
+        DateScrollPickerState(initialDate, yearRange, isSelectableDate)
     }
 }
 
 /**
  * The single source of truth of a [DateScrollPicker], as `TextFieldState` is for a text field: the wheels only show [date]
- * and hand it the dates picked on them. Only [date] is saved, the wheels being rebuilt from it, so they can't restore another.
+ * and set it to the dates picked on them. Only [date] is saved, the wheels being rebuilt from it, so they can't restore another.
  *
  * @param yearRange The years of the year wheel. Dates outside of it are brought back to its nearest bound.
+ * @param isSelectableDate Whether a date may be picked. The month and day wheels only show the selectable ones.
  */
 @Stable
-class DateScrollPickerState(initialDate: LocalDate, val yearRange: IntRange) {
+class DateScrollPickerState(
+    initialDate: LocalDate,
+    val yearRange: IntRange,
+    private val isSelectableDate: (LocalDate) -> Boolean = { true },
+) {
     private val dates = LocalDate(yearRange.first, Month.JANUARY, 1)..LocalDate(yearRange.last, Month.DECEMBER, 31)
 
     private var _date by mutableStateOf(initialDate.coerceIn(dates))
@@ -148,52 +141,69 @@ class DateScrollPickerState(initialDate: LocalDate, val yearRange: IntRange) {
         get() = _date
         set(date) {
             _date = date.coerceIn(dates)
+            moveWheelsTo(_date)
         }
 
-    internal val dayState = ScrollPickerState(initialIndex = _date.day - 1)
-    internal val monthState = ScrollPickerState(initialIndex = _date.month.ordinal)
-    internal val yearState = ScrollPickerState(initialIndex = _date.year - yearRange.first)
+    internal val years: List<Int> = yearRange.toList()
+    internal val months: List<YearMonth> by derivedStateOf { shownMonthsOf(date.year) }
+    internal val days: List<LocalDate> by derivedStateOf { shownDaysOf(date.yearMonth) }
+
+    internal val yearState = ScrollPickerState(initialIndex = years.indexOf(_date.year))
+    internal val monthState = ScrollPickerState(initialIndex = months.indexOf(_date.yearMonth))
+    internal val dayState = ScrollPickerState(initialIndex = days.indexOf(_date))
 
     /**
-     * The date the wheels point at. Brings the day back within the month, in case the day wheel still holds the 31 days of
-     * the previous month.
+     * The date nearest to the one the wheels point at, moving to the nearest month and day shown in the picked year and month.
+     * Null on a year without any selectable date.
      */
-    private val wheelDate: LocalDate
+    private val pickedDate: LocalDate?
         get() {
-            val month = YearMonth(yearRange.first + yearState.selectedIndex, Month.entries[monthState.selectedIndex])
-            return month.onDay((dayState.selectedIndex + 1).coerceAtMost(month.numberOfDays))
+            val month = months[monthState.selectedIndex].month
+            val day = days[dayState.selectedIndex].day
+            val yearMonth = shownMonthsOf(years[yearState.selectedIndex]).minByOrNull { abs(it.month.ordinal - month.ordinal) }
+                ?: return null
+            return shownDaysOf(yearMonth).minBy { abs(it.day - day) }
         }
 
-    /** Moves the wheels to [date] when it's set, and hands the dates picked on them to [onPick], while the picker is shown. */
-    internal suspend fun syncWheels(onPick: (LocalDate) -> Unit) = coroutineScope {
-        // Jumps to [date] before observing the wheels, because they keep their position while the picker is hidden.
-        if (wheelDate != date) moveWheelsTo(date, ScrollPickerState::select)
-
-        launch { snapshotFlow { date }.collect { if (wheelDate != it) animateWheelsTo(it) } }
-        launch {
-            snapshotFlow { wheelDate }.collect {
-                if (it == date) return@collect
-                onPick(it)
-                // Brings the wheels back even when [onPick] leaves [date] unchanged, in case it rejects the pick.
-                if (wheelDate != date) animateWheelsTo(date)
-            }
+    /** Sets [date] to the dates picked on the wheels, while the picker is shown. */
+    internal suspend fun followWheels() {
+        snapshotFlow { pickedDate }.collect { pickedDate ->
+            // Sends the wheels back to [date] when they point at a year without any selectable date.
+            if (pickedDate == null) moveWheelsTo(date) else date = pickedDate
         }
     }
 
-    private fun animateWheelsTo(date: LocalDate) = moveWheelsTo(date) { selectedIndex = it }
+    private fun shownMonthsOf(year: Int): List<YearMonth> = Month.entries.map { YearMonth(year, it) }.filter { month ->
+        month.days.any(::isShown)
+    }
 
-    private inline fun moveWheelsTo(date: LocalDate, move: ScrollPickerState.(index: Int) -> Unit) {
-        dayState.move(date.day - 1)
-        monthState.move(date.month.ordinal)
-        yearState.move(date.year - yearRange.first)
+    private fun shownDaysOf(month: YearMonth): List<LocalDate> = month.days.filter(::isShown)
+
+    /**
+     * Whether the wheels show [date], even an unselectable one when it's the selected [date]. Otherwise, the wheels have no row
+     * for an unselectable date set from code.
+     */
+    private fun isShown(date: LocalDate): Boolean = date == this.date || isSelectableDate(date)
+
+    private fun moveWheelsTo(date: LocalDate) {
+        yearState.moveTo(years.indexOf(date.year))
+        monthState.moveTo(months.indexOf(date.yearMonth))
+        dayState.moveTo(days.indexOf(date))
     }
 
     companion object {
-        fun Saver(yearRange: IntRange): Saver<DateScrollPickerState, String> = Saver(
+        fun Saver(yearRange: IntRange, isSelectableDate: (LocalDate) -> Boolean): Saver<DateScrollPickerState, String> = Saver(
             save = { it.date.toString() },
-            restore = { DateScrollPickerState(LocalDate.parse(it), yearRange) },
+            restore = { DateScrollPickerState(LocalDate.parse(it), yearRange, isSelectableDate) },
         )
     }
+}
+
+/**
+ * Animates the wheel to [index], leaving a wheel already there alone. Otherwise, the animation stops the wheel being scrolled.
+ */
+private fun ScrollPickerState.moveTo(index: Int) {
+    if (selectedIndex != index) selectedIndex = index
 }
 
 @Preview
@@ -203,6 +213,22 @@ private fun Preview() {
         Scaffold {
             DateScrollPicker(
                 state = rememberDateScrollPickerState(LocalDate(2026, 1, 31), yearRange = 1900..2100),
+                modifier = Modifier
+                    .padding(it)
+                    .padding(top = 56.dp),
+            )
+        }
+    }
+}
+
+@Preview(name = "From December 8th, 2026")
+@Composable
+private fun PreviewSelectableDates() {
+    val startDate = LocalDate(2026, 12, 8)
+    MaterialTheme {
+        Scaffold {
+            DateScrollPicker(
+                state = rememberDateScrollPickerState(startDate, yearRange = 1900..2100) { it >= startDate },
                 modifier = Modifier
                     .padding(it)
                     .padding(top = 56.dp),
