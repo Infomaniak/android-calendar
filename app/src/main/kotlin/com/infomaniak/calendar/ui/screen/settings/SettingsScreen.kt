@@ -56,6 +56,8 @@ import com.infomaniak.designsystem.icons.symbols.Bell
 import com.infomaniak.designsystem.icons.symbols.BubbleLeftText
 import com.infomaniak.designsystem.icons.symbols.BubbleTopRightCircle
 import com.infomaniak.designsystem.icons.symbols.CalendarDots
+import com.infomaniak.designsystem.icons.symbols.CalendarNumberOne
+import com.infomaniak.designsystem.icons.symbols.Clock
 import com.infomaniak.designsystem.icons.symbols.Globe
 import com.infomaniak.designsystem.icons.symbols.Headset
 import kotlinx.datetime.DayOfWeek
@@ -141,7 +143,7 @@ private fun SettingsScreen(
                 text = stringResource(R.string.generalSettingsShowWeekNumbersLabel),
                 checked = { showWeekNumbers() },
                 onCheckedChange = onShowWeekNumbersChange,
-                symbol = EsdsIcons.CalendarDots,
+                symbol = EsdsIcons.CalendarNumberOne,
                 switchType = SwitchType.Switch,
             )
         }
@@ -151,7 +153,7 @@ private fun SettingsScreen(
                 shapes = SettingShape.First,
                 text = stringResource(R.string.generalSettingsDefaultEventDurationLabel),
                 onClick = goToDefaultEventDuration,
-                symbol = EsdsIcons.BubbleTopRightCircle,
+                symbol = EsdsIcons.Clock,
                 supportingText = defaultEventDuration()?.formatDuration(),
             )
 

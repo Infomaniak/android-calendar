@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Moon
 import com.infomaniak.designsystem.icons.symbols.Smartphone
+import com.infomaniak.designsystem.icons.symbols.SmartphoneTablet
 import com.infomaniak.designsystem.icons.symbols.Sun
 import com.infomaniak.designsystem.icons.symbols.Symbol
 import com.infomaniak.core.common.R as RCore
@@ -33,7 +34,7 @@ enum class SettingThemeOption(
     val symbol: Symbol,
     @AppCompatDelegate.NightMode val nightMode: Int,
 ) {
-    System(RCore.string.themeSystem, EsdsIcons.Smartphone, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM),
+    System(RCore.string.themeSystem, EsdsIcons.SmartphoneTablet, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM),
     Light(RCore.string.themeLight, EsdsIcons.Sun, AppCompatDelegate.MODE_NIGHT_NO),
     Dark(RCore.string.themeDark, EsdsIcons.Moon, AppCompatDelegate.MODE_NIGHT_YES);
 
