@@ -25,6 +25,7 @@ import com.infomaniak.calendar.di.AppGraph
 import com.infomaniak.calendar.di.metroAndroidExtensions.MetroApplication
 import com.infomaniak.calendar.utils.CaldavDebugConfig
 import com.infomaniak.calendar.utils.ConfigUtils
+import com.infomaniak.core.auth.AuthConfiguration
 import com.infomaniak.core.common.AssociatedUserDataCleanable
 import com.infomaniak.core.crossapplogin.back.internal.deviceinfo.DeviceInfoUpdateManager
 import com.infomaniak.core.network.NetworkConfiguration
@@ -55,6 +56,11 @@ class MainApplication : Application(), MetroApplication {
             appId = ConfigUtils.safePackage,
             appVersionCode = BuildConfig.VERSION_CODE,
             appVersionName = BuildConfig.VERSION_NAME,
+        )
+        AuthConfiguration.init(
+            clientId = BuildConfig.CLIENT_ID,
+            accessType = null,
+            tokenInterceptorListener = null,
         )
 
         initCaldavClient()
