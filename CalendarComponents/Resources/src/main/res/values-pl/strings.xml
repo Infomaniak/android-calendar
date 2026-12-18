@@ -115,7 +115,7 @@
     <string name="occupiedLabel">Zajęty</string>
     <string name="otherReminderAlarmKindLabel">Typ przypomnienia</string>
     <string name="participateKMeetTitle">Weź udział w kMeet</string>
-    <string name="planningNothingPlanned">Nic zaplanowanego</string>
+    <string name="planningNothingPlanned">Brak wydarzeń</string>
     <string name="privateLabel">Prywatne</string>
     <string name="publicLabel">Publiczne</string>
     <string name="recurrenceEnd">Kończy się</string>
