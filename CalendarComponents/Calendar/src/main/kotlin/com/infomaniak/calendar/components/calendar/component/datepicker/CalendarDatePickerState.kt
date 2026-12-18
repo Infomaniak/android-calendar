@@ -25,22 +25,19 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
-import kotlinx.datetime.todayIn
 import kotlinx.datetime.yearMonth
-import kotlin.time.Clock
 
 /**
  * Creates a [CalendarDatePickerState] that survives configuration changes, like Material's `rememberDatePickerState`.
  *
- * @param initialDisplayedMonth The month shown first, the one of [initialSelectedDate] or else the current one.
+ * @param initialDisplayedMonth The month shown first, the one of [initialSelectedDate] by default.
  */
 @Composable
 fun rememberCalendarDatePickerState(
-    initialSelectedDate: LocalDate? = null,
-    initialDisplayedMonth: YearMonth = initialSelectedDate?.yearMonth ?: Clock.System.todayIn(LocalTimeZone.current).yearMonth,
+    initialSelectedDate: LocalDate,
+    initialDisplayedMonth: YearMonth = initialSelectedDate.yearMonth,
     yearRange: IntRange = CalendarDatePickerDefaults.YearRange,
     selectableDates: SelectableDates = CalendarDatePickerDefaults.AllDates,
 ): CalendarDatePickerState = rememberSaveable(saver = CalendarDatePickerState.Saver(selectableDates)) {
@@ -55,15 +52,15 @@ fun rememberCalendarDatePickerState(
  */
 @Stable
 class CalendarDatePickerState(
-    initialSelectedDate: LocalDate?,
-    initialDisplayedMonth: YearMonth,
+    initialSelectedDate: LocalDate,
+    initialDisplayedMonth: YearMonth = initialSelectedDate.yearMonth,
     val yearRange: IntRange = CalendarDatePickerDefaults.YearRange,
     val selectableDates: SelectableDates = CalendarDatePickerDefaults.AllDates,
 ) {
     // TODO: Reject a date outside of yearRange in a custom setter with require(date.year in yearRange), like
     //  Material's setSelection does, so a pager page can never be asked for a month it doesn't hold.
-    /** The selected date, `null` while nothing is selected. */
-    var selectedDate: LocalDate? by mutableStateOf(initialSelectedDate)
+    /** The selected date */
+    var selectedDate: LocalDate by mutableStateOf(initialSelectedDate)
 
     // TODO: Same require(month.year in yearRange) in a custom setter. Setting it pages the picker there, which is
     //  what the future previous/next arrows of the header do with displayedMonth.plus(1, DateTimeUnit.MONTH).
@@ -75,10 +72,10 @@ class CalendarDatePickerState(
     companion object {
         /** Saves the dates and range only, since [selectableDates] holds code and comes back from the caller. */
         fun Saver(selectableDates: SelectableDates): Saver<CalendarDatePickerState, Any> = listSaver(
-            save = { listOf(it.selectedDate?.toString(), it.displayedMonth.toString(), it.yearRange.first, it.yearRange.last) },
+            save = { listOf(it.selectedDate.toString(), it.displayedMonth.toString(), it.yearRange.first, it.yearRange.last) },
             restore = { saved ->
                 CalendarDatePickerState(
-                    initialSelectedDate = (saved[0] as String?)?.let(LocalDate::parse),
+                    initialSelectedDate = LocalDate.parse(saved[0] as String),
                     initialDisplayedMonth = YearMonth.parse(saved[1] as String),
                     yearRange = saved[2] as Int..saved[3] as Int,
                     selectableDates = selectableDates,
