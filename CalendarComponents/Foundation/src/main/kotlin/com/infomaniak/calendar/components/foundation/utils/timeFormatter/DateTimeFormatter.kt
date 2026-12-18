@@ -44,14 +44,15 @@ private const val SHORT_NUMERIC_DATE_WITH_YEAR_SKELETON = "yMd"
 fun LocalDateTime.formatEventDateTime(
     isAllDay: Boolean = false,
     utcOffset: UtcOffset? = null,
-    currentYear: Int? = null,
-): String = formatEventDateTime(
-    locale = currentLocale(),
-    use24HourFormat = isUsing24HourFormat(),
-    allDayText = if (isAllDay) stringResource(R.string.notificationAllDay) else null,
-    utcOffset = utcOffset,
-    currentYear = currentYear,
-)
+    otherDate: LocalDate = date,
+): String {
+    val locale = currentLocale()
+    if (isAllDay) {
+        val formattedDate = date.formatFullDate(locale, otherDate.year)
+        return joinEventDateAndLabel(formattedDate, stringResource(R.string.notificationAllDay))
+    }
+    return formatEventDateTime(locale, isUsing24HourFormat(), utcOffset, otherDate)
+}
 
 /** `9/17, 05:30PM`, showing the year as well if it's not the current year. */
 @Composable
@@ -108,17 +109,16 @@ fun Duration.formatDuration(): String {
 }
 
 //region Underlying testable logic
-/** `Wednesday, May 20, 2026, 08:00 (GMT+2)` or `Wednesday, May 20, All day` when omitting [currentYear]. */
+/** `Wednesday, May 20, 2026, 08:00` or `Wednesday, May 20, 2026, 08:00 (GMT+2)`. */
 internal fun LocalDateTime.formatEventDateTime(
     locale: Locale,
     use24HourFormat: Boolean,
-    allDayText: String?,
     utcOffset: UtcOffset?,
-    currentYear: Int?,
+    otherDate: LocalDate,
 ): String {
-    val formattedTime = allDayText ?: time.formatTime(locale, use24HourFormat)
-    val result = joinDateAndTime(date.formatFullDate(locale, currentYear), formattedTime, locale)
-    return if (utcOffset == null || allDayText != null) result else result.withOffset(formatZoneOffset(utcOffset, locale))
+    val formattedTime = time.formatTime(locale, use24HourFormat)
+    val result = joinEventDateAndLabel(date.formatFullDate(locale, otherDate.year), formattedTime)
+    return if (utcOffset == null) result else result.withOffset(formatZoneOffset(utcOffset, locale))
 }
 
 /**

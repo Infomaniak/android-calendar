@@ -68,15 +68,15 @@ class RangeFormatterTest {
     }
 
     @Test
-    fun `bounds outside the current year carry it`() {
+    fun `same year bounds omit the year even for future events`() {
         val formatted = formatDateTime("2027-05-20T08:00:00+02:00", "2027-05-21T09:00:00+02:00")
-        assertEquals("Thursday, May 20, 2027, 08:00 - Friday, May 21, 2027, 09:00", formatted)
+        assertEquals("Thursday, May 20, 08:00 - Friday, May 21, 09:00", formatted)
     }
 
     @Test
-    fun `range crossing into the next year carries the year on that bound only`() {
+    fun `range crossing into the next year shows both years`() {
         val formatted = formatDateTime("2026-12-31T23:00:00+01:00", "2027-01-01T01:00:00+01:00")
-        assertEquals("Thursday, December 31, 23:00 - Friday, January 1, 2027, 01:00", formatted)
+        assertEquals("Thursday, December 31, 2026, 23:00 - Friday, January 1, 2027, 01:00", formatted)
     }
 
     @Test
@@ -114,13 +114,13 @@ class RangeFormatterTest {
     }
 
     @Test
-    fun `each shipped locale orders and words the range its own way`() {
+    fun `event ranges use a comma after the localized date`() {
         val expectedPerLanguage = mapOf(
             "de" to "Mittwoch, 20. Mai, 08:00 - 09:00",
             "es" to "Miércoles, 20 de mayo, 08:00 - 09:00",
-            "fi" to "Keskiviikko 20. toukokuuta klo 08:00 - 09:00",
+            "fi" to "Keskiviikko 20. toukokuuta, 08:00 - 09:00",
             "fr" to "Mercredi 20 mai, 08:00 - 09:00",
-            "nl" to "Woensdag 20 mei 08:00 - 09:00",
+            "nl" to "Woensdag 20 mei, 08:00 - 09:00",
             "pt" to "Quarta-feira, 20 de maio, 08:00 - 09:00",
         )
 
@@ -167,9 +167,9 @@ class RangeFormatterTest {
     fun `zoned range words the offset the way each locale does`() {
         val expectedPerLanguage = mapOf(
             "de" to "Mittwoch, 20. Mai, 08:00 (GMT+2) - Donnerstag, 21. Mai, 09:00 (GMT+2)",
-            "fi" to "Keskiviikko 20. toukokuuta klo 08:00 (UTC+2) - Torstai 21. toukokuuta klo 09:00 (UTC+2)",
+            "fi" to "Keskiviikko 20. toukokuuta, 08:00 (UTC+2) - Torstai 21. toukokuuta, 09:00 (UTC+2)",
             "fr" to "Mercredi 20 mai, 08:00 (UTC+2) - Jeudi 21 mai, 09:00 (UTC+2)",
-            "nl" to "Woensdag 20 mei 08:00 (GMT+2) - Donderdag 21 mei 09:00 (GMT+2)",
+            "nl" to "Woensdag 20 mei, 08:00 (GMT+2) - Donderdag 21 mei, 09:00 (GMT+2)",
         )
 
         expectedPerLanguage.forEach { (language, expected) ->
@@ -223,7 +223,6 @@ class RangeFormatterTest {
             end = Instant.parse(end).toLocalDateTime(PARIS),
             locale = locale,
             use24HourFormat = use24HourFormat,
-            currentYear = CURRENT_YEAR,
         )
 
         private fun formatShort(start: String, end: String): String = formatShortDateTimeRange(
@@ -264,7 +263,6 @@ class RangeFormatterTest {
                 endUtcOffset = endTimeZone.offsetAt(endInstant),
                 locale = locale,
                 use24HourFormat = true,
-                currentYear = CURRENT_YEAR,
             )
         }
     }

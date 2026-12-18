@@ -42,15 +42,36 @@ class DateTimeFormatterTest {
     }
 
     @Test
-    fun `event details show the full date for each bound and omit the current year for a single all day event`() {
+    fun `timed event details show the full date and optional offset`() {
         val dateTime = LocalDateTime.parse("2026-05-20T08:00")
-        fun format(allDayText: String? = null, offset: UtcOffset? = null, currentYear: Int? = null) =
-            dateTime.formatEventDateTime(Locale.US, true, allDayText, offset, currentYear)
+        fun format(offset: UtcOffset? = null) = dateTime.formatEventDateTime(Locale.US, true, offset, LocalDate(2027, 1, 1))
 
         assertEquals("Wednesday, May 20, 2026, 08:00", format())
         assertEquals("Wednesday, May 20, 2026, 08:00 (GMT+2)", format(offset = UtcOffset(hours = 2)))
-        assertEquals("Wednesday, May 20, 2026, All day", format("All day"))
-        assertEquals("Wednesday, May 20, All day", format("All day", currentYear = 2026))
+    }
+
+    @Test
+    fun `all day details show the year only when the other date is in another year`() {
+        val dateTime = LocalDateTime.parse("2026-05-20T00:00")
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        activity.setContent {
+            val crossYear = dateTime.formatEventDateTime(isAllDay = true, otherDate = LocalDate(2027, 1, 1))
+            assertEquals("Wednesday, May 20, 2026, All day", crossYear)
+            assertEquals("Wednesday, May 20, All day", dateTime.formatEventDateTime(isAllDay = true))
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "fi")
+    fun `Finnish event details use a comma for both all day and timed events`() {
+        val dateTime = LocalDateTime.parse("2026-05-20T08:00")
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        activity.setContent {
+            val allDay = dateTime.formatEventDateTime(isAllDay = true)
+            assertEquals("Keskiviikko 20. toukokuuta, Koko päivä", allDay)
+        }
+        val timed = dateTime.formatEventDateTime(Locale.forLanguageTag("fi"), true, null, LocalDate(2026, 5, 21))
+        assertEquals("Keskiviikko 20. toukokuuta, 08:00", timed)
     }
 
     @Test

@@ -58,6 +58,9 @@ internal fun localizedFormatter(skeleton: String, locale: Locale): DateTimeForma
     return fixedFormatter(pattern, locale)
 }
 
+/** Event details always use a comma: `Mercredi 20 mai, 08:00` or `Wednesday, May 20, All day`. */
+internal fun joinEventDateAndLabel(date: String, label: String): String = "$date, $label"
+
 /** Joins an already formatted [date] and [time] the way [locale] words it, e.g. `May 20, 08:00` or `20. toukokuuta klo 08:00`. */
 internal fun joinDateAndTime(date: String, time: String, locale: Locale): String {
     val glue = dateTimeGlues.getOrPut(locale) {
