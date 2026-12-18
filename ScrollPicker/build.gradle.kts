@@ -54,7 +54,6 @@ android {
 }
 
 dependencies {
-    implementation(libs.androidx.compose.runtime.saveable)
     implementation(libs.infomaniak.designsystem.foundation)
 
     api(kmpCalendar.kotlinx.datetime)
