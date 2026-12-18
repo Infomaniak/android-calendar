@@ -1,0 +1,23 @@
+name: Setup Maven Central Proxy
+
+description: Redirect Maven Central requests to the Infomaniak Maven proxy in CI.
+
+runs:
+  using: composite
+  steps:
+    - name: Install Maven Central proxy init script
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        GRADLE_HOME="${GRADLE_USER_HOME:-$HOME/.gradle}"
+        INIT_DIR="$GRADLE_HOME/init.d"
+
+        mkdir -p "$INIT_DIR"
+
+        cp "$GITHUB_ACTION_PATH/maven-central-proxy.init.gradle.kts" \
+          "$INIT_DIR/infomaniak-maven-central-proxy.init.gradle.kts"
+
+        echo "INFOMANIAK_MAVEN_PROXY_ENABLED=true" >> "$GITHUB_ENV"
+
+        echo "Maven Central proxy configured successfully."
