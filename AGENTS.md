@@ -77,6 +77,13 @@ android-calendar/
 - **Gradle properties**: `gradle.properties` holds the project-wide Gradle settings (parallel execution, build cache,
   configuration cache). `org.gradle.tooling.parallel=true` (Gradle 9.4+) makes IDE sync build its models in parallel
   explicitly: unset, it follows `org.gradle.parallel`, a fallback Gradle has deprecated.
+- **CI Maven Central proxy**: the `.github/actions/setup-maven-proxy` composite action (used by `android.yml` before the
+  Gradle steps) copies `maven-central-proxy.init.gradle.kts` to `$GRADLE_USER_HOME/init.d/`
+  (`~/.gradle/init.d/` by default) as `infomaniak-maven-central-proxy.init.gradle.kts`, and exports
+  `INFOMANIAK_MAVEN_PROXY_ENABLED=true` to `$GITHUB_ENV`. The init script is an opt-in: only when that variable is `true`
+  does it redirect every Maven Central repository (settings, buildscript and project ones) to the Infomaniak Maven proxy.
+  Local builds are unaffected. Keep the action, the init script and the variable in sync, and use the action in any new
+  workflow that resolves dependencies.
 - **Impact**: Editing `multiplatform-calendar/` or `Core/` affects every consumer of those libraries — changes belong in
   their own repos and PRs.
 
