@@ -22,10 +22,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
@@ -113,8 +115,8 @@ internal fun DateAndTime(
                 style = MaterialTheme.typography.bodyLarge,
             )
         },
-        supportingContent = {
-            if (showZones) {
+        supportingContent = if (showZones) {
+            {
                 Text(
                     text = formatDateTimeRangeWithZone(
                         start = start.atTimeZone,
@@ -125,6 +127,8 @@ internal fun DateAndTime(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
+        } else {
+            null
         },
         modifier = modifier,
     )
@@ -293,7 +297,7 @@ private fun PreviewDateAndTime() {
                 PreviewSectionHeadline("Same day")
                 DateAndTimeComponent(start = Clock.today().atTime(8, 0), end = Clock.today().atTime(9, 0))
                 PreviewSectionHeadline("Same day but different timezones")
-                
+
                 DateAndTimeComponent(
                     start = Clock.today().atTime(8, 0),
                     end = Clock.today().atTime(9, 0),
