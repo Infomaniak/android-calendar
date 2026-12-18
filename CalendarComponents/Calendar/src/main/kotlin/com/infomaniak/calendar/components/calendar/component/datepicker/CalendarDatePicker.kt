@@ -37,9 +37,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
@@ -65,6 +67,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonthRange
+import kotlinx.datetime.yearMonth
 
 private const val CHEVRON_EXPANDED_ROTATION = 90f
 private val HeaderContentColor @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
@@ -140,11 +143,10 @@ private fun CalendarPager(
 
 @Composable
 private fun DatePicker(state: CalendarDatePickerState, modifier: Modifier = Modifier) {
-    DateScrollPicker(
-        state = state.dateScrollPickerState,
-        modifier = modifier.fillMaxWidth(),
-        onDateChange = { if (state.isSelectable(it)) state.selectAndShow(it) },
-    )
+    // Shows the month of the date picked on the wheels in the header, and on the grid once back to it.
+    LaunchedEffect(state) { snapshotFlow { state.selectedDate.yearMonth }.collect { state.displayedMonth = it } }
+
+    DateScrollPicker(state = state.dateScrollPickerState, modifier = modifier.fillMaxWidth())
 }
 
 @Composable
