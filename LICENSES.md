@@ -38,6 +38,8 @@ This file lists the runtime dependencies added to this project along with their 
 | com.google.android.gms:play-services-basement | 18.9.0 | Apache License 2.0 | https://developers.google.com/android/guides/overview |
 | com.google.android.material:material | 1.13.0 | Apache License 2.0 | https://github.com/material-components/material-components-android |
 | com.google.code.gson:gson | 2.13.2 | Apache License 2.0 | https://github.com/google/gson |
+| com.infomaniak.core:TwoFactorAuth.Back.WithUserDb | Core submodule | GPL-3.0-or-later | https://github.com/Infomaniak/android-core/tree/main/TwoFactorAuth/Back/WithUserDb |
+| com.infomaniak.core:TwoFactorAuth.Front | Core submodule | GPL-3.0-or-later | https://github.com/Infomaniak/android-core/tree/main/TwoFactorAuth/Front |
 | com.jakewharton.timber:timber | 5.0.1 | Apache License 2.0 | https://github.com/JakeWharton/timber |
 | com.kizitonwose.calendar:compose-multiplatform | 2.10.1 | Apache License 2.0 | https://github.com/kizitonwose/compose-calendar |
 | com.louiscad.splitties:splitties-appctx | 3.0.0 | Apache License 2.0 | https://github.com/LouisCAD/Splitties |
