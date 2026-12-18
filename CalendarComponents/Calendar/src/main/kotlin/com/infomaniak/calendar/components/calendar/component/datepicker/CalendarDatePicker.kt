@@ -60,6 +60,8 @@ import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.ChevronLeft
 import com.infomaniak.designsystem.icons.symbols.ChevronRight
+import com.infomaniak.scrollpicker.datePicker.DateScrollPicker
+import com.infomaniak.scrollpicker.datePicker.rememberDateScrollPickerState
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -109,7 +111,7 @@ fun CalendarDatePicker(
         AnimatedContent(state.displayMode) {
             when (it) {
                 DisplayMode.Calendar -> CalendarPager(pagerState, months, firstDayOfWeek, state, today)
-                DisplayMode.Picker -> DatePicker()
+                DisplayMode.Picker -> DatePicker(state)
             }
         }
     }
@@ -144,8 +146,12 @@ private fun CalendarPager(
 }
 
 @Composable
-private fun DatePicker(modifier: Modifier = Modifier) {
-
+private fun DatePicker(state: CalendarDatePickerState, modifier: Modifier = Modifier) {
+    // TODO: Use CalendarDatePickerState.yearRange
+    DateScrollPicker(
+        state = rememberDateScrollPickerState(state.selectedDate.day, state.selectedDate.month, state.selectedDate.year),
+        modifier = modifier,
+    )
 }
 
 @Composable
