@@ -25,10 +25,7 @@ import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
-import kotlinx.datetime.toKotlinTimeZone
 import kotlinx.datetime.toLocalDateTime
-import java.time.ZoneId
-import java.time.ZoneOffset
 import java.util.Locale
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -42,14 +39,12 @@ fun formatTimeRange(start: Instant, end: Instant, timeZone: TimeZone = LocalTime
     return formatTimeRange(start, end, currentLocale(), timeZone, isUsing24HourFormat())
 }
 
-/** `Wednesday, May 20, 08:00 - 09:00`, repeating the date on the end when the range spans several days. */
+/** `Wednesday, May 20, 08:00 - 09:00`, showing both years only when the range crosses years. */
 @Composable
 fun formatDateTimeRange(
     start: LocalDateTime,
     end: LocalDateTime,
-    timeZone: TimeZone = LocalTimeZone.current,
-    currentYear: Int = Clock.today(timeZone).year,
-): String = formatDateTimeRange(start, end, currentLocale(), isUsing24HourFormat(), currentYear)
+): String = formatDateTimeRange(start, end, currentLocale(), isUsing24HourFormat())
 
 /**
  * `Wednesday, May 20, 08:00 - 09:00 (GMT+2)`, dropping the date when the range is on a single day, and repeating the offset on
@@ -62,7 +57,6 @@ fun formatDateTimeRangeWithZone(
     startUtcOffset: UtcOffset,
     end: LocalDateTime,
     endUtcOffset: UtcOffset,
-    currentYear: Int = Clock.today(ZoneId.ofOffset("UTC", ZoneOffset.ofTotalSeconds(startUtcOffset.totalSeconds)).toKotlinTimeZone()).year,
 ): String = formatDateTimeRangeWithZone(
     start = start,
     startUtcOffset = startUtcOffset,
@@ -70,7 +64,6 @@ fun formatDateTimeRangeWithZone(
     endUtcOffset = endUtcOffset,
     locale = currentLocale(),
     use24HourFormat = isUsing24HourFormat(),
-    currentYear = currentYear,
 )
 
 /** `Wednesday, May 20 - Friday, May 22`, or a single date when both bounds land on the same day. Both are inclusive. */
@@ -158,14 +151,12 @@ internal fun formatDateTimeRange(
     end: LocalDateTime,
     locale: Locale,
     use24HourFormat: Boolean,
-    currentYear: Int,
 ): String = assembleDateTimeRange(
     start = start,
     end = end,
     formattedStartTime = start.time.formatTime(locale, use24HourFormat),
     formattedEndTime = end.time.formatTime(locale, use24HourFormat),
     locale = locale,
-    currentYear = currentYear,
 )
 
 internal fun formatDateTimeRangeWithZone(
@@ -175,7 +166,6 @@ internal fun formatDateTimeRangeWithZone(
     endUtcOffset: UtcOffset,
     locale: Locale,
     use24HourFormat: Boolean,
-    currentYear: Int,
 ): String {
     val startTime = start.time.formatTime(locale, use24HourFormat)
     val endTime = end.time.formatTime(locale, use24HourFormat)
@@ -188,7 +178,7 @@ internal fun formatDateTimeRangeWithZone(
     fun assembleDateTimeRangeWithZone(formattedStartTime: String, formattedEndTime: String): String = if (isSingleDay) {
         joinRange(formattedStartTime, formattedEndTime)
     } else {
-        assembleDateTimeRange(start, end, formattedStartTime, formattedEndTime, locale, currentYear)
+        assembleDateTimeRange(start, end, formattedStartTime, formattedEndTime, locale)
     }
 
     return if (showSingleUtcOffset) {
@@ -208,14 +198,13 @@ private fun assembleDateTimeRange(
     formattedStartTime: String,
     formattedEndTime: String,
     locale: Locale,
-    currentYear: Int,
 ): String {
-    fun LocalDateTime.withFormattedTime(formattedTime: String): String {
-        return joinDateAndTime(date.formatFullDate(locale, currentYear), formattedTime, locale)
+    val formattedStart = joinEventDateAndLabel(start.date.formatFullDate(locale, end.year), formattedStartTime)
+    val formattedEnd = if (start.date == end.date) {
+        formattedEndTime
+    } else {
+        joinEventDateAndLabel(end.date.formatFullDate(locale, start.year), formattedEndTime)
     }
-
-    val formattedStart = start.withFormattedTime(formattedStartTime)
-    val formattedEnd = if (start.date == end.date) formattedEndTime else end.withFormattedTime(formattedEndTime)
 
     return joinRange(formattedStart, formattedEnd)
 }
@@ -233,4 +222,4 @@ internal fun formatDateRange(startDate: LocalDate, endDate: LocalDate, locale: L
 
 private fun joinRange(start: String, end: String) = start + RANGE_SEPARATOR + end
 
-private fun String.withOffset(offset: String) = "$this ($offset)"
+internal fun String.withOffset(offset: String) = "$this ($offset)"
