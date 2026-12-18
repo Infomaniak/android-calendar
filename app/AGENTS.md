@@ -149,8 +149,8 @@ app/
   before observing registration changes. The Metro `RegisterUserDeviceWorker` syncs the token and topics for each
   eligible account; include the approval topic only while the channel and app notifications are enabled.
   `AccountUtils` uses the application's cleanup list to reset account registration on add/remove. The FCM service
-  forwards approval messages to the same `TwoFactorAuthManager` as `MainActivity`. With no Calendar Firebase config,
-  registration is skipped and queued registration work is cancelled; polling and local reminders are unchanged.
+  forwards approval messages to the same `TwoFactorAuthManager` as `MainActivity`. The Calendar Firebase config is
+  `src/standard/google-services.json`; `fdroid` has none and no Firebase SDK.
 - **Theme preference**: `MainApplication` mirrors `SettingsDataValues.theme` into `AppCompatDelegate.setDefaultNightMode`,
   so `-night` resources (e.g. onboarding illustrations) and the AppCompat login activities follow the same mode as
   `CalendarTheme`. `MainActivity` must stay an `AppCompatActivity` for this override to reach its configuration. It

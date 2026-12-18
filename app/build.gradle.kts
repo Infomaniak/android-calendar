@@ -15,8 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import com.google.gms.googleservices.GoogleServicesPlugin
-import com.google.gms.googleservices.GoogleServicesPlugin.GoogleServicesPluginConfig
+import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
@@ -27,15 +26,12 @@ plugins {
     alias(core.plugins.kotlin.serialization)
     alias(core.plugins.sentry.plugin)
     alias(kmpCalendar.plugins.metro)
-    alias(core.plugins.google.services) apply false
+    alias(core.plugins.google.services)
 }
 
-if (file("src/standard/google-services.json").isFile) {
-    apply<GoogleServicesPlugin>()
-    configure<GoogleServicesPluginConfig> {
-        // The plugin adds a task to every variant, but only standard has a config file.
-        missingGoogleServicesStrategy = GoogleServicesPlugin.MissingGoogleServicesStrategy.IGNORE
-    }
+googleServices {
+    // The plugin adds a task to every variant, but only standard has a config file.
+    missingGoogleServicesStrategy = MissingGoogleServicesStrategy.IGNORE
 }
 
 val appCompileSdk: Int by rootProject.extra
