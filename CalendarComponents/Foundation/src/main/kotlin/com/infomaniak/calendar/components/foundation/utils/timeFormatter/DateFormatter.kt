@@ -117,8 +117,8 @@ fun LocalDate.formatWidgetShortDay(locale: Locale): String {
 //endregion
 
 //region Underlying testable logic
-internal fun LocalDate.formatFullDate(locale: Locale, currentYear: Int?): String {
-    return format(if (year == currentYear) FULL_DATE_SKELETON else FULL_DATE_WITH_YEAR_SKELETON, locale)
+internal fun LocalDate.formatFullDate(locale: Locale, referenceYear: Int): String {
+    return format(if (year == referenceYear) FULL_DATE_SKELETON else FULL_DATE_WITH_YEAR_SKELETON, locale)
 }
 
 /** `Nov 20`, or `Nov 20, 2027` outside of [currentYear]. */

@@ -52,7 +52,6 @@ import com.infomaniak.calendar.components.eventdetail.state.DateAndTimeState
 import com.infomaniak.calendar.components.eventdetail.state.rememberDateAndTimeState
 import com.infomaniak.calendar.components.eventdetail.state.rememberTimeSession
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
-import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDateTimeRange
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDateTimeRangeWithZone
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatEventDateTime
@@ -91,8 +90,8 @@ internal fun DateAndTime(
             colors = CustomColors.EventFormItemColors,
             content = {
                 Column(verticalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.xl)) {
-                    DateAndTimeBound(start, isStart = true, isAllDay = isAllDay, showZones = showZones)
-                    DateAndTimeBound(end, isStart = false, isAllDay = isAllDay, showZones = showZones)
+                    DateAndTimeBound(start, end, isStart = true, isAllDay = isAllDay, showZones = showZones)
+                    DateAndTimeBound(end, start, isStart = false, isAllDay = isAllDay, showZones = showZones)
                 }
             },
             modifier = modifier,
@@ -107,7 +106,7 @@ internal fun DateAndTime(
         content = {
             Text(
                 text = if (isAllDay) {
-                    localStart.formatEventDateTime(isAllDay = true, currentYear = Clock.today(LocalTimeZone.current).year)
+                    localStart.formatEventDateTime(isAllDay = true)
                 } else {
                     formatDateTimeRange(localStart, localEnd)
                 },
@@ -132,7 +131,13 @@ internal fun DateAndTime(
 }
 
 @Composable
-private fun DateAndTimeBound(timing: EventDetailTiming, isStart: Boolean, isAllDay: Boolean, showZones: Boolean) {
+private fun DateAndTimeBound(
+    timing: EventDetailTiming,
+    other: EventDetailTiming,
+    isStart: Boolean,
+    isAllDay: Boolean,
+    showZones: Boolean,
+) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
@@ -149,12 +154,15 @@ private fun DateAndTimeBound(timing: EventDetailTiming, isStart: Boolean, isAllD
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = timing.atLocale.formatEventDateTime(isAllDay = isAllDay),
+                text = timing.atLocale.formatEventDateTime(isAllDay = isAllDay, otherDate = other.atLocale.date),
                 style = MaterialTheme.typography.bodyLarge,
             )
             if (showZones && timing is EventDetailTiming.Precise) {
                 Text(
-                    text = timing.atTimeZone.formatEventDateTime(utcOffset = timing.utcOffsetAtTimeZone),
+                    text = timing.atTimeZone.formatEventDateTime(
+                        utcOffset = timing.utcOffsetAtTimeZone,
+                        otherDate = other.atTimeZone.date,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
