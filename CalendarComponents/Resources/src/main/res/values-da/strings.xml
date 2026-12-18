@@ -59,7 +59,11 @@
     <string name="contentDescriptionHasKMeetLink">Indeholder et kMeet-link</string>
     <string name="contentDescriptionHasLocation">Har en placering</string>
     <string name="contentDescriptionHasRoom">Har et reserveret lokale</string>
+    <string name="contentDescriptionNextMonth">Næste måned</string>
+    <string name="contentDescriptionPreviousMonth">Forrige måned</string>
     <string name="contentDescriptionSearch">Søg</string>
+    <string name="contentDescriptionSwitchToCalendarInput">Skift til kalendervælger</string>
+    <string name="contentDescriptionSwitchToWheelInput">Skift til hjulvælger</string>
     <string name="contentDescriptionToday">I dag</string>
     <string name="customAlarmLabel">Brugerdefineret</string>
     <plurals name="dayAmount">

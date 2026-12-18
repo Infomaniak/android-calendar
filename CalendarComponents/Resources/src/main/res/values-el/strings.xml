@@ -59,7 +59,11 @@
     <string name="contentDescriptionHasKMeetLink">Διαθέτει σύνδεσμο kMeet</string>
     <string name="contentDescriptionHasLocation">Έχει τοποθεσία</string>
     <string name="contentDescriptionHasRoom">Έχει κρατημένη αίθουσα</string>
+    <string name="contentDescriptionNextMonth">Επόμενος μήνας</string>
+    <string name="contentDescriptionPreviousMonth">Προηγούμενος μήνας</string>
     <string name="contentDescriptionSearch">Αναζήτηση</string>
+    <string name="contentDescriptionSwitchToCalendarInput">Εναλλαγή σε εισαγωγή με ημερολόγιο</string>
+    <string name="contentDescriptionSwitchToWheelInput">Εναλλαγή σε εισαγωγή με τροχό</string>
     <string name="contentDescriptionToday">Σήμερα</string>
     <string name="customAlarmLabel">Προσαρμοσμένο</string>
     <plurals name="dayAmount">

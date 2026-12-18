@@ -57,6 +57,7 @@ class CalendarDatePickerState(
     initialDisplayedMonth: YearMonth = initialSelectedDate.yearMonth,
     val yearRange: IntRange = CalendarDatePickerDefaults.YearRange,
     val selectableDates: SelectableDates = CalendarDatePickerDefaults.AllDates,
+    displayMode: DisplayMode = CalendarDatePickerDefaults.Mode,
 ) {
     /** The months of [yearRange], one per page of the picker. */
     internal val months = YearMonth(yearRange.first, Month.JANUARY)..YearMonth(yearRange.last, Month.DECEMBER)
@@ -79,20 +80,36 @@ class CalendarDatePickerState(
             _displayedMonth = month.coerceIn(months)
         }
 
+    /** Whether the component shows the calendar grid or the [ScrollPicker]s */
+    var displayMode: DisplayMode by mutableStateOf(displayMode)
+
     companion object {
-        /** Saves the dates and range only, since [selectableDates] holds code and comes back from the caller. */
+        /** Saves everything but [selectableDates], which holds code and comes back from the caller. */
         fun Saver(selectableDates: SelectableDates): Saver<CalendarDatePickerState, Any> = listSaver(
-            save = { listOf(it.selectedDate.toString(), it.displayedMonth.toString(), it.yearRange.first, it.yearRange.last) },
+            save = {
+                listOf(
+                    it.selectedDate.toString(),
+                    it.displayedMonth.toString(),
+                    it.yearRange.first,
+                    it.yearRange.last,
+                    it.displayMode.name,
+                )
+            },
             restore = { saved ->
                 CalendarDatePickerState(
                     initialSelectedDate = LocalDate.parse(saved[0] as String),
                     initialDisplayedMonth = YearMonth.parse(saved[1] as String),
                     yearRange = saved[2] as Int..saved[3] as Int,
                     selectableDates = selectableDates,
+                    displayMode = DisplayMode.valueOf(saved[4] as String),
                 )
             },
         )
     }
+}
+
+enum class DisplayMode {
+    Calendar, Picker
 }
 
 /** Whether the user may pick [date], which takes both [CalendarDatePickerState.yearRange] and its selectable dates. */
