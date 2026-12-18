@@ -22,7 +22,10 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.infomaniak.calendar.MainApplication
 import com.infomaniak.core.notifications.registration.NotificationsRegistrationManager
+import com.infomaniak.core.auth.models.user.User
 import com.infomaniak.core.twofactorauth.back.notifications.TwoFactorAuthNotifications
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 class CalendarMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
@@ -36,10 +39,23 @@ class CalendarMessagingService : FirebaseMessagingService() {
             return
         }
 
-        (application as MainApplication).appGraph.twoFactorAuthManager.onApprovalChallengePushed(
+        val appGraph = (application as MainApplication).appGraph
+        val connectedUsers = runBlocking { appGraph.accountUtils.users.first() }
+        if (!data.isForConnectedAccount(connectedUsers)) {
+            Log.w("CalendarApprovalPush", "Ignoring an approval push for an unknown or disconnected account.")
+            return
+        }
+
+        appGraph.twoFactorAuthManager.onApprovalChallengePushed(
             remoteMessageData = data,
             remoteMessageSentTimeUtcMillis = message.sentTime,
             remoteMessageTimeToLiveSeconds = message.ttl,
         )
     }
+}
+
+/** A push queued before a logout can arrive afterwards: only accounts still connected can resolve its challenge. */
+internal fun Map<String, String>.isForConnectedAccount(connectedUsers: List<User>): Boolean {
+    val userId = this["user_id"]?.toIntOrNull() ?: return false
+    return connectedUsers.any { it.id == userId && !it.apiToken.isTemporary }
 }
