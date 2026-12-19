@@ -18,18 +18,24 @@
 package com.infomaniak.calendar.manager
 
 import androidx.annotation.StringRes
+import com.infomaniak.calendar.MainApplication
 import com.infomaniak.calendar.R
 import com.infomaniak.calendar.utils.account.AccountUtils
 import com.infomaniak.calendar.utils.account.accountId
 import com.infomaniak.calendar.utils.discardOnCooldown
 import com.infomaniak.core.auth.models.user.User
 import com.infomaniak.core.common.cancellable
+import com.infomaniak.multiplatform_calendar.core.domain.model.exceptions.CalendarSdkException
+import com.infomaniak.multiplatform_calendar.core.domain.model.sync.SyncOutcome
+import com.infomaniak.multiplatform_calendar.core.domain.model.sync.SyncPolicy
 import com.infomaniak.multiplatform_calendar.core.managers.CalendarManager
+import com.infomaniak.multiplatform_calendar.data.remote.caldav.CaldavHttpException
 import com.infomaniak.multiplatform_calendar.data.remote.caldav.RustNetworkException
 import com.infomaniak.multiplatform_core.account.domain.model.AccountId
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -60,6 +66,7 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -94,19 +101,35 @@ class SyncEventsManager @Inject constructor(
     }
 
     /**
-     * Must be called once the stored accounts are registered in the KMP layer. Loads the events around the visible date and
-     * synchronizes right away when an account is added, bypassing the cooldown of [requestSync].
+     * Waits until stored accounts are registered in KMP, then observes account changes and foreground requests.
+     *
+     * [MainApplication] calls this once for the application lifetime.
      */
     fun startObserving(scope: CoroutineScope) {
         scope.launch {
-            val accountIds = accountUtils.users.map { users -> users.mapTo(mutableSetOf(), User::accountId) }
-            syncOnAccountChanges(
-                accountIds = accountIds,
-                syncRequests = syncRequests,
-                loadRange = { loadCurrentMonths(visibleDateManager.visibleDate.value) },
-                sync = ::syncEvents,
+            observeSyncAfterAccountsReady(
+                accountsReady = accountUtils.storedAccountsInitialized,
+                observe = {
+                    val accountIds = accountUtils.users.map { users ->
+                        users.mapTo(mutableSetOf(), User::accountId)
+                    }
+                    syncOnAccountChanges(
+                        accountIds = accountIds,
+                        syncRequests = syncRequests,
+                        loadRange = { loadCurrentMonths(visibleDateManager.visibleDate.value) },
+                        sync = ::syncEvents,
+                    )
+                },
             )
         }
+    }
+
+    suspend fun syncPeriodically(): PeriodicSyncOutcome {
+        return runPeriodicSync(
+            initializeAccounts = accountUtils::awaitStoredAccountsInitialization,
+            hasConnectedAccounts = { accountUtils.users.first().isNotEmpty() },
+            syncEvents = { calendarManager.syncEvents(policy = SyncPolicy.SkipIfRunning) },
+        )
     }
 
     /** Replaces the range download still running, if any. The mutex lets it reset the loading state before this one starts. */
@@ -145,7 +168,7 @@ class SyncEventsManager @Inject constructor(
     }
 
     private suspend fun syncEvents() = runCatching {
-        calendarManager.syncEvents()
+        calendarManager.syncEvents(policy = SyncPolicy.Conflate)
     }.cancellable().onFailure {
         _loadingError.trySend(it.toSyncError())
     }
@@ -169,6 +192,73 @@ class SyncEventsManager @Inject constructor(
         private val LOADING_INDICATOR_DELAY = 600.milliseconds
     }
 }
+
+internal suspend fun observeSyncAfterAccountsReady(
+    accountsReady: Flow<Boolean>,
+    observe: suspend () -> Unit,
+) {
+    accountsReady.first { it }
+    observe()
+}
+
+enum class PeriodicSyncOutcome {
+    Success,
+    Failure,
+    Retry,
+}
+
+internal suspend fun runPeriodicSync(
+    initializeAccounts: suspend () -> Result<Unit>,
+    hasConnectedAccounts: suspend () -> Boolean,
+    syncEvents: suspend () -> SyncOutcome,
+): PeriodicSyncOutcome {
+    initializeAccounts().exceptionOrNull()?.let { exception ->
+        if (exception is CancellationException) throw exception
+        return exception.toPeriodicSyncOutcome()
+    }
+    try {
+        if (!hasConnectedAccounts()) return PeriodicSyncOutcome.Success
+    } catch (exception: Throwable) {
+        return exception.toPeriodicSyncOutcome()
+    }
+
+    return try {
+        when (syncEvents()) {
+            SyncOutcome.Completed,
+            SyncOutcome.SkippedAlreadyRunning -> PeriodicSyncOutcome.Success
+        }
+    } catch (exception: CalendarSdkException) {
+        exception.toPeriodicSyncOutcome()
+    }
+}
+
+internal fun Throwable.toPeriodicSyncOutcome(): PeriodicSyncOutcome = when (this) {
+    is CancellationException -> throw this
+    else -> {
+        val causes = ArrayList<Throwable>(MAX_PERIODIC_SYNC_CAUSE_DEPTH)
+        var current: Throwable? = this
+        repeat(MAX_PERIODIC_SYNC_CAUSE_DEPTH) {
+            val cause = current ?: return@repeat
+            causes += cause
+            current = cause.cause
+        }
+        causes.filterIsInstance<CancellationException>().firstOrNull()?.let { throw it }
+        causes.filterIsInstance<Error>().firstOrNull()?.let { throw it }
+
+        if (causes.any { it.isTransientSyncCause }) {
+            PeriodicSyncOutcome.Retry
+        } else {
+            PeriodicSyncOutcome.Failure
+        }
+    }
+}
+
+private val Throwable.isTransientSyncCause: Boolean
+    get() = this is RustNetworkException ||
+            this is IOException ||
+            this is CaldavHttpException && (statusCode == 408 || statusCode == 429 || statusCode in 500..599)
+
+private const val MAX_PERIODIC_SYNC_CAUSE_DEPTH = 4
 
 private sealed interface SyncTrigger {
     data object Foreground : SyncTrigger

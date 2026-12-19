@@ -25,20 +25,22 @@ import com.infomaniak.calendar.di.AppGraph
 import com.infomaniak.calendar.di.metroAndroidExtensions.MetroApplication
 import com.infomaniak.calendar.utils.CaldavDebugConfig
 import com.infomaniak.calendar.utils.ConfigUtils
+import com.infomaniak.calendar.worker.SyncEventsWorker
 import com.infomaniak.core.common.AssociatedUserDataCleanable
 import com.infomaniak.core.crossapplogin.back.internal.deviceinfo.DeviceInfoUpdateManager
 import com.infomaniak.core.network.NetworkConfiguration
 import com.infomaniak.core.sentry.SentryConfig.configureSentry
+import com.infomaniak.core.sentry.SentryLog
 import com.infomaniak.multiplatform_calendar.data.remote.caldav.CaldavClientConfig
 import com.infomaniak.multiplatform_calendar.data.remote.caldav.configureCaldavClient
 import dev.zacsweers.metro.createGraphFactory
 import io.sentry.Sentry
-import io.sentry.protocol.User as SentryUser
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import io.sentry.protocol.User as SentryUser
 
 class MainApplication : Application(), MetroApplication {
     override val appGraph by lazy { createGraphFactory<AppGraph.Factory>().create(applicationContext) }
@@ -68,7 +70,9 @@ class MainApplication : Application(), MetroApplication {
         appGraph.alarmScheduler.startObserving(applicationScope)
         appGraph.nextEventWidgetUpdater.startObserving(applicationScope)
 
+        appGraph.syncEventsManager.startObserving(applicationScope)
         initStoredAccounts()
+        SyncEventsWorker.schedule(this)
         appGraph.cachedCalendarManager // Start loading calendars now so they're ready before any screen needs them
         applySettingThemeToSystem()
     }
@@ -82,8 +86,9 @@ class MainApplication : Application(), MetroApplication {
 
     private fun initStoredAccounts() {
         applicationScope.launch {
-            appGraph.accountUtils.initStoredAccounts()
-            appGraph.syncEventsManager.startObserving(this)
+            appGraph.accountUtils.awaitStoredAccountsInitialization().onFailure {
+                SentryLog.e(TAG, "Failed to initialize stored accounts", it)
+            }
         }
     }
 
@@ -147,6 +152,8 @@ class MainApplication : Application(), MetroApplication {
     }
 
     companion object {
+        private const val TAG = "MainApplication"
+
         @JvmStatic
         val userDataCleanableList: List<AssociatedUserDataCleanable> = listOf(DeviceInfoUpdateManager)
     }
