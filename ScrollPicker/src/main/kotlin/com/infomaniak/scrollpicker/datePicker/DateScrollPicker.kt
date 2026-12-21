@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -38,11 +39,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.infomaniak.scrollpicker.R
 import com.infomaniak.scrollpicker.ScrollPicker
 import com.infomaniak.scrollpicker.ScrollPickerDefaults
+import com.infomaniak.scrollpicker.ScrollPickerGroupState
 import com.infomaniak.scrollpicker.ScrollPickerState
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
@@ -78,6 +82,9 @@ private fun DayPicker(state: DateScrollPickerState, modifier: Modifier = Modifie
         loop = true,
         modifier = modifier,
         itemLabel = { it.day.toString() },
+        onInput = { text -> text.toIntOrNull()?.let { day -> state.days.firstOrNull { it.day == day } } },
+        // Skips the month wheel, which takes no input, to chain straight to the year.
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
     )
 }
 
@@ -105,6 +112,8 @@ private fun YearPicker(state: DateScrollPickerState, modifier: Modifier = Modifi
         state = state.yearState,
         contentDescription = pluralStringResource(R.plurals.unitYears, 1),
         modifier = modifier,
+        onInput = String::toIntOrNull,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
     )
 }
 
@@ -147,7 +156,7 @@ class DateScrollPickerState(
     /** Skips the days of the years [SelectableDates.isSelectableYear] rules out, which would otherwise all be checked. */
     private val selectableYears: List<Int> = yearRange.filter { year ->
         selectableDates.isSelectableYear(year) &&
-            Month.entries.any { month -> YearMonth(year, month).days.any(selectableDates::isSelectableDate) }
+                Month.entries.any { month -> YearMonth(year, month).days.any(selectableDates::isSelectableDate) }
     }
 
     internal val years: List<Int> by derivedStateOf {
@@ -156,9 +165,11 @@ class DateScrollPickerState(
     internal val months: List<YearMonth> by derivedStateOf { shownMonthsOf(date.year) }
     internal val days: List<LocalDate> by derivedStateOf { shownDaysOf(date.yearMonth) }
 
-    internal val yearState = ScrollPickerState(initialIndex = years.indexOf(_date.year))
-    internal val monthState = ScrollPickerState(initialIndex = months.indexOf(_date.yearMonth))
-    internal val dayState = ScrollPickerState(initialIndex = days.indexOf(_date))
+    private val group = ScrollPickerGroupState()
+
+    internal val yearState = ScrollPickerState(initialIndex = years.indexOf(_date.year), group = group)
+    internal val monthState = ScrollPickerState(initialIndex = months.indexOf(_date.yearMonth), group = group)
+    internal val dayState = ScrollPickerState(initialIndex = days.indexOf(_date), group = group)
 
     /** The date nearest to the one the wheels point at, moving to the nearest month and day shown in the picked year and month. */
     private val pickedDate: LocalDate

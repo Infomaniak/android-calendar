@@ -293,8 +293,9 @@ range before the input, so a prefix's corrections (the `1` of `12`) don't remain
 of that date's month and year allowed by its `SelectableDates` (like Material's: `isSelectableDate`, and `isSelectableYear`
 ruling out a whole year), and a pick lands on the nearest of them; the month wheel only
 loops while it shows all 12 months. The year wheel likewise only shows the years with a selectable date (and the selected
-date's own); `isSelectableYear` lets it skip checking the days of the years it rules out. There is no change
-callback: callers observe `date`.
+date's own); `isSelectableYear` lets it skip checking the days of the years it rules out. The day and year wheels accept
+typed input (only of shown values), the day chaining to the year; the three wheels share a group, exposed as `isEditing`.
+There is no change callback: callers observe `date`.
 
 ## Key Integration Points
 
