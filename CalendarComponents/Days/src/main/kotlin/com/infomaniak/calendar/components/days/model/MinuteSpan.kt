@@ -24,17 +24,20 @@ import kotlin.math.roundToInt
 @Immutable
 internal data class MinuteSpan(val start: Int, val end: Int)
 
+/** The multiple of [step] nearest to [minute]: `45` for 38 by 15 minutes. */
+internal fun snapToStep(minute: Float, step: Int): Int = (minute / step).roundToInt() * step
+
 internal fun MinuteSpan.toRange(): ClosedFloatingPointRange<Float> = start.toFloat()..end.toFloat()
 
 /** The span a long press at [pressedMinute] draws from the nearest [step]: `08:45 - 09:45` at 8:38 by 15 minutes. */
 internal fun newEventSpan(pressedMinute: Float, duration: Int, minDuration: Int, step: Int): MinuteSpan {
-    val start = ((pressedMinute / step).roundToInt() * step).coerceIn(0, MINUTES_PER_DAY - minDuration)
+    val start = snapToStep(pressedMinute, step).coerceIn(0, MINUTES_PER_DAY - minDuration)
     return MinuteSpan(start, (start + maxOf(duration, minDuration)).coerceAtMost(MINUTES_PER_DAY))
 }
 
 /** This span stretched to the [step] nearest to [fingerMinute]: `07:30 - 09:00` from `08:00 - 09:00` dragged to 7:34. */
 internal fun MinuteSpan.stretchedTo(fingerMinute: Float, step: Int): MinuteSpan {
-    val edge = ((fingerMinute / step).roundToInt() * step).coerceIn(0, MINUTES_PER_DAY)
+    val edge = snapToStep(fingerMinute, step).coerceIn(0, MINUTES_PER_DAY)
     return MinuteSpan(minOf(start, edge), maxOf(end, edge))
 }
 

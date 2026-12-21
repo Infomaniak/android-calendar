@@ -112,11 +112,11 @@ import kotlinx.datetime.plus
  * @param eventTextOverflow How the events' texts are cut. Narrow columns show more of them with
  * [TextOverflow.Clip], the ellipsis taking the room of the letters it replaces.
  * @param onEventMoved Called when an event held up by a long press, timed or all-day, is dragged and
- * dropped: on an hour grid, an [EventMove.Timed] starting on the day under the finger at the quarter of an
- * hour nearest to the card's top; on the all-day events, an [EventMove.AllDay] starting on the day under the
+ * dropped: on an hour grid, an [EventMove.Timed] starting on the day under the finger at the
+ * [TimelineDefaults.EventTimeStep] nearest to the card's top; on the all-day events, an [EventMove.AllDay] starting on the day under the
  * finger. Whichever of its days is grabbed, the dragged card is the event's first day, its start under the finger.
  * @param newEventDuration How long the event drawn by a long press on an empty spot of a day's hour grid, starting on
- * the quarter of an hour nearest to the press, first lasts. Null to leave the grid alone, e.g. while it is unknown.
+ * the [TimelineDefaults.EventTimeStep] nearest to the press, first lasts. Null to leave the grid alone, e.g. while it is unknown.
  * @param onTimeSlotDrawn Called when that long press lifts after dragging the event's edge up or down.
  */
 @Composable

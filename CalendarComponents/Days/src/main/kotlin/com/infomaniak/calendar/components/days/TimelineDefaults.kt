@@ -41,8 +41,8 @@ object TimelineDefaults {
     val EventMinDuration: Duration = 15.minutes
 
     /**
-     * The grid a new event's start and dragged edges snap to, counted from midnight: pressed at 11:44, it starts at 11:45,
-     * and from 10:40, it grows to 10:45.
+     * The grid a new event's start and dragged edges, and a dropped event's start, snap to, counted from midnight: pressed
+     * at 11:44, it starts at 11:45, and from 10:40, it grows to 10:45.
      */
     val EventTimeStep: Duration = 15.minutes
 
