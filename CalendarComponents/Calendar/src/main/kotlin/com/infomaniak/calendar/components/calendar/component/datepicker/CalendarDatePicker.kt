@@ -71,6 +71,7 @@ import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.ChevronLeft
 import com.infomaniak.designsystem.icons.symbols.ChevronRight
 import com.infomaniak.scrollpicker.datePicker.DateScrollPicker
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -165,8 +166,11 @@ private fun CalendarPager(
 
 @Composable
 private fun DatePicker(state: CalendarDatePickerState, modifier: Modifier = Modifier) {
-    // Shows the month of the date picked on the wheels in the header, and on the grid once back to it.
-    LaunchedEffect(state) { snapshotFlow { state.selectedDate.yearMonth }.collect { state.displayedMonth = it } }
+    // Shows the month of the date picked on the wheels in the header, and on the grid once back to it. Skips the current
+    // month, so opening the wheels keeps the month paged to.
+    LaunchedEffect(state) {
+        snapshotFlow { state.selectedDate.yearMonth }.drop(1).collect { state.displayedMonth = it }
+    }
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         DateScrollPicker(state = state.dateScrollPickerState, modifier = Modifier.fillMaxWidth())
