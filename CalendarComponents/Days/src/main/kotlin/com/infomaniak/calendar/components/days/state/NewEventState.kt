@@ -52,11 +52,11 @@ internal fun rememberNewEventState(duration: Duration?, onDrawn: (TimeSlot) -> U
 /** The new event a long press on an empty spot of the hour grid draws, until the finger lifts. */
 @Stable
 internal class NewEventState(
-    draft: MutableState<NewEventDraft?>,
+    draftState: MutableState<NewEventDraft?>,
     private val duration: State<Duration>,
     private val onDrawn: State<(TimeSlot) -> Unit>,
 ) {
-    var draft by draft
+    var draft by draftState
         private set
 
     val isDrawing by derivedStateOf { draft != null }
