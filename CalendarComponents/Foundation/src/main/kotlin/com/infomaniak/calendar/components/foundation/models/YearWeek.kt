@@ -27,9 +27,7 @@ import kotlinx.datetime.toJavaDayOfWeek
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
 import kotlinx.parcelize.Parcelize
-import java.time.format.TextStyle
 import java.time.temporal.WeekFields
-import java.util.Locale
 
 private const val DAYS_IN_WEEK = 7
 
@@ -37,10 +35,8 @@ private const val DAYS_IN_WEEK = 7
  * A single calendar week, identified by its [firstDay], together with the [weekNumber] it is labelled
  * with under a given [WeekNumbering] scheme.
  *
- * The class exposes everything needed to render a week header such as
- * `"Week 15 - 20 - 26 December 2029"`: the [weekNumber], the [firstDay] and [lastDay] of the week, and
- * the [monthDisplayName]/[year] the week falls in. A week may straddle two months; [firstDay] and [lastDay] then
- * carry each end while [monthDisplayName]/[year] follow the [firstDay].
+ * The class exposes everything a week header shows: the [weekNumber], and the [firstDay] and [lastDay] of the week, which
+ * may fall in two months or two years.
  *
  * Identity (equality and ordering) is based on [firstDay], so two [YearWeek] instances produced by the
  * same [WeekNumbering] for the same week are interchangeable as map keys. Build instances via
@@ -52,12 +48,6 @@ data class YearWeek(val firstDay: LocalDate, val weekNumber: Int) : Parcelable, 
 
     /** Last day of the week, six days after [firstDay]. */
     val lastDay: LocalDate = firstDay.plus(DatePeriod(days = DAYS_IN_WEEK - 1))
-
-    /** Month the week starts in. See [lastDay] for the other end when the week spans two months. */
-    val monthDisplayName: String = firstDay.toJavaLocalDate().month.getDisplayName(TextStyle.FULL, Locale.getDefault())
-
-    /** Calendar year the week starts in. */
-    val year: Int get() = firstDay.year
 
     override fun compareTo(other: YearWeek): Int = firstDay.compareTo(other.firstDay)
 }

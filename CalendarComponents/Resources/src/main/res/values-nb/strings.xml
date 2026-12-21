@@ -154,6 +154,5 @@
         <item quantity="one">%d uke</item>
         <item quantity="other">%d uker</item>
     </plurals>
-    <string name="weekHeaderDateRange">%d.–%d. %s %d</string>
     <string name="weekHeaderWeekNumber">U%d</string>
 </resources>

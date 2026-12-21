@@ -154,6 +154,5 @@
         <item quantity="one">%d settimana</item>
         <item quantity="other">%d settimane</item>
     </plurals>
-    <string name="weekHeaderDateRange">%d–%d %s %d</string>
     <string name="weekHeaderWeekNumber">S%d</string>
 </resources>

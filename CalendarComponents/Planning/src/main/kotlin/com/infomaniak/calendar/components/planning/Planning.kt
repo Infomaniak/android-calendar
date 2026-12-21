@@ -39,7 +39,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -54,6 +53,7 @@ import com.infomaniak.calendar.components.foundation.models.YearWeek
 import com.infomaniak.calendar.components.foundation.state.DateState
 import com.infomaniak.calendar.components.foundation.state.rememberCurrentInstant
 import com.infomaniak.calendar.components.foundation.state.rememberToday
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayAndFullMonthRange
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortDayNameUppercase
 import com.infomaniak.calendar.components.planning.component.DayCurrentTimeLine
 import com.infomaniak.calendar.components.planning.component.DayIndicator
@@ -62,7 +62,6 @@ import com.infomaniak.calendar.components.planning.component.currentTimeIndex
 import com.infomaniak.calendar.components.planning.component.emptyState.OtherDayEmptyState
 import com.infomaniak.calendar.components.planning.component.emptyState.TodayEmptyState
 import com.infomaniak.calendar.components.planning.preview.PlanningPreviewParameter
-import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
@@ -199,9 +198,7 @@ private fun WeekHeader(week: YearWeek, showWeekNumbers: Boolean, modifier: Modif
         }
 
         Text(
-            text = with(week) {
-                stringResource(R.string.weekHeaderDateRange, firstDay.day, lastDay.day, monthDisplayName, year)
-            },
+            text = formatDayAndFullMonthRange(week.firstDay, week.lastDay),
             style = MaterialTheme.typography.bodyLargeEmphasized,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,

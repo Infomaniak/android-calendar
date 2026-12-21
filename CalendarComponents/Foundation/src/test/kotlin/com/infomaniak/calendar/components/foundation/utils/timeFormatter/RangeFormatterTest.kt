@@ -114,6 +114,30 @@ class RangeFormatterTest {
     }
 
     @Test
+    fun `day and month range of the current year has no year`() {
+        assertEquals("December 21\u2009–\u200927", formatDayAndMonth(LocalDate(2026, 12, 21), LocalDate(2026, 12, 27)))
+        assertEquals("21–27 décembre", formatDayAndMonth(LocalDate(2026, 12, 21), LocalDate(2026, 12, 27), Locale.FRENCH))
+    }
+
+    @Test
+    fun `day and month range over two months names both`() {
+        val formatted = formatDayAndMonth(LocalDate(2026, 11, 30), LocalDate(2026, 12, 6), Locale.FRENCH)
+        assertEquals("30 novembre\u2009–\u20096 décembre", formatted)
+    }
+
+    @Test
+    fun `day and month range outside the current year carries it`() {
+        val formatted = formatDayAndMonth(LocalDate(2027, 7, 19), LocalDate(2027, 7, 25), Locale.FRENCH)
+        assertEquals("19–25 juillet 2027", formatted)
+    }
+
+    @Test
+    fun `day and month range crossing into the next year carries both years`() {
+        val formatted = formatDayAndMonth(LocalDate(2026, 12, 28), LocalDate(2027, 1, 3), Locale.FRENCH)
+        assertEquals("28 décembre 2026\u2009–\u20093 janvier 2027", formatted)
+    }
+
+    @Test
     fun `each shipped locale orders and words the range its own way`() {
         val expectedPerLanguage = mapOf(
             "de" to "Mittwoch, 20. Mai, 08:00 - 09:00",
@@ -246,6 +270,10 @@ class RangeFormatterTest {
 
         private fun formatDate(startDate: LocalDate, endDate: LocalDate): String {
             return formatDateRange(startDate, endDate, LOCALE, CURRENT_YEAR)
+        }
+
+        private fun formatDayAndMonth(startDate: LocalDate, endDate: LocalDate, locale: Locale = LOCALE): String {
+            return formatDayAndFullMonthRange(startDate, endDate, locale, CURRENT_YEAR)
         }
 
         private fun formatZoned(

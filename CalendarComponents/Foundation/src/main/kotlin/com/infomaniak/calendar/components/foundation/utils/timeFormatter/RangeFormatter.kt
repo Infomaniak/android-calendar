@@ -17,21 +17,27 @@
  */
 package com.infomaniak.calendar.components.foundation.utils.timeFormatter
 
+import android.icu.text.DateIntervalFormat
+import android.icu.util.DateInterval
 import androidx.compose.runtime.Composable
 import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
+import com.infomaniak.calendar.components.foundation.state.rememberCurrentYear
 import com.infomaniak.core.common.utils.today
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toKotlinTimeZone
 import kotlinx.datetime.toLocalDateTime
+import java.text.FieldPosition
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Locale
 import kotlin.time.Clock
 import kotlin.time.Instant
+import android.icu.util.TimeZone as IcuTimeZone
 
 private const val RANGE_SEPARATOR = " - "
 
@@ -81,6 +87,17 @@ fun formatDateRange(
     timeZone: TimeZone = LocalTimeZone.current,
     currentYear: Int = Clock.today(timeZone).year,
 ): String = formatDateRange(startDate, endDate, currentLocale(), currentYear)
+
+/**
+ * `December 21–27`, `November 30 – December 6`, or `December 28, 2026 – January 3, 2027` as soon as a bound leaves
+ * [currentYear]. Both are inclusive.
+ */
+@Composable
+fun formatDayAndFullMonthRange(
+    startDate: LocalDate,
+    endDate: LocalDate,
+    currentYear: Int = rememberCurrentYear().value,
+): String = formatDayAndFullMonthRange(startDate, endDate, currentLocale(), currentYear)
 
 /**
  * `10:30 - 11:30` when on [today], `Nov 20, 10:30 - 11:30` on another day, or `Nov 19, 10:30 - Nov 20, 11:30` over several days.
@@ -229,8 +246,21 @@ internal fun formatDateRange(startDate: LocalDate, endDate: LocalDate, locale: L
         joinRange(formattedStart, endDate.formatFullDate(locale, currentYear))
     }
 }
+
+internal fun formatDayAndFullMonthRange(startDate: LocalDate, endDate: LocalDate, locale: Locale, currentYear: Int): String {
+    val isInCurrentYear = startDate.year == currentYear && endDate.year == currentYear
+    val skeleton = if (isInCurrentYear) DAY_AND_FULL_MONTH_SKELETON else DAY_AND_FULL_MONTH_WITH_YEAR_SKELETON
+
+    return DateIntervalFormat.getInstance(skeleton, locale)
+        .apply { timeZone = IcuTimeZone.GMT_ZONE }
+        .format(DateInterval(startDate.utcMillis(), endDate.utcMillis()), StringBuffer(), FieldPosition(0))
+        .toString()
+        .titlecaseFirstChar(locale)
+}
 //endregion
 
 private fun joinRange(start: String, end: String) = start + RANGE_SEPARATOR + end
+
+private fun LocalDate.utcMillis() = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
 
 private fun String.withOffset(offset: String) = "$this ($offset)"

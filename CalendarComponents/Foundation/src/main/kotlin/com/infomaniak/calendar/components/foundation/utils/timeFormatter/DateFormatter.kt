@@ -27,8 +27,8 @@ import java.util.Locale
 
 private const val FULL_DATE_SKELETON = "EEEEdMMMM"
 private const val FULL_DATE_WITH_YEAR_SKELETON = "yEEEEdMMMM"
-private const val DAY_AND_FULL_MONTH_SKELETON = "dMMMM"
-private const val DAY_AND_FULL_MONTH_WITH_YEAR_SKELETON = "ydMMMM"
+internal const val DAY_AND_FULL_MONTH_SKELETON = "dMMMM"
+internal const val DAY_AND_FULL_MONTH_WITH_YEAR_SKELETON = "ydMMMM"
 private const val SHORT_DATE_SKELETON = "dMMM"
 private const val SHORT_DATE_WITH_YEAR_SKELETON = "ydMMM"
 private const val SHORT_DATE_WITH_DAY_NAME_SKELETON = "EEEdMMM"
