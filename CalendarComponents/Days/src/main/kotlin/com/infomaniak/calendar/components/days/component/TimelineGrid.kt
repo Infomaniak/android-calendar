@@ -135,7 +135,7 @@ internal fun HourLines(state: TimelineState, modifier: Modifier = Modifier) {
  * The hour labels alone, each centred on the line it names, across the width it is given: usually
  * [TimelineDefaults.HourGutterWidth]. Midnight is labelled again at the bottom. Pair it with
  * [HourLines] sharing the same [state]. The edges of [markedSpan] off the hour get their minutes
- * labelled too, hiding the hour labels they overlap.
+ * labelled too, ending where the widest hour label ends, hiding the hour labels they overlap.
  */
 @Composable
 internal fun HourLabels(state: TimelineState, modifier: Modifier = Modifier, markedSpan: MinuteSpan? = null) {
@@ -153,20 +153,25 @@ internal fun HourLabels(state: TimelineState, modifier: Modifier = Modifier, mar
         val hourLabels = measurables.take(hourCount).map { it.measure(labelConstraints) }
         val minuteLabels = measurables.drop(hourCount).map { it.measure(labelConstraints) }
 
-        fun Placeable.centredOn(minuteOfDay: Int): IntRect {
-            val x = (constraints.maxWidth - width) / 2
+        val hourLabelsEnd = (constraints.maxWidth + hourLabels.maxOf { it.width }) / 2
+
+        fun Placeable.boundsOn(minuteOfDay: Int, x: Int): IntRect {
             val y = state.verticalOffsetOf(minuteOfDay).roundToPx() - height / 2
             return IntRect(IntOffset(x, y), IntSize(width, height))
         }
 
-        val minuteBounds = minuteLabels.mapIndexed { index, label -> label.centredOn(markedMinutes[index]) }
+        fun Placeable.centredOn(minuteOfDay: Int) = boundsOn(minuteOfDay, x = (constraints.maxWidth - width) / 2)
+
+        val minuteBounds = minuteLabels.mapIndexed { index, label ->
+            label.boundsOn(markedMinutes[index], x = hourLabelsEnd - label.width)
+        }
 
         layout(constraints.maxWidth, constraints.maxHeight) {
             hourLabels.forEachIndexed { index, label ->
                 val bounds = label.centredOn((index + FIRST_LABELLED_HOUR) * MINUTES_PER_HOUR)
-                if (minuteBounds.none { it.overlaps(bounds) }) label.place(bounds.topLeft)
+                if (minuteBounds.none { it.overlaps(bounds) }) label.placeRelative(bounds.topLeft)
             }
-            minuteLabels.forEachIndexed { index, label -> label.place(minuteBounds[index].topLeft) }
+            minuteLabels.forEachIndexed { index, label -> label.placeRelative(minuteBounds[index].topLeft) }
         }
     }
 }
