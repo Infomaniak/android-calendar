@@ -290,7 +290,8 @@ A typed input (`TimeScrollPickerState.isEditing`) is a `TimeSession` of its own,
 range before the input, so a prefix's corrections (the `1` of `12`) don't remain.
 `DateScrollPickerState` is likewise the single source of truth of `DateScrollPicker`: it holds a `date`, coerced into its
 `yearRange`, and setting it moves the wheels. Its looping day and month (short names) wheels only show the days and months
-of that date's month and year allowed by `isSelectableDate`, and a pick lands on the nearest of them. There is no change
+of that date's month and year allowed by `isSelectableDate`, and a pick lands on the nearest of them; the month wheel only
+loops while it shows all 12 months. There is no change
 callback: callers observe `date`.
 
 ## Key Integration Points

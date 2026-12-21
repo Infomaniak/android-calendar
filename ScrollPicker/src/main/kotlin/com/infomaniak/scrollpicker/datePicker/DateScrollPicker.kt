@@ -25,8 +25,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,7 +92,7 @@ private fun MonthPicker(state: DateScrollPickerState, modifier: Modifier = Modif
         items = state.months,
         state = state.monthState,
         contentDescription = pluralStringResource(R.plurals.unitMonths, 1),
-        loop = true,
+        loop = state.months.size == Month.entries.size,
         modifier = modifier,
         itemLabel = { labels[it.month.ordinal] },
     )
