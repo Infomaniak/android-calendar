@@ -40,7 +40,7 @@ class Macrobenchmarks {
     fun coldStart() = benchmarkRule.measureRepeated(
         packageName = APP_PACKAGE,
         metrics = listOf(StartupTimingMetric(), FrameTimingMetric()),
-        compilationMode = CompilationMode.None,
+        compilationMode = CompilationMode.None(),
         iterations = 5,
         startupMode = StartupMode.COLD,
     ) {
@@ -54,7 +54,7 @@ class Macrobenchmarks {
     fun monthNavigationFrames() = benchmarkRule.measureRepeated(
         packageName = APP_PACKAGE,
         metrics = listOf(FrameTimingMetric()),
-        compilationMode = CompilationMode.Default,
+        compilationMode = CompilationMode.DEFAULT,
         iterations = 3,
         startupMode = StartupMode.WARM,
     ) {
@@ -70,7 +70,7 @@ class Macrobenchmarks {
     fun planningScrollFrames() = benchmarkRule.measureRepeated(
         packageName = APP_PACKAGE,
         metrics = listOf(FrameTimingMetric()),
-        compilationMode = CompilationMode.Default,
+        compilationMode = CompilationMode.DEFAULT,
         iterations = 3,
         startupMode = StartupMode.WARM,
     ) {

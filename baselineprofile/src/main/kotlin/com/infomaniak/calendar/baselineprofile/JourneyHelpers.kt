@@ -49,30 +49,30 @@ fun MacrobenchmarkScope.openCalendarView(label: String) {
 
 /** Swipes [times] to the next page (leftwards) then back to the previous page (rightwards), [times] each. */
 fun MacrobenchmarkScope.swipeForwardAndBackward(times: Int = 3) {
-    val width = device.displayWidth.toFloat()
-    val height = device.displayHeight.toFloat()
-    val y = height * 0.5f
+    val width = device.displayWidth
+    val height = device.displayHeight
+    val y = height / 2
     repeat(times) {
-        device.swipe(width * 0.75f, y, width * 0.25f, y, 40)
+        device.swipe(width * 3 / 4, y, width / 4, y, 40)
         device.waitForIdle()
     }
     repeat(times) {
-        device.swipe(width * 0.25f, y, width * 0.75f, y, 40)
+        device.swipe(width / 4, y, width * 3 / 4, y, 40)
         device.waitForIdle()
     }
 }
 
 /** Scrolls down then up, [times] each. */
 fun MacrobenchmarkScope.scrollDownAndUp(times: Int = 3) {
-    val width = device.displayWidth.toFloat()
-    val height = device.displayHeight.toFloat()
-    val x = width * 0.5f
+    val width = device.displayWidth
+    val height = device.displayHeight
+    val x = width / 2
     repeat(times) {
-        device.swipe(x, height * 0.7f, x, height * 0.3f, 40)
+        device.swipe(x, height * 7 / 10, x, height * 3 / 10, 40)
         device.waitForIdle()
     }
     repeat(times) {
-        device.swipe(x, height * 0.3f, x, height * 0.7f, 40)
+        device.swipe(x, height * 3 / 10, x, height * 7 / 10, 40)
         device.waitForIdle()
     }
 }

@@ -181,6 +181,9 @@ sentry {
 }
 
 dependencies {
+    // Walks the critical journeys on a connected device to collect the rules
+    // (`:app:generateStandardReleaseBaselineProfile`).
+    baselineProfile(project(":baselineprofile"))
     implementation(project(":CalendarComponents:AttendeesSearch"))
     implementation(project(":CalendarComponents:Calendar"))
     implementation(project(":CalendarComponents:Days"))
