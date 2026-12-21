@@ -28,7 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.foundation.models.WeekNumbering
-import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayWithShortMonth
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatFullDateAndOptionalYear
 import com.infomaniak.core.common.utils.today
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import kotlinx.datetime.LocalDate
@@ -52,7 +52,7 @@ internal fun DayHeader(
             horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.md),
         ) {
             Text(
-                text = date.formatDayWithShortMonth(),
+                text = date.formatFullDateAndOptionalYear(),
                 style = MaterialTheme.typography.bodyLargeEmphasized,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,

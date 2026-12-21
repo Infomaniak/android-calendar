@@ -35,8 +35,6 @@ private const val SHORT_DATE_WITH_YEAR_SKELETON = "ydMMM"
 private const val SHORT_DATE_WITH_DAY_NAME_SKELETON = "EEEdMMM"
 
 private const val SHORT_DAY_NAME_PATTERN = "EEE"
-private const val DAY_WITH_SHORT_MONTH_PATTERN = "EEEE - d MMM"
-private const val DAY_WITH_SHORT_MONTH_AND_YEAR_PATTERN = "EEEE - d MMM y"
 private const val SHORT_DATE_WITH_YEAR_PATTERN = "d MMM y"
 
 //region Exposed formatting methods
@@ -71,16 +69,10 @@ fun LocalDate.formatShortDayName(locale: Locale = currentLocale()): String {
 @Composable
 fun LocalDate.formatShortDayNameUppercase(): String = currentLocale().let { formatShortDayName(it).uppercase(it) }
 
-/**
- * `Wednesday - 20 May`, or `Friday - 1 Jan 2027` outside of [currentYear], keeping the day view header's own layout in every
- * language.
- */
+/** `Monday, December 21`, or `Monday, January 4, 2027` outside of [currentYear]. */
 @Composable
-fun LocalDate.formatDayWithShortMonth(currentYear: Int = rememberCurrentYear().value): String {
-    val locale = currentLocale()
-    val pattern = if (year == currentYear) DAY_WITH_SHORT_MONTH_PATTERN else DAY_WITH_SHORT_MONTH_AND_YEAR_PATTERN
-
-    return toJavaLocalDate().format(fixedFormatter(pattern, locale)).titlecaseFirstChar(locale)
+fun LocalDate.formatFullDateAndOptionalYear(currentYear: Int = rememberCurrentYear().value): String {
+    return formatFullDate(currentLocale(), currentYear)
 }
 
 /** `January 1`, or `1 janvier` in French. */
