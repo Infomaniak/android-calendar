@@ -30,6 +30,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -138,8 +141,10 @@ internal fun HourLines(state: TimelineState, modifier: Modifier = Modifier) {
  * labelled too, ending where the widest hour label ends, hiding the hour labels they overlap.
  */
 @Composable
-internal fun HourLabels(state: TimelineState, modifier: Modifier = Modifier, markedSpan: MinuteSpan? = null) {
-    val markedMinutes = listOfNotNull(markedSpan?.start, markedSpan?.end).filter { it % MINUTES_PER_HOUR != 0 }
+internal fun HourLabels(state: TimelineState, modifier: Modifier = Modifier, markedSpan: () -> MinuteSpan? = { null }) {
+    val markedMinutes by remember(markedSpan) {
+        derivedStateOf { markedSpan().let { listOfNotNull(it?.start, it?.end) }.filter { it % MINUTES_PER_HOUR != 0 } }
+    }
 
     Layout(
         modifier = modifier.timelineHeight(state),

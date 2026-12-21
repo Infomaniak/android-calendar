@@ -158,18 +158,19 @@ private suspend fun AwaitPointerEventScope.followEdge(
     }
 }
 
-/** The [minutes] of a new event outlined on the hour grid, across the width it is given. */
+/** The [minutes] of a new event outlined on the hour grid, across the width it is given, nothing while they are null. */
 @Composable
 internal fun NewEventOutline(
-    minutes: ClosedFloatingPointRange<Float>,
+    minutes: () -> ClosedFloatingPointRange<Float>?,
     timelineState: TimelineState,
     modifier: Modifier = Modifier,
 ) {
     Box(
         modifier = modifier
             .layout { measurable, constraints ->
-                val top = timelineState.verticalOffsetOf(minutes.start).roundToPx()
-                val height = timelineState.verticalOffsetOf(minutes.endInclusive).roundToPx() - top
+                val range = minutes() ?: return@layout layout(constraints.maxWidth, constraints.maxHeight) {}
+                val top = timelineState.verticalOffsetOf(range.start).roundToPx()
+                val height = timelineState.verticalOffsetOf(range.endInclusive).roundToPx() - top
                 val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
 
                 layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(x = 0, y = top) }
@@ -193,10 +194,10 @@ private fun NewEventOutlinePreview() {
         val endPadding = TimelineDefaults.TimelineEndPadding
 
         Box(modifier = Modifier.verticalTimelineScroll(state = state, contentPadding = PaddingValues())) {
-            HourLabels(state = state, markedSpan = span, modifier = Modifier.width(gutterWidth))
+            HourLabels(state = state, markedSpan = { span }, modifier = Modifier.width(gutterWidth))
             HourLines(state = state, modifier = Modifier.fillMaxWidth().padding(start = gutterWidth, end = endPadding))
             NewEventOutline(
-                minutes = span.toRange(),
+                minutes = { span.toRange() },
                 timelineState = state,
                 modifier = Modifier.matchParentSize().padding(start = gutterWidth, end = endPadding),
             )

@@ -269,7 +269,6 @@ private fun MultiDayTimeline(
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val currentDateTime by rememberCurrentDateTime()
-    val newEventDraft = newEventState?.draft
     val isScrollEnabled = !holdState.isHeld && newEventState?.isDrawing != true
     val gridTop by rememberUpdatedState(HourLabelOverhang + contentPadding.calculateTopPadding())
 
@@ -281,7 +280,7 @@ private fun MultiDayTimeline(
     ) {
         HourLabels(
             state = state,
-            markedSpan = newEventDraft?.span,
+            markedSpan = { newEventState?.draft?.span },
             modifier = Modifier
                 .width(TimelineDefaults.HourGutterWidth)
                 .fillMaxHeight()
@@ -331,9 +330,9 @@ private fun MultiDayTimeline(
                         holdState = holdState,
                     )
 
-                    newEventDraft?.takeIf { it.date == date }?.let {
+                    newEventState?.let { newEvent ->
                         NewEventOutline(
-                            minutes = it.outline,
+                            minutes = { newEvent.draftOn(date)?.outline },
                             timelineState = state,
                             modifier = Modifier
                                 .matchParentSize()

@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,7 +59,9 @@ internal class NewEventState(
     var draft by draft
         private set
 
-    val isDrawing: Boolean get() = draft != null
+    val isDrawing by derivedStateOf { draft != null }
+
+    fun draftOn(date: LocalDate): NewEventDraft? = draft?.takeIf { it.date == date }
 
     val durationMinutes: Int get() = duration.value.inWholeMinutes.toInt()
 
