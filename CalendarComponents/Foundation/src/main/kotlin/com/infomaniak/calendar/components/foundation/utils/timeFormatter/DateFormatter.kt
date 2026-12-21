@@ -18,6 +18,7 @@
 package com.infomaniak.calendar.components.foundation.utils.timeFormatter
 
 import androidx.compose.runtime.Composable
+import com.infomaniak.calendar.components.foundation.state.rememberCurrentYear
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaDayOfWeek
@@ -27,14 +28,13 @@ import java.util.Locale
 
 private const val FULL_DATE_SKELETON = "EEEEdMMMM"
 private const val FULL_DATE_WITH_YEAR_SKELETON = "yEEEEdMMMM"
-private const val DAY_AND_FULL_MONTH_SKELETON = "dMMMM"
-private const val DAY_AND_FULL_MONTH_WITH_YEAR_SKELETON = "ydMMMM"
+internal const val DAY_AND_FULL_MONTH_SKELETON = "dMMMM"
+internal const val DAY_AND_FULL_MONTH_WITH_YEAR_SKELETON = "ydMMMM"
 private const val SHORT_DATE_SKELETON = "dMMM"
 private const val SHORT_DATE_WITH_YEAR_SKELETON = "ydMMM"
 private const val SHORT_DATE_WITH_DAY_NAME_SKELETON = "EEEdMMM"
 
 private const val SHORT_DAY_NAME_PATTERN = "EEE"
-private const val DAY_WITH_SHORT_MONTH_PATTERN = "EEEE - d MMM"
 private const val SHORT_DATE_WITH_YEAR_PATTERN = "d MMM y"
 
 //region Exposed formatting methods
@@ -69,12 +69,10 @@ fun LocalDate.formatShortDayName(locale: Locale = currentLocale()): String {
 @Composable
 fun LocalDate.formatShortDayNameUppercase(): String = currentLocale().let { formatShortDayName(it).uppercase(it) }
 
-/** `Wednesday - 20 May`, keeping the day view header's own layout in every language. */
+/** `Monday, December 21`, or `Monday, January 4, 2027` outside of [currentYear]. */
 @Composable
-fun LocalDate.formatDayWithShortMonth(): String {
-    val locale = currentLocale()
-
-    return toJavaLocalDate().format(fixedFormatter(DAY_WITH_SHORT_MONTH_PATTERN, locale)).titlecaseFirstChar(locale)
+fun LocalDate.formatFullDateAndOptionalYear(currentYear: Int = rememberCurrentYear().value): String {
+    return formatFullDate(currentLocale(), currentYear)
 }
 
 /** `January 1`, or `1 janvier` in French. */
