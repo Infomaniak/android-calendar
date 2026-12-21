@@ -71,6 +71,7 @@ import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.ChevronLeft
 import com.infomaniak.designsystem.icons.symbols.ChevronRight
 import com.infomaniak.scrollpicker.datePicker.DateScrollPicker
+import com.infomaniak.scrollpicker.datePicker.SelectableDates
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DayOfWeek

@@ -26,6 +26,8 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.infomaniak.scrollpicker.datePicker.DateScrollPickerState
+import com.infomaniak.scrollpicker.datePicker.SelectableDates
+import com.infomaniak.scrollpicker.datePicker.isSelectable
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlinx.datetime.YearMonth
@@ -64,7 +66,7 @@ class CalendarDatePickerState(
     internal val months = YearMonth(yearRange.first, Month.JANUARY)..YearMonth(yearRange.last, Month.DECEMBER)
 
     /** Holds [selectedDate], so the calendar grid and the wheels of [DisplayMode.Picker] always show the same date. */
-    internal val dateScrollPickerState = DateScrollPickerState(initialSelectedDate, yearRange) { isSelectable(it) }
+    internal val dateScrollPickerState = DateScrollPickerState(initialSelectedDate, yearRange, selectableDates)
 
     /** The selected date, coerced into [yearRange]. */
     var selectedDate: LocalDate by dateScrollPickerState::date
@@ -113,7 +115,7 @@ enum class DisplayMode {
 /** Whether the user may pick [date], which takes both [CalendarDatePickerState.yearRange] and its selectable dates. */
 internal fun CalendarDatePickerState.isSelectable(date: LocalDate): Boolean {
     // The year range check matters for the neighbouring days of the first and last months, which lie outside of it.
-    return date.year in yearRange && selectableDates.isSelectableYear(date.year) && selectableDates.isSelectableDate(date)
+    return date.year in yearRange && selectableDates.isSelectable(date)
 }
 
 /**

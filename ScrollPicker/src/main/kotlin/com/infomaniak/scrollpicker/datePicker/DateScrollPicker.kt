@@ -112,10 +112,10 @@ private fun YearPicker(state: DateScrollPickerState, modifier: Modifier = Modifi
 fun rememberDateScrollPickerState(
     initialDate: LocalDate,
     yearRange: IntRange,
-    isSelectableDate: (LocalDate) -> Boolean = { true },
+    selectableDates: SelectableDates = object : SelectableDates {},
 ): DateScrollPickerState {
-    return rememberSaveable(yearRange, saver = DateScrollPickerState.Saver(yearRange, isSelectableDate)) {
-        DateScrollPickerState(initialDate, yearRange, isSelectableDate)
+    return rememberSaveable(yearRange, saver = DateScrollPickerState.Saver(yearRange, selectableDates)) {
+        DateScrollPickerState(initialDate, yearRange, selectableDates)
     }
 }
 
@@ -124,13 +124,13 @@ fun rememberDateScrollPickerState(
  * and set it to the dates picked on them. Only [date] is saved, the wheels being rebuilt from it, so they can't restore another.
  *
  * @param yearRange The years of the year wheel. Dates outside of it are brought back to its nearest bound.
- * @param isSelectableDate Whether a date may be picked. The month and day wheels only show the selectable ones.
+ * @param selectableDates The dates that may be picked. The year, month and day wheels only show the selectable ones.
  */
 @Stable
 class DateScrollPickerState(
     initialDate: LocalDate,
     val yearRange: IntRange,
-    private val isSelectableDate: (LocalDate) -> Boolean = { true },
+    private val selectableDates: SelectableDates = object : SelectableDates {},
 ) {
     private val dates = LocalDate(yearRange.first, Month.JANUARY, 1)..LocalDate(yearRange.last, Month.DECEMBER, 31)
 
@@ -144,7 +144,15 @@ class DateScrollPickerState(
             moveWheelsTo(_date)
         }
 
-    internal val years: List<Int> = yearRange.toList()
+    /** Skips the days of the years [SelectableDates.isSelectableYear] rules out, which would otherwise all be checked. */
+    private val selectableYears: List<Int> = yearRange.filter { year ->
+        selectableDates.isSelectableYear(year) &&
+            Month.entries.any { month -> YearMonth(year, month).days.any(selectableDates::isSelectableDate) }
+    }
+
+    internal val years: List<Int> by derivedStateOf {
+        if (date.year in selectableYears) selectableYears else (selectableYears + date.year).sorted()
+    }
     internal val months: List<YearMonth> by derivedStateOf { shownMonthsOf(date.year) }
     internal val days: List<LocalDate> by derivedStateOf { shownDaysOf(date.yearMonth) }
 
@@ -152,25 +160,18 @@ class DateScrollPickerState(
     internal val monthState = ScrollPickerState(initialIndex = months.indexOf(_date.yearMonth))
     internal val dayState = ScrollPickerState(initialIndex = days.indexOf(_date))
 
-    /**
-     * The date nearest to the one the wheels point at, moving to the nearest month and day shown in the picked year and month.
-     * Null on a year without any selectable date.
-     */
-    private val pickedDate: LocalDate?
+    /** The date nearest to the one the wheels point at, moving to the nearest month and day shown in the picked year and month. */
+    private val pickedDate: LocalDate
         get() {
             val month = months[monthState.selectedIndex].month
             val day = days[dayState.selectedIndex].day
-            val yearMonth = shownMonthsOf(years[yearState.selectedIndex]).minByOrNull { abs(it.month.ordinal - month.ordinal) }
-                ?: return null
+            val yearMonth = shownMonthsOf(years[yearState.selectedIndex]).minBy { abs(it.month.ordinal - month.ordinal) }
             return shownDaysOf(yearMonth).minBy { abs(it.day - day) }
         }
 
     /** Sets [date] to the dates picked on the wheels, while the picker is shown. */
     internal suspend fun followWheels() {
-        snapshotFlow { pickedDate }.collect { pickedDate ->
-            // Sends the wheels back to [date] when they point at a year without any selectable date.
-            if (pickedDate == null) moveWheelsTo(date) else date = pickedDate
-        }
+        snapshotFlow { pickedDate }.collect { date = it }
     }
 
     private fun shownMonthsOf(year: Int): List<YearMonth> = Month.entries.map { YearMonth(year, it) }.filter { month ->
@@ -183,7 +184,7 @@ class DateScrollPickerState(
      * Whether the wheels show [date], even an unselectable one when it's the selected [date]. Otherwise, the wheels have no row
      * for an unselectable date set from code.
      */
-    private fun isShown(date: LocalDate): Boolean = date == this.date || isSelectableDate(date)
+    private fun isShown(date: LocalDate): Boolean = date == this.date || selectableDates.isSelectable(date)
 
     private fun moveWheelsTo(date: LocalDate) {
         yearState.moveTo(years.indexOf(date.year))
@@ -192,9 +193,9 @@ class DateScrollPickerState(
     }
 
     companion object {
-        fun Saver(yearRange: IntRange, isSelectableDate: (LocalDate) -> Boolean): Saver<DateScrollPickerState, String> = Saver(
+        fun Saver(yearRange: IntRange, selectableDates: SelectableDates): Saver<DateScrollPickerState, String> = Saver(
             save = { it.date.toString() },
-            restore = { DateScrollPickerState(LocalDate.parse(it), yearRange, isSelectableDate) },
+            restore = { DateScrollPickerState(LocalDate.parse(it), yearRange, selectableDates) },
         )
     }
 }
@@ -228,7 +229,16 @@ private fun PreviewSelectableDates() {
     MaterialTheme {
         Scaffold {
             DateScrollPicker(
-                state = rememberDateScrollPickerState(startDate, yearRange = 1900..2100) { it >= startDate },
+                state = rememberDateScrollPickerState(
+                    initialDate = startDate,
+                    yearRange = 1900..2100,
+                    selectableDates = remember {
+                        object : SelectableDates {
+                            override fun isSelectableDate(date: LocalDate) = date >= startDate
+                            override fun isSelectableYear(year: Int) = year >= startDate.year
+                        }
+                    },
+                ),
                 modifier = Modifier
                     .padding(it)
                     .padding(top = 56.dp),

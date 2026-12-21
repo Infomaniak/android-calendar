@@ -55,8 +55,8 @@ android {
 
 dependencies {
     api(project(":CalendarComponents:Foundation"))
+    api(project(":ScrollPicker"))
     implementation(project(":CalendarComponents:Resources"))
-    implementation(project(":ScrollPicker"))
 
     implementation(libs.infomaniak.designsystem.foundation)
     implementation(libs.infomaniak.designsystem.icons)

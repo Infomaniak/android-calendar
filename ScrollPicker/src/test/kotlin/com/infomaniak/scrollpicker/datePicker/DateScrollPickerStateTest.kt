@@ -45,11 +45,11 @@ class DateScrollPickerStateTest {
 
     @Test
     fun pickingAYear_movesToItsNearestSelectableDate() = runTest {
-        val state = DateScrollPickerState(LocalDate(2027, 1, 3), yearRange = 2020..2030) { it >= LocalDate(2026, 12, 8) }
+        val state = DateScrollPickerState(LocalDate(2027, 1, 3), yearRange = 2020..2030, fromDecember8th2026)
         backgroundScope.launch { state.followWheels() }
         settle()
 
-        state.yearState.select(2026 - 2020)
+        state.yearState.select(state.years.indexOf(2026))
         settle()
         assertEquals(LocalDate(2026, 12, 8), state.date)
         assertEquals(listOf(YearMonth(2026, Month.DECEMBER)), state.months)
@@ -57,15 +57,15 @@ class DateScrollPickerStateTest {
     }
 
     @Test
-    fun pickingAYearWithoutSelectableDates_sendsTheWheelsBack() = runTest {
-        val state = DateScrollPickerState(LocalDate(2027, 1, 3), yearRange = 2020..2030) { it >= LocalDate(2026, 12, 8) }
-        backgroundScope.launch { state.followWheels() }
-        settle()
+    fun yearsWithoutSelectableDates_areHidden() {
+        val state = DateScrollPickerState(LocalDate(2027, 1, 3), yearRange = 2020..2030, fromDecember8th2026)
+        assertEquals((2026..2030).toList(), state.years)
+    }
 
-        state.yearState.select(2025 - 2020)
-        settle()
-        assertEquals(LocalDate(2027, 1, 3), state.date)
-        assertEquals(2027 - 2020, state.yearState.selectedIndex)
+    @Test
+    fun anUnselectableDate_keepsItsYearShown() {
+        val state = DateScrollPickerState(LocalDate(2022, 5, 1), yearRange = 2020..2030, fromDecember8th2026)
+        assertEquals(listOf(2022) + (2026..2030), state.years)
     }
 
     @Test
@@ -77,8 +77,24 @@ class DateScrollPickerStateTest {
         assertEquals(LocalDate(2030, 12, 31), state.date)
     }
 
+    @Test
+    fun unselectableYears_areHidden() {
+        val state = DateScrollPickerState(
+            initialDate = LocalDate(2027, 1, 3),
+            yearRange = 2020..2030,
+            selectableDates = object : SelectableDates {
+                override fun isSelectableYear(year: Int) = year != 2028
+            },
+        )
+        assertEquals(listOf(2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2029, 2030), state.years)
+    }
+
     private fun TestScope.settle() {
         Snapshot.sendApplyNotifications()
         runCurrent()
+    }
+
+    private val fromDecember8th2026 = object : SelectableDates {
+        override fun isSelectableDate(date: LocalDate) = date >= LocalDate(2026, 12, 8)
     }
 }
