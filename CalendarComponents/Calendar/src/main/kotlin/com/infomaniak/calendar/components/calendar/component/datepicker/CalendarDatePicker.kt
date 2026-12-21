@@ -20,10 +20,12 @@ package com.infomaniak.calendar.components.calendar.component.datepicker
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -39,16 +41,22 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.infomaniak.calendar.components.calendar.component.DaysOfWeekTitle
 import com.infomaniak.calendar.components.foundation.state.rememberToday
 import com.infomaniak.calendar.components.foundation.utils.FollowSelectedPage
@@ -111,10 +119,21 @@ fun CalendarDatePicker(
             }
         }
 
+        // Centers the wheels in the calendar's height, so switching modes doesn't resize the picker.
+        var calendarHeight by remember { mutableStateOf(Dp.Unspecified) }
+        val density = LocalDensity.current
+
         AnimatedContent(state.displayMode) {
             when (it) {
-                DisplayMode.Calendar -> CalendarPager(pagerState, months, firstDayOfWeek, state, today)
-                DisplayMode.Picker -> DatePicker(state)
+                DisplayMode.Calendar -> CalendarPager(
+                    pagerState = pagerState,
+                    months = months,
+                    firstDayOfWeek = firstDayOfWeek,
+                    state = state,
+                    today = today,
+                    modifier = Modifier.onSizeChanged { size -> calendarHeight = with(density) { size.height.toDp() } },
+                )
+                DisplayMode.Picker -> DatePicker(state, Modifier.heightIn(min = calendarHeight))
             }
         }
     }
@@ -127,8 +146,9 @@ private fun CalendarPager(
     firstDayOfWeek: DayOfWeek,
     state: CalendarDatePickerState,
     today: LocalDate,
+    modifier: Modifier = Modifier,
 ) {
-    Column {
+    Column(modifier) {
         DaysOfWeekTitle(firstDayOfWeek = firstDayOfWeek)
         HorizontalPager(state = pagerState) { page ->
             DatePickerMonth(
@@ -148,7 +168,9 @@ private fun DatePicker(state: CalendarDatePickerState, modifier: Modifier = Modi
     // Shows the month of the date picked on the wheels in the header, and on the grid once back to it.
     LaunchedEffect(state) { snapshotFlow { state.selectedDate.yearMonth }.collect { state.displayedMonth = it } }
 
-    DateScrollPicker(state = state.dateScrollPickerState, modifier = modifier.fillMaxWidth())
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        DateScrollPicker(state = state.dateScrollPickerState, modifier = Modifier.fillMaxWidth())
+    }
 }
 
 @Composable
