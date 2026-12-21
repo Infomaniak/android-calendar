@@ -40,14 +40,26 @@ import dev.zacsweers.metro.binding
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
 
-@AssistedInject
-class SyncEventsWorker(
+class SyncEventsWorker private constructor(
     appContext: Context,
-    @Assisted params: WorkerParameters,
-    private val syncEventsManager: SyncEventsManager,
+    params: WorkerParameters,
+    private val syncPeriodically: suspend () -> PeriodicSyncOutcome,
 ) : CoroutineWorker(appContext, params) {
 
-    override suspend fun doWork(): Result = when (syncEventsManager.syncPeriodically()) {
+    @AssistedInject
+    constructor(
+        appContext: Context,
+        @Assisted params: WorkerParameters,
+        syncEventsManager: SyncEventsManager,
+    ) : this(appContext, params, syncEventsManager::syncPeriodically)
+
+    internal constructor(
+        appContext: Context,
+        params: WorkerParameters,
+        periodicSyncOutcome: PeriodicSyncOutcome,
+    ) : this(appContext, params, { periodicSyncOutcome })
+
+    override suspend fun doWork(): Result = when (syncPeriodically()) {
         PeriodicSyncOutcome.Success -> Result.success()
         PeriodicSyncOutcome.Failure -> Result.failure()
         PeriodicSyncOutcome.Retry -> Result.retry()

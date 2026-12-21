@@ -17,8 +17,9 @@
  */
 package com.infomaniak.calendar.worker
 
-import com.infomaniak.calendar.manager.observeSyncAfterAccountsReady
+import androidx.work.NetworkType
 import com.infomaniak.calendar.manager.PeriodicSyncOutcome
+import com.infomaniak.calendar.manager.observeSyncAfterAccountsReady
 import com.infomaniak.calendar.manager.runPeriodicSync
 import com.infomaniak.calendar.manager.syncOnAccountChanges
 import com.infomaniak.calendar.utils.account.AccountUtils.RecoverableInitialization
@@ -27,7 +28,6 @@ import com.infomaniak.multiplatform_calendar.core.domain.model.sync.SyncOutcome
 import com.infomaniak.multiplatform_calendar.data.remote.caldav.CaldavHttpException
 import com.infomaniak.multiplatform_calendar.data.remote.caldav.RustNetworkException
 import com.infomaniak.multiplatform_core.account.domain.model.AccountId
-import androidx.work.NetworkType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
