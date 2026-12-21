@@ -50,6 +50,7 @@ class AccountUtils(
     private val storedAccountsInitialization = RecoverableInitialization(
         CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineName("StoredAccountsInitialization")),
     )
+    private val accountsMutex = Mutex()
     private val _areStoredAccountsInitialized = MutableStateFlow(false)
     val storedAccountsInitialized: Flow<Boolean> = _areStoredAccountsInitialized.asStateFlow()
 
@@ -64,15 +65,19 @@ class AccountUtils(
      */
     suspend fun awaitStoredAccountsInitialization(): Result<Unit> = storedAccountsInitialization.await {
         runCatching {
-            davCredentialsManager.initStoredCredentials(users.first())
-            _areStoredAccountsInitialized.value = true
+            accountsMutex.withLock {
+                davCredentialsManager.initStoredCredentials(users.first())
+                _areStoredAccountsInitialized.value = true
+            }
         }.cancellable().onFailure { if (it is Error) throw it }
     }
 
     suspend fun addUser(calendarUser: CalendarUser) {
-        val user = calendarUser.user
-        davCredentialsManager.addCredential(user = user, davCredentials = calendarUser.davCredentials)
-        super.addUser(user)
+        accountsMutex.withLock {
+            val user = calendarUser.user
+            davCredentialsManager.addCredential(user = user, davCredentials = calendarUser.davCredentials)
+            super.addUser(user)
+        }
     }
 
     @Deprecated("Use addUser with a CalendarUser instead", replaceWith = ReplaceWith("addUser(calendarUser)"))
@@ -81,8 +86,10 @@ class AccountUtils(
     }
 
     override suspend fun removeUser(userId: Int) {
-        davCredentialsManager.removeCredential(userId.toLong())
-        super.removeUser(userId)
+        accountsMutex.withLock {
+            davCredentialsManager.removeCredential(userId.toLong())
+            super.removeUser(userId)
+        }
     }
 
     internal class RecoverableInitialization(private val scope: CoroutineScope) {
