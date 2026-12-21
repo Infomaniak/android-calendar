@@ -48,10 +48,7 @@ internal fun rememberNewEventState(duration: Duration?, onDrawn: (TimeSlot) -> U
     return remember { NewEventState(mutableStateOf(null), currentDuration, currentOnDrawn) }
 }
 
-/**
- * The new event a long press on an empty spot of the hour grid draws. It stays drawn once the finger lifts, while the
- * host opens its creation, until the next one is drawn.
- */
+/** The new event a long press on an empty spot of the hour grid draws, until the finger lifts. */
 @Stable
 internal class NewEventState(
     draft: MutableState<NewEventDraft?>,
@@ -61,23 +58,20 @@ internal class NewEventState(
     var draft by draft
         private set
 
-    var isDrawing by mutableStateOf(false)
-        private set
+    val isDrawing: Boolean get() = draft != null
 
     val durationMinutes: Int get() = duration.value.inWholeMinutes.toInt()
 
     fun draw(date: LocalDate, span: MinuteSpan, outline: ClosedFloatingPointRange<Float> = span.toRange()) {
         draft = NewEventDraft(date, span, outline)
-        isDrawing = true
     }
 
     fun release() {
-        isDrawing = false
         draft?.let { onDrawn.value(it.toTimeSlot()) }
+        cancel()
     }
 
     fun cancel() {
-        isDrawing = false
         draft = null
     }
 }

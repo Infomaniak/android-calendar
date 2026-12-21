@@ -131,7 +131,7 @@ internal fun NewEventDrawingArea(
                             if (isLifted) state.release()
                         } finally {
                             autoScroll?.cancel()
-                            if (state.isDrawing) state.cancel()
+                            state.cancel()
                         }
                     }
                 }
