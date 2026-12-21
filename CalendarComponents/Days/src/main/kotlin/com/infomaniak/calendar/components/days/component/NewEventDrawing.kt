@@ -59,7 +59,8 @@ import kotlin.math.abs
 /**
  * Draws a new event on [date] from a long press on this spot of the hour grid, laid under the events so that theirs wins.
  * The event starts on the quarter of an hour nearest to the press, then stretches its start or end under the finger until
- * it lifts, scrolling the timeline while the finger nears its top or bottom.
+ * it lifts, scrolling the timeline while the finger nears its top or bottom. Unlike `detectDragGesturesAfterLongPress`, a
+ * second finger drops the event to hand over to the pinch, like a held event card.
  */
 @Composable
 internal fun NewEventDrawingArea(
