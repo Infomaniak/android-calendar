@@ -1,0 +1,20 @@
+version: 2
+registries:
+  infomaniak-reposilite:
+    type: maven-repository
+    url: https://maven.infomaniak.app/releases
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    registries:
+      - infomaniak-reposilite
+    schedule:
+      interval: daily
+    allow:
+      - dependency-name: "com.infomaniak.designsystem:*"
+    groups:
+      design-system:
+        patterns:
+          - "com.infomaniak.designsystem:*"
+    commit-message:
+      prefix: chore
