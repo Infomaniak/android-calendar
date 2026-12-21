@@ -24,7 +24,6 @@ import com.infomaniak.calendar.MainApplication
 import com.infomaniak.core.notifications.registration.NotificationsRegistrationManager
 import com.infomaniak.core.auth.models.user.User
 import com.infomaniak.core.twofactorauth.back.notifications.TwoFactorAuthNotifications
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
 class CalendarMessagingService : FirebaseMessagingService() {
@@ -40,22 +39,31 @@ class CalendarMessagingService : FirebaseMessagingService() {
         }
 
         val appGraph = (application as MainApplication).appGraph
-        val connectedUsers = runBlocking { appGraph.accountUtils.users.first() }
-        if (!data.isForConnectedAccount(connectedUsers)) {
-            Log.w("CalendarApprovalPush", "Ignoring an approval push for an unknown or disconnected account.")
-            return
+        val forwarded = runBlocking {
+            routeApprovalPush(data, findUser = appGraph.accountUtils::getUserById) {
+                appGraph.twoFactorAuthManager.onApprovalChallengePushed(
+                    remoteMessageData = data,
+                    remoteMessageSentTimeUtcMillis = message.sentTime,
+                    remoteMessageTimeToLiveSeconds = message.ttl,
+                )
+            }
         }
-
-        appGraph.twoFactorAuthManager.onApprovalChallengePushed(
-            remoteMessageData = data,
-            remoteMessageSentTimeUtcMillis = message.sentTime,
-            remoteMessageTimeToLiveSeconds = message.ttl,
-        )
+        if (!forwarded) Log.w("CalendarApprovalPush", "Ignoring an approval push for an unknown or disconnected account.")
     }
 }
 
-/** A push queued before a logout can arrive afterwards: only accounts still connected can resolve its challenge. */
-internal fun Map<String, String>.isForConnectedAccount(connectedUsers: List<User>): Boolean {
-    val userId = this["user_id"]?.toIntOrNull() ?: return false
-    return connectedUsers.any { it.id == userId && !it.apiToken.isTemporary }
+/**
+ * A push queued before a logout can arrive afterwards: only an account still connected can resolve its challenge.
+ * Returns whether [onApproval] was called.
+ */
+internal suspend fun routeApprovalPush(
+    data: Map<String, String>,
+    findUser: suspend (Int) -> User?,
+    onApproval: () -> Unit,
+): Boolean {
+    val userId = data["user_id"]?.toIntOrNull() ?: return false
+    val user = findUser(userId) ?: return false
+    if (user.apiToken.isTemporary) return false
+    onApproval()
+    return true
 }

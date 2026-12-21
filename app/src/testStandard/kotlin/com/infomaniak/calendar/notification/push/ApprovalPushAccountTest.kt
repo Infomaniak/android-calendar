@@ -21,33 +21,41 @@ import com.infomaniak.core.auth.models.user.User
 import com.infomaniak.core.auth.models.user.preferences.OrganizationPreference
 import com.infomaniak.core.auth.models.user.preferences.Preferences
 import com.infomaniak.core.login.ApiToken
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ApprovalPushAccountTest {
     @Test
-    fun `a push for a connected account is forwarded`() {
-        assertTrue(pushFor("42").isForConnectedAccount(listOf(user(id = 42))))
+    fun `a push for a connected account is forwarded once`() = runTest {
+        assertEquals(1, approvalCalls(pushFor("42"), user(id = 42)))
     }
 
     @Test
-    fun `a push for an account removed since it was queued is ignored`() {
-        assertFalse(pushFor("42").isForConnectedAccount(listOf(user(id = 7))))
-        assertFalse(pushFor("42").isForConnectedAccount(emptyList()))
+    fun `a push for an account removed since it was queued is ignored`() = runTest {
+        assertEquals(0, approvalCalls(pushFor("42"), connectedUser = null))
     }
 
     @Test
-    fun `a push for an account whose session was cleared is ignored`() {
-        assertFalse(pushFor("42").isForConnectedAccount(listOf(user(id = 42, isTemporary = true))))
+    fun `a push for an account whose session was cleared is ignored`() = runTest {
+        assertEquals(0, approvalCalls(pushFor("42"), user(id = 42, isTemporary = true)))
     }
 
     @Test
-    fun `a push without a valid user id is ignored`() {
-        val users = listOf(user(id = 42))
+    fun `a push without a valid user id is ignored without looking up any account`() = runTest {
+        var lookups = 0
+        listOf(emptyMap(), pushFor("not-an-id")).forEach { data ->
+            var approvals = 0
+            routeApprovalPush(data, findUser = { lookups++; user(id = it) }) { approvals++ }
+            assertEquals(0, approvals)
+        }
+        assertEquals(0, lookups)
+    }
 
-        assertFalse(emptyMap<String, String>().isForConnectedAccount(users))
-        assertFalse(pushFor("not-an-id").isForConnectedAccount(users))
+    private suspend fun approvalCalls(data: Map<String, String>, connectedUser: User?): Int {
+        var approvals = 0
+        routeApprovalPush(data, findUser = { id -> connectedUser?.takeIf { it.id == id } }) { approvals++ }
+        return approvals
     }
 
     private fun pushFor(userId: String) = mapOf("user_id" to userId)
