@@ -314,6 +314,7 @@ private fun MultiDayTimeline(
                             date = date,
                             state = it,
                             timelineState = state,
+                            contentPadding = contentPadding,
                             modifier = Modifier.matchParentSize(),
                         )
                     }

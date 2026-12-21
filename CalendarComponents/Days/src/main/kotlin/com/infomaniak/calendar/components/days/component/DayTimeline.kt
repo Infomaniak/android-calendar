@@ -91,6 +91,7 @@ internal fun DayTimeline(
                 date = date,
                 state = it,
                 timelineState = state,
+                contentPadding = contentPadding,
                 modifier = Modifier
                     .matchParentSize()
                     .padding(start = gutterWidth, end = endPadding),

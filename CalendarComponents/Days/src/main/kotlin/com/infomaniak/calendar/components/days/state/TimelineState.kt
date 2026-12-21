@@ -28,7 +28,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -119,9 +118,6 @@ class TimelineState(initialHourHeight: Dp, val scrollState: ScrollState) {
         }
 
     val timelineHeight: Dp get() = hourHeight * HOURS_PER_DAY
-
-    /** Where the grid shows in the window, below what the host lays over the top of the timeline. */
-    internal var visibleGridBounds: Rect = Rect.Zero
 
     fun verticalOffsetOf(minuteOfDay: Int): Dp = verticalOffsetOf(minuteOfDay.toFloat())
 

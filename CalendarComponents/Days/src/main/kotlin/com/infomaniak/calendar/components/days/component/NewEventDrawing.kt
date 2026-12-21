@@ -29,16 +29,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
@@ -70,21 +66,22 @@ internal fun NewEventDrawingArea(
     date: LocalDate,
     state: NewEventState,
     timelineState: TimelineState,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
-    val coordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val visibleTop = contentPadding.calculateTopPadding()
+    val gridTop = HourLabelOverhang + visibleTop
 
     Box(
         modifier = modifier
-            .onPlaced { coordinates.value = it }
-            .pointerInput(date, state, timelineState) {
+            .pointerInput(date, state, timelineState, gridTop) {
                 coroutineScope {
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         val longPress = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
-                        val area = coordinates.value ?: return@awaitEachGesture
 
+                        val gridTopPx = gridTop.toPx()
                         val minuteHeight = timelineState.hourHeight.toPx() / MINUTES_PER_HOUR
                         val minDuration = TimelineDefaults.EventMinDuration.inWholeMinutes.toInt()
                         val step = TimelineDefaults.EventTimeStep.inWholeMinutes.toInt()
@@ -94,16 +91,14 @@ internal fun NewEventDrawingArea(
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                         longPress.consume()
 
-                        val pressY = area.localToWindow(longPress.position).y
-                        val pressScroll = timelineState.scrollState.value
-                        var fingerY = pressY
+                        fun PointerInputChange.viewportY() = position.y + gridTopPx - timelineState.scrollState.value
+
+                        var fingerY = longPress.viewportY()
                         var autoScroll: Job? = null
                         var stretchedSpan = initialSpan
 
                         fun followFinger() {
-                            val scrolled = timelineState.scrollState.value - pressScroll
-                            val movedMinutes = (fingerY - pressY + scrolled) / minuteHeight
-                            val fingerMinute = pressedMinute + movedMinutes
+                            val fingerMinute = (fingerY - gridTopPx + timelineState.scrollState.value) / minuteHeight
                             if (fingerMinute >= initialSpan.end) {
                                 stretchedSpan = MinuteSpan(initialSpan.start, initialSpan.start + minDuration)
                             }
@@ -116,11 +111,12 @@ internal fun NewEventDrawingArea(
 
                         try {
                             val isLifted = followEdge(longPress) { change ->
-                                fingerY = area.localToWindow(change.position).y
+                                fingerY = change.viewportY()
                                 if (autoScroll == null && abs(change.position.y - longPress.position.y) > viewConfiguration.touchSlop) {
                                     autoScroll = launch {
                                         timelineState.autoScrollNearEdges(
                                             density = this@pointerInput,
+                                            visibleTop = visibleTop.toPx(),
                                             fingerY = { fingerY },
                                             onScrolled = ::followFinger,
                                         )
