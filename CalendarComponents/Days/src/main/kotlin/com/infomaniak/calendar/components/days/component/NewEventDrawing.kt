@@ -49,6 +49,7 @@ import com.infomaniak.calendar.components.days.model.toRange
 import com.infomaniak.calendar.components.days.state.NewEventState
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
+import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.core.theme.EsdsTheme.extendedColorScheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -176,6 +177,7 @@ internal fun NewEventOutline(
                 color = MaterialTheme.extendedColorScheme.datavizPink,
                 handleColor = MaterialTheme.colorScheme.surface,
                 shape = MaterialTheme.shapes.small,
+                handleInset = EsdsTheme.spacing.threeXl,
             ),
     )
 }

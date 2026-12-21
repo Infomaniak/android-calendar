@@ -91,7 +91,7 @@ internal fun DayView(
         DayTimeline(
             date = date,
             events = events,
-            state = state,
+            timelineState = state,
             holdState = holdState,
             newEventState = newEventState,
             onEventClick = onEventClick,

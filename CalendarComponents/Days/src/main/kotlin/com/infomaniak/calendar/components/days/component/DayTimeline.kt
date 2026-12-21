@@ -51,7 +51,7 @@ import kotlinx.datetime.LocalDate
 internal fun DayTimeline(
     date: LocalDate,
     events: DayEvents,
-    state: TimelineState,
+    timelineState: TimelineState,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
@@ -67,20 +67,20 @@ internal fun DayTimeline(
             .fillMaxWidth()
             .padding(contentPadding.onlyHorizontal())
             .verticalTimelineScroll(
-                state = state,
+                state = timelineState,
                 contentPadding = contentPadding,
                 enabled = holdState?.isHeld != true && newEventState?.isDrawing != true,
             )
-            .pinchToZoom(state), // Pinch to zoom after scroll which adds some more paddings
+            .pinchToZoom(timelineState), // Pinch to zoom after scroll which adds some more paddings
     ) {
         HourLabels(
-            state = state,
+            state = timelineState,
             markedSpan = { newEventState?.draftOn(date)?.span },
             modifier = Modifier.width(gutterWidth),
         )
 
         HourLines(
-            state = state,
+            state = timelineState,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = gutterWidth, end = endPadding),
@@ -90,7 +90,7 @@ internal fun DayTimeline(
             NewEventDrawingArea(
                 date = date,
                 state = it,
-                timelineState = state,
+                timelineState = timelineState,
                 contentPadding = contentPadding,
                 modifier = Modifier
                     .matchParentSize()
@@ -100,7 +100,7 @@ internal fun DayTimeline(
 
         TimedEventsColumn(
             events = events.timed,
-            hourHeight = state.hourHeight,
+            hourHeight = timelineState.hourHeight,
             onEventClick = onEventClick,
             modifier = Modifier
                 .matchParentSize()
@@ -113,7 +113,7 @@ internal fun DayTimeline(
         newEventState?.let { newEvent ->
             NewEventOutline(
                 minutes = { newEvent.draftOn(date)?.outline },
-                timelineState = state,
+                timelineState = timelineState,
                 modifier = Modifier
                     .matchParentSize()
                     .padding(start = gutterWidth, end = endPadding),
@@ -123,7 +123,7 @@ internal fun DayTimeline(
         if (currentDateTime.date == date) {
             CurrentTimeIndicator(
                 minuteOfDay = currentDateTime.minuteOfDay,
-                state = state,
+                state = timelineState,
                 modifier = Modifier
                     .matchParentSize()
                     .padding(start = gutterWidth - EsdsTheme.spacing.md, end = endPadding),
@@ -139,7 +139,7 @@ private fun DayTimelinePreview() {
         DayTimeline(
             date = Clock.today(),
             events = previewDayEvents,
-            state = rememberDayTimelineState({}, scrollState = rememberScrollState(initial = 430)),
+            timelineState = rememberDayTimelineState({}, scrollState = rememberScrollState(initial = 430)),
             onEventClick = {},
         )
     }
@@ -152,7 +152,7 @@ private fun DayTimelineZoomedOutPreview() {
         DayTimeline(
             date = Clock.today(),
             events = previewDayEvents,
-            state = rememberDayTimelineState({}, initialHourHeight = TimelineDefaults.MinHourHeight),
+            timelineState = rememberDayTimelineState({}, initialHourHeight = TimelineDefaults.MinHourHeight),
             onEventClick = {},
         )
     }

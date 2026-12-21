@@ -32,24 +32,26 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.days.TimelineDefaults
 import com.infomaniak.calendar.components.days.preview.previewDayEvents
+import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.core.theme.EsdsTheme.extendedColorScheme
 
 private val FrameWidth = 2.dp
-private val HandleRadius = 5.dp
-private val HandleInset = 28.dp
+private val HandleRadius = 6.dp
 
 /**
  * Frames an event being edited with a [color] border along its [shape] and two resize handles filled with [handleColor]:
- * one on its top edge towards the end, one on its bottom edge towards the start. The handles overflow the bounds.
+ * one on its top edge [handleInset] from the end, one on its bottom edge [handleInset] from the start. The handles overflow
+ * the bounds.
  */
-internal fun Modifier.editingFrame(color: Color, handleColor: Color, shape: Shape): Modifier {
+internal fun Modifier.editingFrame(color: Color, handleColor: Color, shape: Shape, handleInset: Dp): Modifier {
     return drawWithContent {
         drawContent()
-        val inset = HandleInset.toPx().coerceAtMost(size.width / 4)
+        val inset = handleInset.toPx().coerceAtMost(size.width / 4)
         val (topX, bottomX) = when (layoutDirection) {
             LayoutDirection.Ltr -> size.width - inset to inset
             LayoutDirection.Rtl -> inset to size.width - inset
@@ -86,6 +88,7 @@ private fun EditingFramePreview() {
                     color = MaterialTheme.extendedColorScheme.datavizPink,
                     handleColor = MaterialTheme.colorScheme.surface,
                     shape = MaterialTheme.shapes.small,
+                    handleInset = EsdsTheme.spacing.threeXl,
                 ),
         )
     }
