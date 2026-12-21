@@ -83,7 +83,8 @@ internal fun DateAndTime(
 ) {
     val localStart = start.atLocale
     val localEnd = end.atLocale
-    val showZones = !isAllDay && start is EventDetailTiming.Precise && end is EventDetailTiming.Precise &&
+    val hasPreciseBounds = start is EventDetailTiming.Precise && end is EventDetailTiming.Precise
+    val showZones = !isAllDay && hasPreciseBounds &&
             (start.utcOffsetAtTimeZone != start.utcOffsetAtLocale || end.utcOffsetAtTimeZone != end.utcOffsetAtLocale)
     val isMultiDay = localStart.date != localEnd.date || start.atTimeZone.date != end.atTimeZone.date
 
@@ -324,7 +325,6 @@ private fun PreviewDateAndTime() {
                     end = Clock.today().atTime(9, 0),
                     startTimeZone = tokyoTimeZone,
                 )
-
                 DateAndTimeComponent(
                     startTimeZone = parisTimeZone,
                     endTimeZone = tokyoTimeZone,
