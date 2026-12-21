@@ -29,9 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.infomaniak.calendar.components.days.model.MINUTES_PER_DAY
-import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
 import com.infomaniak.calendar.components.days.model.MinuteSpan
 import com.infomaniak.calendar.components.days.model.TimeSlot
+import com.infomaniak.calendar.components.days.model.timeOfDay
 import com.infomaniak.calendar.components.days.model.toRange
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -86,6 +86,6 @@ internal data class NewEventDraft(val date: LocalDate, val span: MinuteSpan, val
 
     private fun LocalDate.atMinute(minuteOfDay: Int): LocalDateTime {
         if (minuteOfDay == MINUTES_PER_DAY) return plus(1, DateTimeUnit.DAY).atTime(0, 0)
-        return atTime(minuteOfDay / MINUTES_PER_HOUR, minuteOfDay % MINUTES_PER_HOUR)
+        return atTime(timeOfDay(minuteOfDay))
     }
 }

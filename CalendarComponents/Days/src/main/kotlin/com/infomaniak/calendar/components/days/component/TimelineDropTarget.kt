@@ -19,7 +19,7 @@ package com.infomaniak.calendar.components.days.component
 
 import androidx.compose.ui.Modifier
 import com.infomaniak.calendar.components.days.model.MINUTES_PER_DAY
-import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
+import com.infomaniak.calendar.components.days.model.timeOfDay
 import com.infomaniak.calendar.components.event.hold.EventHoldState
 import com.infomaniak.calendar.components.event.hold.eventDropTarget
 import kotlinx.datetime.LocalDate
@@ -39,5 +39,5 @@ internal fun Modifier.timelineDropTarget(state: EventHoldState, date: LocalDate)
 private fun quarterHourAt(topFraction: Float): LocalTime {
     val minute = ((topFraction * MINUTES_PER_DAY / DROP_STEP_MINUTES).roundToInt() * DROP_STEP_MINUTES)
         .coerceIn(0, MINUTES_PER_DAY - DROP_STEP_MINUTES)
-    return LocalTime(hour = minute / MINUTES_PER_HOUR, minute = minute % MINUTES_PER_HOUR)
+    return timeOfDay(minute)
 }

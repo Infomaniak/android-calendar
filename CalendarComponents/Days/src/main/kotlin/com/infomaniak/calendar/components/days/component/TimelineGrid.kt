@@ -51,6 +51,7 @@ import com.infomaniak.calendar.components.days.TimelineDefaults
 import com.infomaniak.calendar.components.days.model.HOURS_PER_DAY
 import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
 import com.infomaniak.calendar.components.days.model.MinuteSpan
+import com.infomaniak.calendar.components.days.model.timeOfDay
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
 import com.infomaniak.calendar.components.foundation.theme.ComponentColors
@@ -192,7 +193,7 @@ private fun HourLabel(hour: Int, modifier: Modifier = Modifier) {
 @Composable
 private fun MinuteLabel(minuteOfDay: Int, modifier: Modifier = Modifier) {
     Text(
-        text = LocalTime(minuteOfDay / MINUTES_PER_HOUR % HOURS_PER_DAY, minuteOfDay % MINUTES_PER_HOUR).formatMinutesLabel(),
+        text = timeOfDay(minuteOfDay).formatMinutesLabel(),
         style = HourLabelStyle,
         color = MaterialTheme.colorScheme.primary,
         maxLines = 1,
