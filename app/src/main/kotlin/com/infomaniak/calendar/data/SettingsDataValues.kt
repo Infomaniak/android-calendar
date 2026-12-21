@@ -39,4 +39,6 @@ class SettingsDataValues @Inject constructor(appContext: Context) : DataValues(a
     )
     val showWeekNumbers = dataValue(key = "showWeekNumbers", defaultValue = false)
     val timeZone = dataValue<SettingTimeZone>(key = "timeZone", defaultValue = SettingTimeZone.Automatic)
+
+    val isSentryAuthorized = dataValue(key = "isSentryAuthorized", defaultValue = true)
 }

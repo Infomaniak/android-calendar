@@ -38,6 +38,7 @@ import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class MainApplication : Application(), MetroApplication {
@@ -103,13 +104,15 @@ class MainApplication : Application(), MetroApplication {
      * Reasons to discard Sentry events :
      * - Application is in Debug mode
      * - The exception was a NetworkException or a CancellationException, and we don't want to send them to Sentry
+     * - The user refused Sentry tracking in the "Data management" setting
      */
     private fun configureSentry() {
-        configureSentry(
-            isDebug = BuildConfig.DEBUG,
-            isSentryTrackingEnabled = { true }, // TODO[matomo]: Enable or disable based on user settings
-        )
-        attachAccountsToSentry()
+        // Starts Sentry once the stored choice is read, as its session tracking only reads that choice when it starts
+        applicationScope.launch {
+            val isSentryAuthorized = appGraph.settingsDataValues.isSentryAuthorized.flow.stateIn(applicationScope)
+            configureSentry(isDebug = BuildConfig.DEBUG, isSentryTrackingEnabled = { isSentryAuthorized.value })
+            attachAccountsToSentry() // After Sentry starts, as it ignores the user set while not started yet
+        }
     }
 
     // The app has no single current account, so the first one is the Sentry user and every account id goes in a tag
