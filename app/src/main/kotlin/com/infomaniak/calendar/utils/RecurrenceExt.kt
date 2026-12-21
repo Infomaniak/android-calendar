@@ -162,7 +162,7 @@ private fun Pattern.toBigDurationScrollPickerUnit(): BigDurationScrollPickerUnit
 private fun End.toRecurrenceStateEnd(eventStartDate: LocalDate): RecurrenceStateEnd = when (this) {
     End.Never -> RecurrenceStateEnd.Never
     is End.After -> RecurrenceStateEnd.AfterNumberOfTime
-    is End.OnDate -> RecurrenceStateEnd.UntilDate(dateFrom(eventStartDate))
+    is End.OnDate -> RecurrenceStateEnd.UntilDate(dateFrom(eventStartDate), eventStartDate)
 }
 
 /**
