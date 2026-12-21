@@ -18,7 +18,6 @@
 package com.infomaniak.calendar.components.eventdetail.component
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,8 +30,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +53,7 @@ import androidx.compose.ui.unit.IntSize
 import com.infomaniak.calendar.components.calendar.component.datepicker.CalendarDatePicker
 import com.infomaniak.calendar.components.calendar.component.datepicker.rememberCalendarDatePickerState
 import com.infomaniak.calendar.components.eventdetail.component.items.DropDownItem
+import com.infomaniak.calendar.components.eventdetail.modifier.bringIntoViewWhileEntering
 import com.infomaniak.calendar.components.eventdetail.state.DateAndTimeState
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatCityName
@@ -172,15 +170,9 @@ private fun DateAndTimeEntryContent(
 
         // TODO: AnimatedVisibility x2 vs AnimatedContent x1
         AnimatedVisibility(isTimeSelected) {
-            val bringIntoViewRequester = remember { BringIntoViewRequester() }
-            // Waits for the expansion to end, so the whole picker is scrolled into view
-            LaunchedEffect(transition.currentState) {
-                if (transition.currentState == EnterExitState.Visible) bringIntoViewRequester.bringIntoView()
-            }
-
             Column(
                 modifier = Modifier
-                    .bringIntoViewRequester(bringIntoViewRequester)
+                    .bringIntoViewWhileEntering()
                     .fillMaxWidth()
                     .padding(top = EsdsTheme.spacing.xl),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -199,7 +191,6 @@ private fun DateAndTimeEntryContent(
         }
 
         AnimatedVisibility(isDateSelected) {
-            val bringIntoViewRequester = remember { BringIntoViewRequester() }
             val calendarDatePickerState = rememberCalendarDatePickerState(initialSelectedDate = entry.date)
 
             LaunchedEffect(Unit) {
@@ -210,7 +201,7 @@ private fun DateAndTimeEntryContent(
 
             // TODO: Check if paddings are correct
             CalendarDatePicker(
-                modifier = Modifier.bringIntoViewRequester(bringIntoViewRequester),
+                modifier = Modifier.bringIntoViewWhileEntering(),
                 state = calendarDatePickerState,
                 firstDayOfWeek = DayOfWeek.MONDAY, // TODO: Do first day of week
             )

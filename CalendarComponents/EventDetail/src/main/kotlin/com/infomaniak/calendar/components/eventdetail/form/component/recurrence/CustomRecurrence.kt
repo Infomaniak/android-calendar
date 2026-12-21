@@ -86,6 +86,7 @@ import com.infomaniak.scrollpicker.datePicker.SelectableDates
 import com.infomaniak.calendar.components.eventdetail.form.component.PickerCard
 import com.infomaniak.calendar.components.eventdetail.form.component.PickerSectionTitle
 import com.infomaniak.calendar.components.eventdetail.models.DayRecurrenceType
+import com.infomaniak.calendar.components.eventdetail.modifier.bringIntoViewWhileEntering
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayAndFullMonth
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayAndFullMonthWithYear
@@ -356,34 +357,6 @@ private fun RecurrenceEndSection(recurrenceState: RecurrenceState, modifier: Mod
             }
         }
     }
-}
-
-/**
- * Scrolls along as the content expands, so it ends up entirely in view, above the system bars and the keyboard.
- *
- * A single request would stop at the end of the scrollable content, which is still growing with the expansion, so one is
- * made on every frame until the content is fully shown.
- */
-@Composable
-context(animatedVisibilityScope: AnimatedVisibilityScope)
-private fun Modifier.bringIntoViewWhileEntering(insets: WindowInsets = WindowInsets.safeDrawing): Modifier {
-    val requester = remember { BringIntoViewRequester() }
-    val density = LocalDensity.current
-    var size by remember { mutableStateOf(IntSize.Zero) }
-
-    LaunchedEffect(Unit) {
-        if (animatedVisibilityScope.transition.currentState == EnterExitState.Visible) return@LaunchedEffect // Shown from the start, nothing opened.
-        while (animatedVisibilityScope.transition.targetState == EnterExitState.Visible) {
-            // The scrolling container goes under the system bars, so the area below the content they cover is requested too.
-            val area = Rect(0f, 0f, size.width.toFloat(), size.height.toFloat() + insets.getBottom(density))
-            launch { requester.bringIntoView(area) }
-            if (animatedVisibilityScope.transition.currentState == EnterExitState.Visible) break
-            withFrameNanos {}
-        }
-    }
-
-    return onSizeChanged { size = it }
-        .bringIntoViewRequester(requester)
 }
 
 @Composable
