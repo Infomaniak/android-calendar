@@ -114,7 +114,7 @@ internal fun NewEventDrawingArea(
                             val isLifted = followEdge(longPress) { change ->
                                 fingerY = change.viewportY()
                                 if (autoScroll == null && abs(change.position.y - longPress.position.y) > viewConfiguration.touchSlop) {
-                                    autoScroll = launch {
+                                    autoScroll = this@coroutineScope.launch {
                                         timelineState.autoScrollNearEdges(
                                             density = this@pointerInput,
                                             visibleTop = visibleTop.toPx(),

@@ -39,6 +39,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
@@ -140,13 +141,13 @@ internal fun HourLabels(state: TimelineState, modifier: Modifier = Modifier, mar
         modifier = modifier.timelineHeight(state),
         content = {
             for (hour in FIRST_LABELLED_HOUR..HOURS_PER_DAY) HourLabel(hour)
-            markedMinutes.forEach { MinuteLabel(it) }
+            markedMinutes.forEach { MinuteLabel(it, Modifier.layoutId(it)) }
         },
     ) { measurables, constraints ->
         val labelConstraints = Constraints(maxWidth = constraints.maxWidth)
         val hourCount = HOURS_PER_DAY - FIRST_LABELLED_HOUR + 1
         val hourLabels = measurables.take(hourCount).map { it.measure(labelConstraints) }
-        val minuteLabels = measurables.drop(hourCount).map { it.measure(labelConstraints) }
+        val minuteLabels = measurables.drop(hourCount).map { it.measure(labelConstraints) to it.layoutId as Int }
 
         val hourLabelsEnd = (constraints.maxWidth + hourLabels.maxOf { it.width }) / 2
 
@@ -157,8 +158,8 @@ internal fun HourLabels(state: TimelineState, modifier: Modifier = Modifier, mar
 
         fun Placeable.centredOn(minuteOfDay: Int) = boundsOn(minuteOfDay, x = (constraints.maxWidth - width) / 2)
 
-        val minuteBounds = minuteLabels.mapIndexed { index, label ->
-            label.boundsOn(markedMinutes[index], x = hourLabelsEnd - label.width)
+        val minuteBounds = minuteLabels.map { (label, minuteOfDay) ->
+            label.boundsOn(minuteOfDay, x = hourLabelsEnd - label.width)
         }
 
         layout(constraints.maxWidth, constraints.maxHeight) {
@@ -166,7 +167,7 @@ internal fun HourLabels(state: TimelineState, modifier: Modifier = Modifier, mar
                 val bounds = label.centredOn((index + FIRST_LABELLED_HOUR) * MINUTES_PER_HOUR)
                 if (minuteBounds.none { it.overlaps(bounds) }) label.placeRelative(bounds.topLeft)
             }
-            minuteLabels.forEachIndexed { index, label -> label.placeRelative(minuteBounds[index].topLeft) }
+            minuteLabels.forEachIndexed { index, (label, _) -> label.placeRelative(minuteBounds[index].topLeft) }
         }
     }
 }
