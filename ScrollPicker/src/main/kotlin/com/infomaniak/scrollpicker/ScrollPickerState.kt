@@ -31,10 +31,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.mapNotNull
 
 private const val LOOP_ITEM_COUNT = Int.MAX_VALUE
 private const val LOOP_START = LOOP_ITEM_COUNT / 2
+
+/** Index in the picker's items of the one shown by the row at [listIndex], [loopSize] being 0 when it doesn't loop. */
+internal fun itemIndexOf(listIndex: Int, loopSize: Int) = if (loopSize > 0) (listIndex - LOOP_START).mod(loopSize) else listIndex
 
 @Composable
 fun rememberScrollPickerState(
@@ -70,6 +73,12 @@ class ScrollPickerState(initialIndex: Int = 0, val group: ScrollPickerGroupState
     private var targetIndex by mutableStateOf<Int?>(null)
 
     /**
+     * Counts the [targetIndex] set from code, so a target set again right after a scroll interrupted it still animates the
+     * wheel: within a frame, a snapshot flow would only see the same target and skip it.
+     */
+    private var targetRequestCount by mutableIntStateOf(0)
+
+    /**
      * Index in the picker's items of the value currently selected. Within this module, Setting it takes effect at once and the
      * wheel animates there, unless a drag interrupts it.
      */
@@ -77,6 +86,7 @@ class ScrollPickerState(initialIndex: Int = 0, val group: ScrollPickerGroupState
         get() = targetIndex ?: wheelIndex
         internal set(value) {
             targetIndex = value
+            targetRequestCount++
         }
 
     val isScrollInProgress: Boolean get() = lazyListState.isScrollInProgress
@@ -100,7 +110,7 @@ class ScrollPickerState(initialIndex: Int = 0, val group: ScrollPickerGroupState
     }
 
     /** Index in the picker's items of the one shown by the row at [listIndex]. */
-    internal fun itemIndexOf(listIndex: Int) = if (loopSize > 0) (listIndex - LOOP_START).mod(loopSize) else listIndex
+    internal fun itemIndexOf(listIndex: Int) = itemIndexOf(listIndex, loopSize)
 
     /** Keeps the selection on the row nearest to the wheel's center while it scrolls. */
     internal suspend fun followCenteredRow(itemHeightPx: Int) {
@@ -114,7 +124,7 @@ class ScrollPickerState(initialIndex: Int = 0, val group: ScrollPickerGroupState
 
     /** Animates the wheel to each [selectedIndex] set from code. */
     internal suspend fun animateToSelection() {
-        snapshotFlow { targetIndex }.filterNotNull().collectLatest { index ->
+        snapshotFlow { targetRequestCount }.mapNotNull { targetIndex }.collectLatest { index ->
             try {
                 lazyListState.animateScrollToItem(listIndexOf(index))
                 select(index)
