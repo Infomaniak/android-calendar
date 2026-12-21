@@ -59,7 +59,7 @@ import com.infomaniak.calendar.components.days.component.HourLabelOverhang
 import com.infomaniak.calendar.components.days.component.HourLabels
 import com.infomaniak.calendar.components.days.component.HourLines
 import com.infomaniak.calendar.components.days.component.NewEventDrawingArea
-import com.infomaniak.calendar.components.days.component.NewEventCard
+import com.infomaniak.calendar.components.days.component.NewEventOutline
 import com.infomaniak.calendar.components.days.component.PagerAlignedPages
 import com.infomaniak.calendar.components.days.component.WeekNumberGutter
 import com.infomaniak.calendar.components.days.component.allday.MultiDayAllDayBand
@@ -332,8 +332,8 @@ private fun MultiDayTimeline(
                     )
 
                     newEventDraft?.takeIf { it.date == date }?.let {
-                        NewEventCard(
-                            draft = it,
+                        NewEventOutline(
+                            minutes = it.outline,
                             timelineState = state,
                             modifier = Modifier
                                 .matchParentSize()

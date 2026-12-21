@@ -107,8 +107,8 @@ internal fun DayTimeline(
         )
 
         newEventDraft?.let {
-            NewEventCard(
-                draft = it,
+            NewEventOutline(
+                minutes = it.outline,
                 timelineState = state,
                 modifier = Modifier
                     .matchParentSize()
