@@ -26,6 +26,7 @@ plugins {
     alias(core.plugins.sentry.plugin)
     alias(kmpCalendar.plugins.metro)
     alias(core.plugins.google.services) apply false
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 val appCompileSdk: Int by rootProject.extra
@@ -88,13 +89,36 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+
+            // Opt-in (`profileableReleaseWithDebugSigning=true` in local.properties): local profiling builds
+            // sign with the debug key so the APK installs, instead of staying unsigned.
+            if (localProperties.getProperty("profileableReleaseWithDebugSigning")?.toBoolean() == true) {
+                signingConfig = signingConfigs.getByName("debug")
+            }
+        }
+        // `benchmarkRelease` and `nonMinifiedRelease` are created by the androidx.baselineprofile plugin.
+        // They keep R8 on (benchmarkRelease) or off (nonMinifiedRelease) and are overridden by the plugin
+        // (isProfileable = true, isDebuggable = false, …). Release stays unsigned, so both must be signed
+        // with the debug key to be installable by profile generation and benchmarks. The plugin's own
+        // lazily-created `benchmarkRelease`/`nonMinifiedRelease` keystores can't be referenced here, as
+        // they only exist after the project's configuration.
+        create("benchmarkRelease") {
+            signingConfig = signingConfigs.getByName("debug")
+        }
+        create("nonMinifiedRelease") {
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
-
     compileOptions {
         sourceCompatibility = javaVersion
         targetCompatibility = javaVersion
     }
+}
+
+baselineProfile {
+    // Profile generation needs a connected device; keep release assemblies device-independent
+    // and generate the profile explicitly with `generateStandardReleaseBaselineProfile`.
+    automaticGenerationDuringBuild = false
 }
 
 kotlin {
@@ -120,6 +144,9 @@ val sentryAuthToken = envProperties?.getProperty("sentryAuthToken")
     .takeUnless { it.isNullOrBlank() }
     ?: if (isRelease) error("The `sentryAuthToken` property in `env.properties` must be specified (see `env.example.properties`).") else ""
 
+// A placeholder token marks a local profiling build: skip Sentry uploads instead of failing the build on them.
+val isSentryTokenPlaceholder = sentryAuthToken.startsWith("PLACEHOLDER")
+
 configurations.configureEach {
     // The Matomo SDK logs network issues to Timber, and the Sentry plugin detects the Timber dependency,
     // and adds its integration, which generates noise.
@@ -135,22 +162,22 @@ sentry {
     authToken = sentryAuthToken
     url = "https://sentry-mobile.infomaniak.com"
     includeDependenciesReport = false
-    includeSourceContext = isRelease
+    includeSourceContext = isRelease && !isSentryTokenPlaceholder
 
     // Enables or disables the automatic upload of mapping files during a build.
     // If you disable this, you'll need to manually upload the mapping files with sentry-cli when you do a release.
     // Default is enabled.
-    autoUploadProguardMapping = isRelease
+    autoUploadProguardMapping = isRelease && !isSentryTokenPlaceholder
 
     // Disables or enables the automatic configuration of Native Symbols for Sentry.
     // This executes sentry-cli automatically so you don't need to do it manually.
     // Default is disabled.
-    uploadNativeSymbols = isRelease
+    uploadNativeSymbols = isRelease && !isSentryTokenPlaceholder
 
     // Does or doesn't include the source code of native code for Sentry.
     // This executes sentry-cli with the --include-sources param. automatically so you don't need to do it manually.
     // Default is disabled.
-    includeNativeSources = isRelease
+    includeNativeSources = isRelease && !isSentryTokenPlaceholder
 }
 
 dependencies {
@@ -164,6 +191,9 @@ dependencies {
     implementation(project(":CalendarComponents:Resources"))
     implementation(project(":CalendarComponents:TimeZoneSearch"))
     implementation(project(":CalendarComponents:LocationSearch"))
+
+    // Wraps the compiled Baseline Profile into ART-ready form at install time (and reads Startup Profiles).
+    implementation(libs.androidx.profileinstaller)
 
     if (useCalendarCoreCompositeBuild) {
         implementation(libs.infomaniak.multiplatform.calendar.core.submodule)

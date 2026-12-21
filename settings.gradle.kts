@@ -93,6 +93,7 @@ include(":CalendarComponents:LocationSearch")
 include(":CalendarComponents:Month")
 include(":CalendarComponents:Resources")
 include(":ScrollPicker")
+include(":baselineprofile")
 
 // Read local.properties first (git-ignored), then fall back to gradle.properties.
 // Set useCalendarCoreCompositeBuild=true in local.properties to use the local submodule source
