@@ -18,8 +18,18 @@
 package com.infomaniak.calendar.components.days.model
 
 import androidx.compose.runtime.Immutable
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.atTime
+import kotlinx.datetime.plus
 
-/** A time range drawn on an hour grid with a long press, to create an event over it. [end] can be the next day's midnight. */
+/** A time range picked on an hour grid with a press or a long press, to create an event over it. [end] can be on the next day. */
 @Immutable
 data class TimeSlot(val start: LocalDateTime, val end: LocalDateTime)
+
+internal fun LocalDate.timeSlot(startMinute: Int, endMinute: Int) = TimeSlot(atMinute(startMinute), atMinute(endMinute))
+
+private fun LocalDate.atMinute(minute: Int): LocalDateTime {
+    return plus(minute / MINUTES_PER_DAY, DateTimeUnit.DAY).atTime(timeOfDay(minute % MINUTES_PER_DAY))
+}

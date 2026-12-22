@@ -29,9 +29,13 @@ internal fun snapToStep(minute: Float, step: Int): Int = (minute / step).roundTo
 
 internal fun MinuteSpan.toRange(): ClosedFloatingPointRange<Float> = start.toFloat()..end.toFloat()
 
+internal fun newEventStart(pressedMinute: Float, minDuration: Int, step: Int): Int {
+    return snapToStep(pressedMinute, step).coerceIn(0, MINUTES_PER_DAY - minDuration)
+}
+
 /** The span a long press at [pressedMinute] draws from the nearest [step]: `08:45 - 09:45` at 8:38 by 15 minutes. */
 internal fun newEventSpan(pressedMinute: Float, duration: Int, minDuration: Int, step: Int): MinuteSpan {
-    val start = snapToStep(pressedMinute, step).coerceIn(0, MINUTES_PER_DAY - minDuration)
+    val start = newEventStart(pressedMinute, minDuration, step)
     return MinuteSpan(start, (start + maxOf(duration, minDuration)).coerceAtMost(MINUTES_PER_DAY))
 }
 
