@@ -80,10 +80,13 @@ internal fun NewEventDrawingArea(
             .pointerInput(date, state, timelineState, gridTop) {
                 coroutineScope {
                     awaitEachGesture {
+                        val gridTopPx = gridTop.toPx()
+                        fun PointerInputChange.viewportY() = position.y + gridTopPx - timelineState.scrollState.value
+
                         val down = awaitFirstDown()
+                        if (down.viewportY() < visibleTop.toPx()) return@awaitEachGesture
                         val longPress = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
 
-                        val gridTopPx = gridTop.toPx()
                         val minuteHeight = timelineState.hourHeight.toPx() / MINUTES_PER_HOUR
                         val minDuration = TimelineDefaults.EventMinDuration.inWholeMinutes.toInt()
                         val step = TimelineDefaults.EventTimeStep.inWholeMinutes.toInt()
@@ -92,8 +95,6 @@ internal fun NewEventDrawingArea(
                         state.draw(date, initialSpan)
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                         longPress.consume()
-
-                        fun PointerInputChange.viewportY() = position.y + gridTopPx - timelineState.scrollState.value
 
                         var fingerY = longPress.viewportY()
                         var autoScroll: Job? = null
