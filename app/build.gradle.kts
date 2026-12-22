@@ -25,6 +25,7 @@ plugins {
     alias(core.plugins.kotlin.serialization)
     alias(core.plugins.sentry.plugin)
     alias(kmpCalendar.plugins.metro)
+    alias(core.plugins.google.services) apply false
 }
 
 val appCompileSdk: Int by rootProject.extra
@@ -65,6 +66,8 @@ android {
     productFlavors {
         create("standard") {
             dimension = "distribution"
+            // Like kDrive, but Gradle applies it to the whole module: its fdroid tasks are disabled below.
+            apply(plugin = "com.google.gms.google-services")
             isDefault = true
         }
         create("fdroid") {
@@ -173,10 +176,14 @@ dependencies {
     implementation(core.infomaniak.core.matomo)
     implementation(core.infomaniak.core.network)
     implementation(core.infomaniak.core.notifications)
+    "standardImplementation"(core.infomaniak.core.notifications.registration)
+    "standardImplementation"(core.firebase.messaging.ktx)
     implementation(core.infomaniak.core.onboarding)
     implementation(core.infomaniak.core.privacymanagement)
     implementation(core.infomaniak.core.datavalue)
     implementation(core.infomaniak.core.sentry)
+    implementation(core.infomaniak.core.twofactorauth.back.withuserdb)
+    implementation(core.infomaniak.core.twofactorauth.front)
     implementation(core.infomaniak.core.ui.compose.basics)
     implementation(core.infomaniak.core.ui.compose.preview)
     implementation(core.infomaniak.core.ui.compose.theme)
@@ -229,4 +236,9 @@ dependencies {
     implementation(core.androidx.lifecycle.viewmodel.navigation3)
     implementation(core.androidx.navigation3.runtime)
     implementation(core.androidx.navigation3.ui)
+}
+
+// F-Droid builds have no Firebase config and must not get its generated resources.
+tasks.matching { it.name.startsWith("processFdroid") && it.name.endsWith("GoogleServices") }.configureEach {
+    enabled = false
 }

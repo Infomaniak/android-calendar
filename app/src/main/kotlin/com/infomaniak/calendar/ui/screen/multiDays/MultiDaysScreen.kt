@@ -35,6 +35,7 @@ import com.infomaniak.calendar.components.calendar.component.ExpandableCalendarD
 import com.infomaniak.calendar.components.calendar.component.collapseCalendarOnScroll
 import com.infomaniak.calendar.components.calendar.component.rememberCalendarExpansionState
 import com.infomaniak.calendar.components.days.MultiDayPager
+import com.infomaniak.calendar.components.days.model.TimeSlot
 import com.infomaniak.calendar.components.event.EventQuickAction
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.state.rememberVisibleDayState
@@ -85,6 +86,7 @@ fun MultiDaysScreen(
     MultiDaysScreen(
         dayCount = dayCount,
         goToEventDetail = goToEventDetail,
+        goToTimeRangeCreation = { goToEventCreation(EventCreationMode.TimeRange(it.start, it.end)) },
         onEventQuickAction = quickActionsViewModel::onEventQuickAction,
         state = state,
         modifier = modifier,
@@ -95,6 +97,7 @@ fun MultiDaysScreen(
 private fun MultiDaysScreen(
     dayCount: Int,
     goToEventDetail: (occurrenceId: OccurrenceId) -> Unit,
+    goToTimeRangeCreation: (TimeSlot) -> Unit,
     onEventQuickAction: (EventSummaryUi.Normal, EventQuickAction) -> Unit,
     state: TimelineScreenState,
     modifier: Modifier = Modifier,
@@ -156,6 +159,8 @@ private fun MultiDaysScreen(
             eventTextOverflow = TextOverflow.Clip,
             //TODO[eventDragAndDrop]: Move the whole event by the shift it was dragged by
             onEventMoved = { event, move -> Log.d("EventDragAndDrop", "${event.title} moved: $move") },
+            newEventDuration = state.newEventDuration(),
+            onTimeSlotDrawn = goToTimeRangeCreation,
             // Placed here rather than on each page: the hour grid's vertical scroll reaches it through
             // the pager, which only consumes the horizontal axis.
             modifier = Modifier
@@ -174,6 +179,7 @@ private fun Preview() {
             MultiDaysScreen(
                 dayCount = 3,
                 goToEventDetail = {},
+                goToTimeRangeCreation = {},
                 onEventQuickAction = { _, _ -> },
                 state = previewTimelineScreenState(visibleDayState),
             )

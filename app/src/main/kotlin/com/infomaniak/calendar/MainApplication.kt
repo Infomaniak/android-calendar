@@ -25,6 +25,7 @@ import com.infomaniak.calendar.di.AppGraph
 import com.infomaniak.calendar.di.metroAndroidExtensions.MetroApplication
 import com.infomaniak.calendar.utils.CaldavDebugConfig
 import com.infomaniak.calendar.utils.ConfigUtils
+import com.infomaniak.core.auth.AuthConfiguration
 import com.infomaniak.core.common.AssociatedUserDataCleanable
 import com.infomaniak.core.crossapplogin.back.internal.deviceinfo.DeviceInfoUpdateManager
 import com.infomaniak.core.network.NetworkConfiguration
@@ -41,9 +42,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class MainApplication : Application(), MetroApplication {
+open class MainApplication : Application(), MetroApplication {
     override val appGraph by lazy { createGraphFactory<AppGraph.Factory>().create(applicationContext) }
-    private val applicationScope = CoroutineScope(
+    internal open val userDataCleanableList: List<AssociatedUserDataCleanable> = listOf(DeviceInfoUpdateManager)
+    protected val applicationScope = CoroutineScope(
         SupervisorJob() + Dispatchers.Default + CoroutineName(this::class.java.simpleName),
     )
 
@@ -56,6 +58,11 @@ class MainApplication : Application(), MetroApplication {
             appId = ConfigUtils.safePackage,
             appVersionCode = BuildConfig.VERSION_CODE,
             appVersionName = BuildConfig.VERSION_NAME,
+        )
+        AuthConfiguration.init(
+            clientId = BuildConfig.CLIENT_ID,
+            accessType = null,
+            tokenInterceptorListener = null,
         )
 
         initCaldavClient()
@@ -147,10 +154,5 @@ class MainApplication : Application(), MetroApplication {
         applicationScope.launch {
             DeviceInfoUpdateManager.scheduleWorkerOnDeviceInfoUpdate<DeviceInfoUpdateWorker>()
         }
-    }
-
-    companion object {
-        @JvmStatic
-        val userDataCleanableList: List<AssociatedUserDataCleanable> = listOf(DeviceInfoUpdateManager)
     }
 }

@@ -33,6 +33,7 @@ import com.infomaniak.calendar.components.days.layout.TimedEventsColumn
 import com.infomaniak.calendar.components.days.model.DayEvents
 import com.infomaniak.calendar.components.days.pinchToZoom
 import com.infomaniak.calendar.components.days.preview.previewDayEvents
+import com.infomaniak.calendar.components.days.state.NewEventState
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
 import com.infomaniak.calendar.components.event.hold.EventHoldState
@@ -50,11 +51,12 @@ import kotlinx.datetime.LocalDate
 internal fun DayTimeline(
     date: LocalDate,
     events: DayEvents,
-    state: TimelineState,
+    timelineState: TimelineState,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     holdState: EventHoldState? = null,
+    newEventState: NewEventState? = null,
 ) {
     val currentDateTime by rememberCurrentDateTime()
     val gutterWidth = TimelineDefaults.HourGutterWidth
@@ -64,21 +66,41 @@ internal fun DayTimeline(
         modifier = modifier
             .fillMaxWidth()
             .padding(contentPadding.onlyHorizontal())
-            .verticalTimelineScroll(state, contentPadding, enabled = holdState?.isHeld != true)
-            .pinchToZoom(state), // Pinch to zoom after scroll which adds some more paddings
+            .verticalTimelineScroll(
+                state = timelineState,
+                contentPadding = contentPadding,
+                enabled = holdState?.isHeld != true && newEventState?.isDrawing != true,
+            )
+            .pinchToZoom(timelineState), // Pinch to zoom after scroll which adds some more paddings
     ) {
-        HourLabels(state = state, modifier = Modifier.width(gutterWidth))
+        HourLabels(
+            state = timelineState,
+            markedSpan = { newEventState?.draftOn(date)?.span },
+            modifier = Modifier.width(gutterWidth),
+        )
 
         HourLines(
-            state = state,
+            state = timelineState,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = gutterWidth, end = endPadding),
         )
 
+        newEventState?.let {
+            NewEventDrawingArea(
+                date = date,
+                state = it,
+                timelineState = timelineState,
+                contentPadding = contentPadding,
+                modifier = Modifier
+                    .matchParentSize()
+                    .padding(start = gutterWidth, end = endPadding),
+            )
+        }
+
         TimedEventsColumn(
             events = events.timed,
-            hourHeight = state.hourHeight,
+            hourHeight = timelineState.hourHeight,
             onEventClick = onEventClick,
             modifier = Modifier
                 .matchParentSize()
@@ -88,10 +110,20 @@ internal fun DayTimeline(
             holdState = holdState,
         )
 
+        newEventState?.let { newEvent ->
+            NewEventOutline(
+                minutes = { newEvent.draftOn(date)?.outline },
+                timelineState = timelineState,
+                modifier = Modifier
+                    .matchParentSize()
+                    .padding(start = gutterWidth, end = endPadding),
+            )
+        }
+
         if (currentDateTime.date == date) {
             CurrentTimeIndicator(
                 minuteOfDay = currentDateTime.minuteOfDay,
-                state = state,
+                state = timelineState,
                 modifier = Modifier
                     .matchParentSize()
                     .padding(start = gutterWidth - EsdsTheme.spacing.md, end = endPadding),
@@ -107,7 +139,7 @@ private fun DayTimelinePreview() {
         DayTimeline(
             date = Clock.today(),
             events = previewDayEvents,
-            state = rememberDayTimelineState({}, scrollState = rememberScrollState(initial = 430)),
+            timelineState = rememberDayTimelineState({}, scrollState = rememberScrollState(initial = 430)),
             onEventClick = {},
         )
     }
@@ -120,7 +152,7 @@ private fun DayTimelineZoomedOutPreview() {
         DayTimeline(
             date = Clock.today(),
             events = previewDayEvents,
-            state = rememberDayTimelineState({}, initialHourHeight = TimelineDefaults.MinHourHeight),
+            timelineState = rememberDayTimelineState({}, initialHourHeight = TimelineDefaults.MinHourHeight),
             onEventClick = {},
         )
     }

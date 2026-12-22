@@ -225,7 +225,17 @@ class EventFormState(
             recurrenceFormatter: RecurrenceFormatter,
         ): EventFormState {
             val (start, end) = computeDefaultValues(date, timeZone, eventDuration)
+            return default(calendar, start, end, timeZone, calendars, recurrenceFormatter)
+        }
 
+        fun default(
+            calendar: EventDetailCalendar,
+            start: LocalDateTime,
+            end: LocalDateTime,
+            timeZone: TimeZone,
+            calendars: List<EventDetailCalendarGroup>,
+            recurrenceFormatter: RecurrenceFormatter,
+        ): EventFormState {
             return EventFormState(
                 titleTextState = TextFieldState(),
                 calendar = calendar,

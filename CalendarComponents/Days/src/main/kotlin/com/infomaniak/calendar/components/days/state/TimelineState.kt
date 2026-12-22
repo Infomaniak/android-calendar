@@ -119,7 +119,9 @@ class TimelineState(initialHourHeight: Dp, val scrollState: ScrollState) {
 
     val timelineHeight: Dp get() = hourHeight * HOURS_PER_DAY
 
-    fun verticalOffsetOf(minuteOfDay: Int): Dp = hourHeight * (minuteOfDay / MINUTES_PER_HOUR.toFloat())
+    fun verticalOffsetOf(minuteOfDay: Int): Dp = verticalOffsetOf(minuteOfDay.toFloat())
+
+    internal fun verticalOffsetOf(minuteOfDay: Float): Dp = hourHeight * (minuteOfDay / MINUTES_PER_HOUR)
 
     /**
      * Turns the centroid Y coordinate expressed in the whole content's coordinate system into a centroid Y coordinate expressed

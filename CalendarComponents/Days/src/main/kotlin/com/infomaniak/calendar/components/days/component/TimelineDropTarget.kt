@@ -18,26 +18,24 @@
 package com.infomaniak.calendar.components.days.component
 
 import androidx.compose.ui.Modifier
+import com.infomaniak.calendar.components.days.TimelineDefaults
 import com.infomaniak.calendar.components.days.model.MINUTES_PER_DAY
-import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
+import com.infomaniak.calendar.components.days.model.snapToStep
+import com.infomaniak.calendar.components.days.model.timeOfDay
 import com.infomaniak.calendar.components.event.hold.EventHoldState
 import com.infomaniak.calendar.components.event.hold.eventDropTarget
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import kotlin.math.roundToInt
-
-private const val DROP_STEP_MINUTES = 15
 
 /**
  * Marks a day's timeline, running from midnight to midnight, as somewhere [state]'s event can be dropped on
- * [date], at the quarter of an hour nearest to the card's top, where the event now starts.
+ * [date], at the [TimelineDefaults.EventTimeStep] nearest to the card's top, where the event now starts.
  */
 internal fun Modifier.timelineDropTarget(state: EventHoldState, date: LocalDate): Modifier {
-    return eventDropTarget(state, date, timeAt = ::quarterHourAt)
+    return eventDropTarget(state, date, timeAt = ::snappedTimeAt)
 }
 
-private fun quarterHourAt(topFraction: Float): LocalTime {
-    val minute = ((topFraction * MINUTES_PER_DAY / DROP_STEP_MINUTES).roundToInt() * DROP_STEP_MINUTES)
-        .coerceIn(0, MINUTES_PER_DAY - DROP_STEP_MINUTES)
-    return LocalTime(hour = minute / MINUTES_PER_HOUR, minute = minute % MINUTES_PER_HOUR)
+private fun snappedTimeAt(topFraction: Float): LocalTime {
+    val step = TimelineDefaults.EventTimeStep.inWholeMinutes.toInt()
+    return timeOfDay(snapToStep(topFraction * MINUTES_PER_DAY, step).coerceIn(0, MINUTES_PER_DAY - step))
 }
