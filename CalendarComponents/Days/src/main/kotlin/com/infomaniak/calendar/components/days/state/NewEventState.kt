@@ -28,16 +28,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import com.infomaniak.calendar.components.days.model.MINUTES_PER_DAY
 import com.infomaniak.calendar.components.days.model.MinuteSpan
 import com.infomaniak.calendar.components.days.model.TimeSlot
-import com.infomaniak.calendar.components.days.model.timeOfDay
+import com.infomaniak.calendar.components.days.model.timeSlot
 import com.infomaniak.calendar.components.days.model.toRange
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.atTime
-import kotlinx.datetime.plus
 import kotlin.time.Duration
 
 /** Null while [duration] is, nothing being drawn then. */
@@ -65,6 +60,10 @@ internal class NewEventState(
 
     val durationMinutes: Int get() = duration.value.inWholeMinutes.toInt()
 
+    fun create(date: LocalDate, startMinute: Int) {
+        onDrawn.value(date.timeSlot(startMinute, startMinute + durationMinutes))
+    }
+
     fun draw(date: LocalDate, span: MinuteSpan, outline: ClosedFloatingPointRange<Float> = span.toRange()) {
         draft = NewEventDraft(date, span, outline)
     }
@@ -82,10 +81,5 @@ internal class NewEventState(
 /** The [span] a new event will get, snapped to the grid, while its outline follows the finger over the [outline] minutes. */
 @Immutable
 internal data class NewEventDraft(val date: LocalDate, val span: MinuteSpan, val outline: ClosedFloatingPointRange<Float>) {
-    fun toTimeSlot() = TimeSlot(start = date.atMinute(span.start), end = date.atMinute(span.end))
-
-    private fun LocalDate.atMinute(minuteOfDay: Int): LocalDateTime {
-        if (minuteOfDay == MINUTES_PER_DAY) return plus(1, DateTimeUnit.DAY).atTime(0, 0)
-        return atTime(timeOfDay(minuteOfDay))
-    }
+    fun toTimeSlot() = date.timeSlot(span.start, span.end)
 }

@@ -64,7 +64,8 @@ import kotlinx.datetime.plus
  * finger. Whichever of its days is grabbed, the dragged card is the event's first day, its start under the finger.
  * @param newEventDuration How long the event drawn by a long press on an empty spot of the hour grid, starting on the
  * [TimelineDefaults.EventTimeStep] nearest to the press, first lasts. Null to leave the grid alone, e.g. while it is unknown.
- * @param onTimeSlotDrawn Called when that long press lifts after dragging the event's edge up or down.
+ * @param onTimeSlotDrawn Called when that long press lifts after dragging the event's edge up or down, or on a simple
+ * press, with a slot starting on the same step and lasting [newEventDuration].
  */
 @Composable
 fun DayPager(
