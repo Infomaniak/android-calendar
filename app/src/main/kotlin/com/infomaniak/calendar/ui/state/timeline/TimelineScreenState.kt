@@ -30,6 +30,7 @@ import com.infomaniak.calendar.ui.effects.ApplyJumpRequests
 import com.infomaniak.calendar.ui.model.EventDurationUiState
 import com.infomaniak.calendar.ui.state.LocalVisibleDayState
 import kotlinx.datetime.LocalDate
+import kotlin.time.Duration
 
 @Composable
 fun rememberTimelineScreenState(data: TimelineData): TimelineScreenState? {
@@ -57,7 +58,7 @@ fun rememberTimelineScreenState(data: TimelineData): TimelineScreenState? {
             isLoadingEvents = { isLoadingEvents },
             eventDots = { eventDots },
             showWeekNumbers = { showWeekNumbers },
-            newEventDuration = { newEventDuration },
+            newEventDurationUiState = { newEventDuration },
         )
     }
 }
@@ -70,7 +71,7 @@ internal fun previewTimelineScreenState(visibleDayState: VisibleDayState) = Time
     isLoadingEvents = { false },
     eventDots = { emptyMap() },
     showWeekNumbers = { true },
-    newEventDuration = { EventDurationUiState.Loading },
+    newEventDurationUiState = { EventDurationUiState.Loading },
 )
 
 class TimelineScreenState(
@@ -80,5 +81,7 @@ class TimelineScreenState(
     val isLoadingEvents: () -> Boolean,
     val eventDots: () -> Map<LocalDate, List<EventColorsUi>>,
     val showWeekNumbers: () -> Boolean,
-    val newEventDuration: () -> EventDurationUiState,
-)
+    private val newEventDurationUiState: () -> EventDurationUiState,
+) {
+    fun newEventDuration(): Duration? = (newEventDurationUiState() as? EventDurationUiState.Loaded)?.duration
+}

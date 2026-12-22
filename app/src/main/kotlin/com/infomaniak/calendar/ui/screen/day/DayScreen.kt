@@ -39,7 +39,6 @@ import com.infomaniak.calendar.components.foundation.state.rememberVisibleDaySta
 import com.infomaniak.calendar.components.foundation.utils.NAVIGABLE_DATES
 import com.infomaniak.calendar.ui.component.OverlaidTopBarScaffold
 import com.infomaniak.calendar.ui.component.topAppBar.CalendarTopAppBar
-import com.infomaniak.calendar.ui.model.EventDurationUiState
 import com.infomaniak.calendar.ui.model.occurrenceId
 import com.infomaniak.calendar.ui.modifier.backgroundBlur
 import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
@@ -126,7 +125,7 @@ private fun DayScreen(
             contentPadding = contentPadding + PaddingValues(bottom = Dimens.FloatingToolbarClearance),
             //TODO[eventDragAndDrop]: Move the whole event by the shift it was dragged by
             onEventMoved = { event, move -> Log.d("EventDragAndDrop", "${event.title} moved: $move") },
-            newEventDuration = (state.newEventDuration() as? EventDurationUiState.Loaded)?.duration,
+            newEventDuration = state.newEventDuration(),
             onTimeSlotDrawn = goToTimeRangeCreation,
             // Placed here rather than on each page: the hour grid's vertical scroll reaches it through
             // the pager, which only consumes the horizontal axis.
