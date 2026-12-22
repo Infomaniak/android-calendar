@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -172,23 +171,17 @@ private fun DayCircleContent(
                 },
             ),
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Spacer(modifier = Modifier.height(DOT_SIZE))
-            Text(text = date.day.toString(), color = bandContentColor)
+        Box(modifier = Modifier.fillMaxSize()) {
+            Text(text = date.day.toString(), color = bandContentColor, modifier = Modifier.align(Alignment.Center))
 
             if (dateState.showDots && !isInBand) {
                 EventDots(
                     dots = dotsFor(),
                     modifier = Modifier
+                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .padding(bottom = EsdsTheme.spacing.xs),
                 )
-            } else {
-                Spacer(modifier = Modifier.height(DOT_SIZE))
             }
         }
     }
