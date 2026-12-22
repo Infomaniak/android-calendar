@@ -24,12 +24,14 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.calendar.component.CalendarHeaderState
 import com.infomaniak.calendar.components.calendar.component.Day
+import com.infomaniak.calendar.components.calendar.component.VisibleBand
 import com.infomaniak.calendar.components.calendar.component.DaysOfWeekTitle
 import com.infomaniak.calendar.components.foundation.state.DateState
 import com.infomaniak.calendar.components.calendar.component.rememberCalendarHeaderState
@@ -45,6 +47,7 @@ import com.kizitonwose.calendar.compose.rememberCalendarState
 import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.DayPosition
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
@@ -54,7 +57,10 @@ import kotlin.time.Clock
 /** Margins held on each side at startup, so the first swipes never have to grow the range. */
 private const val INITIAL_MARGINS = 2
 
-/** @param notMonthFraction how far the days borrowed from the neighbouring months are set apart from the others. */
+/**
+ * @param notMonthFraction how far the days borrowed from the neighbouring months are set apart from the others.
+ * @param visibleDates the days the host's view shows, drawn as a band, or `null` for none.
+ */
 @Composable
 internal fun ExpandedCalendar(
     monthMargin: Int,
@@ -65,6 +71,7 @@ internal fun ExpandedCalendar(
     modifier: Modifier = Modifier,
     headerState: CalendarHeaderState = rememberCalendarHeaderState(),
     notMonthFraction: () -> Float = { 1f },
+    visibleDates: () -> ClosedRange<LocalDate>? = { null },
 ) {
     val firstDayOfWeek = weekNumbering.firstDayOfWeek
     // Creates a new state for each first day of week: a restored state keeps the first day of week it was saved with.
@@ -110,6 +117,8 @@ internal fun ExpandedCalendar(
                 onDayClick = onDayClick,
                 dotsFor = { eventsDots()[day.date].orEmpty() },
                 notMonthFraction = notMonthFraction,
+                visibleDates = visibleDates,
+                firstDayOfWeek = firstDayOfWeek,
             )
         },
         modifier = modifier
@@ -126,7 +135,20 @@ private fun DayContent(
     onDayClick: (LocalDate) -> Unit,
     dotsFor: () -> List<EventColorsUi>,
     notMonthFraction: () -> Float,
+    visibleDates: () -> ClosedRange<LocalDate>?,
+    firstDayOfWeek: DayOfWeek,
 ) {
+    val currentVisibleDates by rememberUpdatedState(visibleDates)
+    val band by remember(day, firstDayOfWeek) {
+        derivedStateOf {
+            val range = currentVisibleDates()?.takeIf { day.date in it } ?: return@derivedStateOf null
+            val nextDay = day.date.plus(1, DateTimeUnit.DAY)
+            VisibleBand.of(
+                isStart = day.date == range.start || day.date.dayOfWeek == firstDayOfWeek,
+                isEnd = day.date == range.endInclusive || nextDay.dayOfWeek == firstDayOfWeek,
+            )
+        }
+    }
     val dateState by remember(day) {
         derivedStateOf {
             val isInMonth = day.position == DayPosition.MonthDate
@@ -144,6 +166,7 @@ private fun DayContent(
         onClick = { onDayClick(day.date) },
         dotsFor = dotsFor,
         notMonthFraction = notMonthFraction,
+        band = band,
     )
 }
 

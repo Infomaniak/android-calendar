@@ -57,6 +57,8 @@ import com.infomaniak.calendar.ui.theme.Dimens
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.plus
 
 private const val DAYS_PER_WEEK = 7
 
@@ -102,6 +104,8 @@ private fun MultiDaysScreen(
 ) {
     val calendarExpansionState = rememberCalendarExpansionState()
     val hazeState = rememberHazeState()
+    val weekNumbering = LocalWeekNumbering.current
+    val isWeek = dayCount == DAYS_PER_WEEK
 
     OverlaidTopBarScaffold(
         topBar = {
@@ -114,8 +118,17 @@ private fun MultiDaysScreen(
                     ExpandableCalendar(
                         visibleDayState = state.visibleDayState,
                         expansionState = calendarExpansionState,
-                        weekNumbering = LocalWeekNumbering.current,
+                        weekNumbering = weekNumbering,
                         eventsDots = state.eventDots,
+                        visibleDates = {
+                            val visibleDate = state.visibleDayState.visibleDate
+                            // A week always shows from its first day, whichever of its days is selected.
+                            if (isWeek) {
+                                weekNumbering.weekOf(visibleDate).let { it.firstDay..it.lastDay }
+                            } else {
+                                visibleDate..visibleDate.plus(dayCount - 1, DateTimeUnit.DAY)
+                            }
+                        },
                         collapsedContent = ExpandableCalendarDefaults.None,
                     )
                 },
@@ -123,8 +136,6 @@ private fun MultiDaysScreen(
         },
         modifier = modifier,
     ) { contentPadding ->
-        val weekNumbering = LocalWeekNumbering.current
-        val isWeek = dayCount == DAYS_PER_WEEK
         // A week is swiped as a whole, so its pages have to start on the first day of a week.
         val dateRange = remember(isWeek, weekNumbering) {
             if (isWeek) weekNumbering.weekOf(NAVIGABLE_DATES.start).firstDay..NAVIGABLE_DATES.endInclusive else NAVIGABLE_DATES

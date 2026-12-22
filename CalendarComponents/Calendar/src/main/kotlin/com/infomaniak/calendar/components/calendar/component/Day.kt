@@ -46,7 +46,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
@@ -56,7 +61,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.plus
 import com.infomaniak.calendar.components.foundation.component.DayCircle
 import com.infomaniak.calendar.components.foundation.models.EventColorsUi
 import com.infomaniak.calendar.components.foundation.preview.LocalEventColorsUiFactory
@@ -81,11 +89,15 @@ internal fun Day(
     dotsFor: () -> List<EventColorsUi>,
     modifier: Modifier = Modifier,
     notMonthFraction: () -> Float = { 1f },
+    band: VisibleBand? = null,
 ) {
     val dayDescription = dayContentDescription(date, eventCount = dotsFor().size)
 
     val stateDescriptionToday = if (dateState == DateState.Today) stringResource(R.string.contentDescriptionToday) else null
     val interactionSource = remember { MutableInteractionSource() }
+    val bandColor = MaterialTheme.colorScheme.surfaceContainer
+    val bandInset = EsdsTheme.spacing.xs
+    val isInBand = band != null
 
     Box(
         modifier = modifier
@@ -101,6 +113,7 @@ internal fun Day(
                 selected = dateState.isSelected
                 stateDescriptionToday?.let { stateDescription = it }
             }
+            .then(if (band == null) Modifier else Modifier.drawBehind { drawBand(band, bandColor, bandInset.toPx()) })
             .padding(EsdsTheme.spacing.xs),
         contentAlignment = Alignment.Center,
     ) {
@@ -115,16 +128,18 @@ internal fun Day(
                     date = date,
                     dateState = DateState.NotMonth,
                     dotsFor = dotsFor,
+                    isInBand = isInBand,
                     modifier = Modifier.graphicsLayer { alpha = notMonthFraction() },
                 )
                 DayCircleContent(
                     date = date,
                     dateState = DateState.None,
                     dotsFor = dotsFor,
+                    isInBand = isInBand,
                     modifier = Modifier.graphicsLayer { alpha = 1f - notMonthFraction() },
                 )
             } else {
-                DayCircleContent(date = date, dateState = state, dotsFor = dotsFor)
+                DayCircleContent(date = date, dateState = state, dotsFor = dotsFor, isInBand = isInBand)
             }
         }
     }
@@ -135,8 +150,16 @@ private fun DayCircleContent(
     date: LocalDate,
     dateState: DateState,
     dotsFor: () -> List<EventColorsUi>,
+    isInBand: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val bandContentColor = when {
+        !isInBand -> Color.Unspecified
+        dateState == DateState.None -> MaterialTheme.colorScheme.onSecondaryContainer
+        dateState == DateState.NotMonth -> MaterialTheme.colorScheme.onSecondaryContainer.copy(EsdsTheme.opacity.medium)
+        else -> Color.Unspecified
+    }
+
     DayCircle(
         state = dateState,
         modifier = modifier
@@ -155,9 +178,9 @@ private fun DayCircleContent(
             verticalArrangement = Arrangement.Center,
         ) {
             Spacer(modifier = Modifier.height(DOT_SIZE))
-            Text(text = date.day.toString())
+            Text(text = date.day.toString(), color = bandContentColor)
 
-            if (dateState.showDots) {
+            if (dateState.showDots && !isInBand) {
                 EventDots(
                     dots = dotsFor(),
                     modifier = Modifier
@@ -169,6 +192,44 @@ private fun DayCircleContent(
             }
         }
     }
+}
+
+/** Where a day sits in the band of the days visible in the calendar's view, rounded on the ends of each of its rows. */
+internal enum class VisibleBand(val isStart: Boolean, val isEnd: Boolean) {
+    Single(isStart = true, isEnd = true),
+    Start(isStart = true, isEnd = false),
+    Middle(isStart = false, isEnd = false),
+    End(isStart = false, isEnd = true);
+
+    companion object {
+        fun of(isStart: Boolean, isEnd: Boolean): VisibleBand = entries.first { it.isStart == isStart && it.isEnd == isEnd }
+    }
+}
+
+/** Draws [band] as high as the day's circle, its rounded ends hugging that circle. */
+private fun DrawScope.drawBand(band: VisibleBand, color: Color, inset: Float) {
+    val diameter = size.height - 2 * inset
+    val radius = CornerRadius(diameter / 2)
+    val isRtl = layoutDirection == LayoutDirection.Rtl
+    val isLeftRounded = if (isRtl) band.isEnd else band.isStart
+    val isRightRounded = if (isRtl) band.isStart else band.isEnd
+    val left = if (isLeftRounded) center.x - diameter / 2 else 0f
+    val right = if (isRightRounded) center.x + diameter / 2 else size.width
+    val path = Path().apply {
+        addRoundRect(
+            RoundRect(
+                left = left,
+                top = inset,
+                right = right,
+                bottom = size.height - inset,
+                topLeftCornerRadius = if (isLeftRounded) radius else CornerRadius.Zero,
+                bottomLeftCornerRadius = if (isLeftRounded) radius else CornerRadius.Zero,
+                topRightCornerRadius = if (isRightRounded) radius else CornerRadius.Zero,
+                bottomRightCornerRadius = if (isRightRounded) radius else CornerRadius.Zero,
+            ),
+        )
+    }
+    drawPath(path, color)
 }
 
 @Composable
@@ -224,6 +285,37 @@ private fun DayPreview() {
                         modifier = Modifier.size(previewDaySize),
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+@Preview
+private fun DayVisibleBandPreview() {
+    val today = Clock.today()
+    val eventColors = LocalEventColorsUiFactory.current.create(0xFF6750A4.toInt())
+    val states = listOf(
+        DateState.NotMonth,
+        DateState.None,
+        DateState.Today,
+        DateState.None,
+        DateState.SelectedNotToday,
+        DateState.None,
+        DateState.None,
+    )
+
+    Surface {
+        Row {
+            states.forEachIndexed { index, dateState ->
+                Day(
+                    date = today.plus(DatePeriod(days = index)),
+                    dateState = dateState,
+                    onClick = {},
+                    dotsFor = { listOf(eventColors) },
+                    band = VisibleBand.of(isStart = index == 0, isEnd = index == states.lastIndex),
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }

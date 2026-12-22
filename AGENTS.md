@@ -121,6 +121,8 @@ Dates and times are shown in `LocalTimeZone` (provided by the host), never in `T
 `VisibleDayState` lives in `Foundation`: date jumps request navigation, and the content reports the date it reaches.
 It wraps mutable Compose state, so hosts can share the same date with their ViewModels.
 `ExpandableCalendar` accepts this state or explicit date/click callbacks; expansion state stays independent.
+Its optional `visibleDates` draws the days a host's view shows (the 3-day view's days, the week view's whole week) as
+a band in the expanded calendar, without dots, the selected day keeping its circle.
 String resources follow the single-module pattern — all strings consumed by any CalendarComponents module are declared in 
 `:CalendarComponents:Resources` so consumers never have to manage per-module string tags.
 
