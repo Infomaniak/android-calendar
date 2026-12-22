@@ -56,6 +56,7 @@ private const val MONTH_MARGIN = 1
 
 private const val DAYS_IN_WEEK = 7
 
+/** @param visibleDates the days the host's view shows, drawn as a band in the expanded calendar, or `null` for none. */
 @Composable
 fun ExpandableCalendar(
     visibleDayState: VisibleDayState,
@@ -63,6 +64,7 @@ fun ExpandableCalendar(
     weekNumbering: WeekNumbering,
     eventsDots: () -> Map<LocalDate, List<EventColorsUi>>,
     modifier: Modifier = Modifier,
+    visibleDates: () -> ClosedRange<LocalDate>? = { null },
     collapsedContent: @Composable CollapsedCalendarScope.() -> Unit = ExpandableCalendarDefaults.Week,
 ) {
     ExpandableCalendar(
@@ -72,10 +74,12 @@ fun ExpandableCalendar(
         weekNumbering = weekNumbering,
         eventsDots = eventsDots,
         modifier = modifier,
+        visibleDates = visibleDates,
         collapsedContent = collapsedContent,
     )
 }
 
+/** @param visibleDates the days the host's view shows, drawn as a band in the expanded calendar, or `null` for none. */
 @Composable
 fun ExpandableCalendar(
     expansionState: CalendarExpansionState,
@@ -84,6 +88,7 @@ fun ExpandableCalendar(
     weekNumbering: WeekNumbering,
     eventsDots: () -> Map<LocalDate, List<EventColorsUi>>,
     modifier: Modifier = Modifier,
+    visibleDates: () -> ClosedRange<LocalDate>? = { null },
     collapsedContent: @Composable CollapsedCalendarScope.() -> Unit = ExpandableCalendarDefaults.Week,
 ) {
     val firstDayOfWeek = weekNumbering.firstDayOfWeek
@@ -125,6 +130,7 @@ fun ExpandableCalendar(
                         headerState = headerState,
                         eventsDots = eventsDots,
                         notMonthFraction = { expansionState.progress },
+                        visibleDates = visibleDates,
                     )
                     HorizontalMonthSelector(
                         selectedMonth = { selectedDate().yearMonth },
@@ -248,6 +254,22 @@ private fun ExpandableCalendarExpandedPreview() {
             expansionState = rememberCalendarExpansionState(initiallyExpanded = true),
             weekNumbering = WeekNumbering.ISO_8601,
             eventsDots = { emptyMap() },
+        )
+    }
+}
+
+@Composable
+@Preview
+private fun ExpandableCalendarVisibleWeekPreview() {
+    val visibleDayState = rememberVisibleDayState()
+    val weekNumbering = WeekNumbering.ISO_8601
+    Surface {
+        ExpandableCalendar(
+            visibleDayState = visibleDayState,
+            expansionState = rememberCalendarExpansionState(initiallyExpanded = true),
+            weekNumbering = weekNumbering,
+            eventsDots = { emptyMap() },
+            visibleDates = { weekNumbering.weekOf(visibleDayState.visibleDate).let { it.firstDay..it.lastDay } },
         )
     }
 }
