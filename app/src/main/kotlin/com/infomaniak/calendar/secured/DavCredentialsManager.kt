@@ -20,12 +20,20 @@ package com.infomaniak.calendar.secured
 import com.infomaniak.calendar.data.CalendarDataValues
 import com.infomaniak.calendar.utils.account.accountId
 import com.infomaniak.core.auth.models.user.User
+import com.infomaniak.core.common.cancellable
+import com.infomaniak.core.sentry.SentryLog
 import com.infomaniak.multiplatform_calendar.core.domain.model.account.DavCredentials
 import com.infomaniak.multiplatform_calendar.core.managers.AccountManager
 import com.infomaniak.multiplatform_core.account.domain.model.AccessToken
 import com.infomaniak.multiplatform_core.account.domain.model.AccountId
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * Manager to sync accounts with KMP.
@@ -33,10 +41,13 @@ import kotlinx.coroutines.flow.first
  * Credentials are transparently encrypted and decrypted by [CalendarDataValues] via its serializer.
  * Accounts are initialized via [AccountManager] when credentials are saved or loaded at startup.
  */
+@SingleIn(AppScope::class)
 class DavCredentialsManager @Inject constructor(
     private val dataValues: CalendarDataValues,
     private val accountManager: AccountManager,
 ) {
+    private val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     /** Initializes the accounts of [users] that have stored credentials. */
     suspend fun initStoredCredentials(users: List<User>) {
         val credentialsByUserId = dataValues.davCredentials.flow.first()
@@ -52,10 +63,18 @@ class DavCredentialsManager @Inject constructor(
 
     suspend fun removeCredential(userId: Long) {
         dataValues.davCredentials.update { it - userId }
-        accountManager.removeAccount(AccountId(userId))
+        managerScope.launch {
+            runCatching { accountManager.removeAccount(AccountId(userId)) }.cancellable().onFailure {
+                SentryLog.e(TAG, "Failed to remove the data of a disconnected account", it)
+            }
+        }
     }
 
     private suspend fun initAccount(user: User, davCredentials: DavCredentials) {
         accountManager.initAccount(user.accountId, davCredentials, AccessToken(user.apiToken.accessToken))
+    }
+
+    companion object {
+        private const val TAG = "DavCredentialsManager"
     }
 }
