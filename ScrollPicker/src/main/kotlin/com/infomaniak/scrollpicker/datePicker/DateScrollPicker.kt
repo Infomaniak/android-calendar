@@ -83,7 +83,6 @@ private fun DayPicker(state: DateScrollPickerState, modifier: Modifier = Modifie
         modifier = modifier,
         itemLabel = { it.day.toString() },
         onInput = { text -> text.toIntOrNull()?.let { day -> state.days.firstOrNull { it.day == day } } },
-        // Skips the month wheel, which takes no input, to chain straight to the year.
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
     )
 }
@@ -102,6 +101,12 @@ private fun MonthPicker(state: DateScrollPickerState, modifier: Modifier = Modif
         loop = state.months.size == Month.entries.size,
         modifier = modifier,
         itemLabel = { labels[it.month.ordinal] },
+        onInput = { text ->
+            state.months.firstOrNull {
+                text.isNotEmpty() && labels[it.month.ordinal].startsWith(text, ignoreCase = true)
+            }
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
     )
 }
 
