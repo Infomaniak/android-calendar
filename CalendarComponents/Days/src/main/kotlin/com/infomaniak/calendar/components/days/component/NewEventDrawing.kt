@@ -74,10 +74,11 @@ internal fun NewEventDrawingArea(
     val hapticFeedback = LocalHapticFeedback.current
     val visibleTop = contentPadding.calculateTopPadding()
     val gridTop = HourLabelOverhang + visibleTop
+    val bottomPadding = contentPadding.calculateBottomPadding()
 
     Box(
         modifier = modifier
-            .pointerInput(date, state, timelineState, gridTop) {
+            .pointerInput(date, state, timelineState, gridTop, bottomPadding) {
                 coroutineScope {
                     awaitEachGesture {
                         val gridTopPx = gridTop.toPx()
@@ -120,6 +121,7 @@ internal fun NewEventDrawingArea(
                                         timelineState.autoScrollNearEdges(
                                             density = this@pointerInput,
                                             visibleTop = visibleTop.toPx(),
+                                            visibleBottom = timelineState.scrollState.viewportSize - bottomPadding.toPx(),
                                             fingerY = { fingerY },
                                             onScrolled = ::followFinger,
                                         )

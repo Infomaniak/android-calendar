@@ -25,12 +25,14 @@ import com.infomaniak.calendar.components.days.state.TimelineState
 private const val NANOS_PER_SECOND = 1_000_000_000f
 
 /**
- * Scrolls the timeline until cancelled while the finger at [fingerY], in its viewport, is near the bottom of it or the
- * [visibleTop] the host lays nothing over, faster as it gets closer to that edge. [onScrolled] follows each frame that scrolled.
+ * Scrolls the timeline until cancelled while the finger at [fingerY], in its viewport, is near the [visibleTop] or the
+ * [visibleBottom] the host lays nothing over, faster as it gets closer to that edge. [onScrolled] follows each frame that
+ * scrolled.
  */
 internal suspend fun TimelineState.autoScrollNearEdges(
     density: Density,
     visibleTop: Float,
+    visibleBottom: Float,
     fingerY: () -> Float,
     onScrolled: () -> Unit,
 ) {
@@ -43,10 +45,9 @@ internal suspend fun TimelineState.autoScrollNearEdges(
         val elapsedSeconds = (frame - previousFrame) / NANOS_PER_SECOND
         previousFrame = frame
 
-        val bottom = scrollState.viewportSize.toFloat()
         val y = fingerY()
         val speedRatio = when {
-            y > bottom - edgeHeight -> (y - bottom + edgeHeight) / edgeHeight
+            y > visibleBottom - edgeHeight -> (y - visibleBottom + edgeHeight) / edgeHeight
             y < visibleTop + edgeHeight -> (y - visibleTop - edgeHeight) / edgeHeight
             else -> 0f
         }.coerceIn(-1f, 1f)
