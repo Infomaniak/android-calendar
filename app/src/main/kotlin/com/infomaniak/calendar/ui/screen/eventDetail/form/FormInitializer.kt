@@ -84,14 +84,27 @@ object FormInitializer {
         end: LocalDateTime,
         timeZone: TimeZone,
         creationCalendars: EventCreationCalendars,
-    ): EventFormState = EventFormState.default(
-        calendar = creationCalendars.initialCalendar,
-        start = start,
-        end = end,
-        timeZone = timeZone,
-        calendars = creationCalendars.calendars,
-        recurrenceFormatter = recurrenceFormatter,
-    )
+    ): EventFormState {
+        val bounds = TimeBounds(
+            start = start,
+            endDate = end.date,
+            endTime = end.time,
+            startTimeZone = timeZone,
+            endTimeZone = timeZone,
+            duration = end.toInstant(TimeZone.UTC) - start.toInstant(TimeZone.UTC),
+            isAllDay = false,
+        )
+        val safeBounds = if (bounds.overlapDueToDst()) bounds.preserveDuration() else bounds
+
+        return EventFormState.default(
+            calendar = creationCalendars.initialCalendar,
+            start = safeBounds.start,
+            end = safeBounds.endDate.atTime(safeBounds.endTime),
+            timeZone = timeZone,
+            calendars = creationCalendars.calendars,
+            recurrenceFormatter = recurrenceFormatter,
+        )
+    }
 
     /** @param defaultTimeZone The time zone of the event's start and end when they have none, e.g. all-day. */
     fun editForm(event: EventDetailUi, defaultTimeZone: TimeZone, defaultEventDuration: Duration): EventFormState {
