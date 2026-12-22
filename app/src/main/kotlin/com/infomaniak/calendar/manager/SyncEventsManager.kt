@@ -258,9 +258,15 @@ private val Throwable.causeChain: List<Throwable>
     get() = generateSequence(this) { it.cause }.take(MAX_PERIODIC_SYNC_CAUSE_DEPTH).toList()
 
 private val Throwable.isTransientSyncCause: Boolean
-    get() = this is RustNetworkException ||
-            this is IOException ||
-            this is CaldavHttpException && (statusCode == 408 || statusCode == 429 || statusCode in 500..599)
+    get() = when (this) {
+        is RustNetworkException,
+        is IOException -> true
+        is CaldavHttpException -> when (statusCode) {
+            408, 429, in 500..599 -> true
+            else -> false
+        }
+        else -> false
+    }
 
 private const val MAX_PERIODIC_SYNC_CAUSE_DEPTH = 4
 
