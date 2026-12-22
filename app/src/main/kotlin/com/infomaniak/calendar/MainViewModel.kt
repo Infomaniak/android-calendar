@@ -23,8 +23,8 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.infomaniak.calendar.components.foundation.manager.AvatarFinder
-import com.infomaniak.calendar.data.CalendarDataValues
 import com.infomaniak.calendar.components.foundation.models.WeekNumbering
+import com.infomaniak.calendar.data.CalendarDataValues
 import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.calendar.manager.AppAvatarFinder
 import com.infomaniak.calendar.manager.BackgroundEventComposer
@@ -91,7 +91,9 @@ class MainViewModel(
         }
     }
 
-    fun syncEvents() = syncEventsManager.requestSync()
+    fun syncEvents() {
+        viewModelScope.launch { syncEventsManager.requestSync() }
+    }
 
     fun saveCalendarView(calendarView: NavDestination.CalendarView) {
         viewModelScope.launch { calendarDataValues.lastCalendarView.setValue(calendarView) }

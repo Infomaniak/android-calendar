@@ -95,9 +95,16 @@ class SyncEventsManager @Inject constructor(
 
     private val syncRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-    /** Non-blocking. Dropped while on cooldown, while no account is connected and until [startObserving] is called. */
-    fun requestSync() {
-        syncRequests.tryEmit(Unit)
+    /**
+     * Suspends until stored accounts are initialized, then queues a foreground synchronization.
+     *
+     * Initialization failures are reported through [loadingError]. A successful request is dropped while on cooldown,
+     * while no account is connected or before [startObserving] has started collecting it.
+     */
+    suspend fun requestSync() {
+        accountUtils.awaitStoredAccountsInitialization()
+            .onSuccess { syncRequests.tryEmit(Unit) }
+            .onFailure { _loadingError.trySend(it.toSyncError()) }
     }
 
     /**
