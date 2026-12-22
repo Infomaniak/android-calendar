@@ -242,13 +242,7 @@ internal suspend fun runPeriodicSync(
 internal fun Throwable.toPeriodicSyncOutcome(): PeriodicSyncOutcome = when (this) {
     is CancellationException -> throw this
     else -> {
-        val causes = ArrayList<Throwable>(MAX_PERIODIC_SYNC_CAUSE_DEPTH)
-        var current: Throwable? = this
-        repeat(MAX_PERIODIC_SYNC_CAUSE_DEPTH) {
-            val cause = current ?: return@repeat
-            causes += cause
-            current = cause.cause
-        }
+        val causes = causeChain
         causes.filterIsInstance<CancellationException>().firstOrNull()?.let { throw it }
         causes.filterIsInstance<Error>().firstOrNull()?.let { throw it }
 
@@ -259,6 +253,9 @@ internal fun Throwable.toPeriodicSyncOutcome(): PeriodicSyncOutcome = when (this
         }
     }
 }
+
+private val Throwable.causeChain: List<Throwable>
+    get() = generateSequence(this) { it.cause }.take(MAX_PERIODIC_SYNC_CAUSE_DEPTH).toList()
 
 private val Throwable.isTransientSyncCause: Boolean
     get() = this is RustNetworkException ||
