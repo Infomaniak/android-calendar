@@ -19,7 +19,6 @@ package com.infomaniak.calendar.worker
 
 import androidx.work.NetworkType
 import com.infomaniak.calendar.manager.PeriodicSyncOutcome
-import com.infomaniak.calendar.manager.observeSyncAfterAccountsReady
 import com.infomaniak.calendar.manager.runPeriodicSync
 import com.infomaniak.calendar.manager.syncOnAccountChanges
 import com.infomaniak.calendar.utils.account.AccountUtils.RecoverableInitialization
@@ -31,8 +30,11 @@ import com.infomaniak.multiplatform_core.account.domain.model.AccountId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -335,58 +337,63 @@ class SyncEventsWorkerTest {
     }
 
     @Test
-    fun `worker initialization retry starts observer once and foreground request is handled`() = runTest {
-        val accountsReady = MutableStateFlow(false)
+    fun `worker initialization observes restored accounts without work until foreground`() = runTest {
+        val storedAccountIds = MutableStateFlow<Set<AccountId>?>(null)
         val accountIds = MutableStateFlow(setOf(AccountId(1)))
-        val syncRequests = MutableSharedFlow<Unit>()
+        val syncRequests = Channel<Unit>(Channel.CONFLATED)
         val timeSource = TestTimeSource()
-        var observerStartCount = 0
-        var foregroundSyncCount = 0
+        val observerCalls = mutableListOf<String>()
+        var periodicSyncCount = 0
 
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            observeSyncAfterAccountsReady(
-                accountsReady = accountsReady,
-                observe = {
-                    observerStartCount++
-                    syncOnAccountChanges(
-                        accountIds = accountIds,
-                        syncRequests = syncRequests,
-                        timeSource = timeSource,
-                        loadRange = {},
-                        sync = { foregroundSyncCount++ },
-                    )
-                },
+            val initialAccountIds = storedAccountIds.filterNotNull().first()
+            syncOnAccountChanges(
+                initialAccountIds = initialAccountIds,
+                accountIds = accountIds,
+                syncRequests = syncRequests.receiveAsFlow(),
+                timeSource = timeSource,
+                loadRange = { observerCalls += "range" },
+                sync = { observerCalls += "sync" },
             )
         }
 
         val firstAttempt = runPeriodicSync(
-            initializeAccounts = { Result.failure(IOException("credentials unavailable")) },
+            initializeAccounts = {
+                Result.failure(
+                    CalendarSdkException(
+                        cause = RustNetworkException(message = "credentials unavailable", cause = IOException()),
+                    ),
+                )
+            },
             hasConnectedAccounts = { true },
-            syncEvents = { SyncOutcome.Completed },
+            syncEvents = {
+                periodicSyncCount++
+                SyncOutcome.Completed
+            },
         )
         assertEquals(PeriodicSyncOutcome.Retry, firstAttempt)
-        assertEquals(0, observerStartCount)
-        assertEquals(0, foregroundSyncCount)
+        assertEquals(emptyList<String>(), observerCalls)
+        assertEquals(0, periodicSyncCount)
 
         val retry = runPeriodicSync(
             initializeAccounts = {
-                accountsReady.value = true
+                storedAccountIds.value = accountIds.value.toSet()
                 Result.success(Unit)
             },
             hasConnectedAccounts = { true },
-            syncEvents = { SyncOutcome.Completed },
+            syncEvents = {
+                periodicSyncCount++
+                SyncOutcome.SkippedAlreadyRunning
+            },
         )
 
         assertEquals(PeriodicSyncOutcome.Success, retry)
-        assertEquals(1, observerStartCount)
-        assertEquals(1, foregroundSyncCount)
+        assertEquals(emptyList<String>(), observerCalls)
+        assertEquals(1, periodicSyncCount)
 
-        foregroundSyncCount = 0
-        timeSource += 60.seconds
-        syncRequests.emit(Unit)
+        syncRequests.trySend(Unit)
 
-        assertEquals(1, observerStartCount)
-        assertEquals(1, foregroundSyncCount)
+        assertEquals(listOf("range", "sync"), observerCalls)
     }
 
     private suspend fun assertCancelled(block: suspend () -> Unit) {

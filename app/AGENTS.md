@@ -39,9 +39,9 @@ app/src/main/kotlin/com/infomaniak/calendar/
 │       │   └── CalendarViewModelFactory.kt # Concrete metrox MetroViewModelFactory binding (multibinding maps)
 │       └── worker/                 # MetroWorker key, MetroWorkerFactory, WorkerGraphProvider, WorkerInstanceFactory
 ├── worker/
-│   └── SyncEventsWorker.kt          # Metro-injected 15-minute connected periodic event sync and its scheduler
+│   └── SyncEventsWorker.kt          # Metro-injected 15-minute connected periodic sync; initializes accounts and runs KMP sync without range preloading
 ├── manager/
-│   ├── SyncEventsManager.kt        # App-scoped: downloads + syncs the events of the months around the visible date
+│   ├── SyncEventsManager.kt        # App-scoped observer; restoration/Worker startup is quiet, first valid foreground and account additions range-preload; later foreground sync is cooldown-limited
 │   ├── BackgroundEventComposer.kt  # App-scoped, temporary until KMP is offline first: runs EventComposerUseCase's changes in
 │   │                               # the background for the event ViewModels, so their screens close at once; MainActivity shows
 │   │                               # its errors
@@ -553,6 +553,17 @@ fun MyComponent(
   `VisibleDayState`, provided through `LocalVisibleDayState`. Months are derived in `VisibleMonthManager`: its
   `loadedMonths` (the visible one and its neighbours) feed both the mini calendar's dots and the Month view; screens do not
   report them separately. Jump commands remain independent of the date the content reaches.
+- **Event synchronization**: `MainApplication` starts one app-scoped `SyncEventsManager` observer before stored-account
+  initialization. `AccountUtils` publishes the immutable ids restored by the successful initialization only after stored
+  credentials are registered; that baseline alone never downloads a range or starts regular synchronization. Foreground
+  requests are conflated until the observer is ready. The first request with a connected account in each process downloads
+  around the already-restored visible date and synchronizes; later foreground requests only synchronize subject to cooldown.
+  A genuine account addition also downloads and synchronizes immediately, while removals do neither. The scheduled connected
+  `SyncEventsWorker` keeps its 15-minute interval and initial delay, `KEEP` policy, and exponential retry backoff; it initializes
+  stored accounts and runs the regular KMP sync only, without range preloading. `MainActivity` creates `MainViewModel` before
+  `onStart`, so its saved visible date is restored before the first foreground range load. When a recreated ViewModel restores
+  a different month after a range has completed, it waits for the first range result and loads only if that range did not cover
+  the restored month.
 
 ### Testing
 

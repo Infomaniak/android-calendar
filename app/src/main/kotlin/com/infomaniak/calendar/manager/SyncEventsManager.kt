@@ -34,26 +34,27 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -80,6 +81,7 @@ class SyncEventsManager @Inject constructor(
 
     private val rangeDownloadMutex = Mutex()
     private val rangeDownload = AtomicReference<Job?>(null)
+    private val firstRangeDate = CompletableDeferred<LocalDate>()
     private val _isLoadingEvents = MutableStateFlow(false)
     @OptIn(ExperimentalCoroutinesApi::class)
     val isLoadingEvents: Flow<Boolean> = _isLoadingEvents.mapLatest { isLoading ->
@@ -90,44 +92,48 @@ class SyncEventsManager @Inject constructor(
     private val _loadingError = Channel<SyncError>(Channel.CONFLATED)
     val loadingError: ReceiveChannel<SyncError> = _loadingError
 
-    private val syncRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val syncRequests = Channel<Unit>(Channel.CONFLATED)
 
     /**
-     * Suspends until stored accounts are initialized, then queues a foreground synchronization.
+     * Waits for stored-account initialization, then queues a foreground synchronization request.
      *
-     * Initialization failures are reported through [loadingError]. A successful request is dropped while on cooldown,
-     * while no account is connected or before [startObserving] has started collecting it.
+     * Initialization failures are reported through [loadingError]. Requests are buffered until [startObserving] is ready, with
+     * at most one pending request retained while work is running.
      */
     suspend fun requestSync() {
         accountUtils.awaitStoredAccountsInitialization()
-            .onSuccess { syncRequests.tryEmit(Unit) }
+            .onSuccess { syncRequests.trySend(Unit) }
             .onFailure { _loadingError.trySend(it.toSyncError()) }
     }
 
     /**
-     * Waits until stored accounts are registered in KMP, then observes account changes and foreground requests.
+     * Waits until stored accounts are registered in KMP, then observes account additions and foreground requests.
      *
      * [MainApplication] calls this once for the application lifetime.
      */
     fun startObserving(scope: CoroutineScope) {
         scope.launch {
-            observeSyncAfterAccountsReady(
-                accountsReady = accountUtils.storedAccountsInitialized,
-                observe = {
-                    val accountIds = accountUtils.users.map { users ->
-                        users.mapTo(mutableSetOf(), User::accountId)
-                    }
-                    syncOnAccountChanges(
-                        accountIds = accountIds,
-                        syncRequests = syncRequests,
-                        loadRange = { loadCurrentMonths(visibleDateManager.visibleDate.value) },
-                        sync = ::syncEvents,
-                    )
+            val storedAccountIds = accountUtils.storedAccountIds.filterNotNull().first()
+            val accountIds = accountUtils.users.map { users ->
+                users.mapTo(mutableSetOf(), User::accountId)
+            }
+            syncOnAccountChanges(
+                initialAccountIds = storedAccountIds,
+                accountIds = accountIds,
+                syncRequests = syncRequests.receiveAsFlow(),
+                loadRange = {
+                    val visibleDate = visibleDateManager.visibleDate.value
+                    loadCurrentMonths(visibleDate)
+                    firstRangeDate.complete(visibleDate)
                 },
+                sync = ::syncEvents,
             )
         }
     }
 
+    /**
+     * Initializes saved accounts and runs the regular KMP sync only; periodic workers do not preload event ranges.
+     */
     suspend fun syncPeriodically(): PeriodicSyncOutcome {
         return runPeriodicSync(
             initializeAccounts = accountUtils::awaitStoredAccountsInitialization,
@@ -143,6 +149,17 @@ class SyncEventsManager @Inject constructor(
         }
         rangeDownload.getAndSet(download)?.cancel()
         download.start()
+    }
+
+    /**
+     * Restores a changed visible date after the first range has completed, unless that range already covered its month.
+     */
+    suspend fun loadCurrentMonthsIfRestoredDateMissed(visibleDate: LocalDate) {
+        loadRestoredRangeIfNotAlreadyLoaded(
+            firstRangeDate = firstRangeDate,
+            restoredDate = visibleDate,
+            loadRange = ::loadCurrentMonths,
+        )
     }
 
     private suspend fun downloadAround(visibleDate: LocalDate) {
@@ -197,12 +214,12 @@ class SyncEventsManager @Inject constructor(
     }
 }
 
-internal suspend fun observeSyncAfterAccountsReady(
-    accountsReady: Flow<Boolean>,
-    observe: suspend () -> Unit,
+internal suspend fun loadRestoredRangeIfNotAlreadyLoaded(
+    firstRangeDate: Deferred<LocalDate>,
+    restoredDate: LocalDate,
+    loadRange: suspend (LocalDate) -> Unit,
 ) {
-    accountsReady.first { it }
-    observe()
+    if (firstRangeDate.await().yearMonth != restoredDate.yearMonth) loadRange(restoredDate)
 }
 
 enum class PeriodicSyncOutcome {
@@ -234,6 +251,9 @@ internal fun Throwable.toPeriodicSyncOutcome(): PeriodicSyncOutcome {
 }
 
 private sealed interface SyncTrigger {
+    val requiresRangeDownload: Boolean get() = this != Foreground
+
+    data object InitialForeground : SyncTrigger
     data object Foreground : SyncTrigger
     data class NewAccount(val accountIds: Set<AccountId>) : SyncTrigger
 }
@@ -242,45 +262,64 @@ private sealed interface SyncTrigger {
  * Runs [sync] one at a time, never cancelling an ongoing one: a trigger received meanwhile waits for it.
  * Queued triggers are revalidated against the latest observed account ids before being processed, and the obsolete ones are
  * dropped before the cooldown so they don't restart it.
- * - [syncRequests] are dropped while no account is connected and during the [SYNC_MIN_INTERVAL] cooldown.
- * - An added account bypasses the cooldown: it runs [loadRange] then [sync], and restarts the cooldown. It is ignored if none
- * of the accounts it added is still connected.
+ * - The first foreground request with at least one connected account downloads [loadRange] then runs [sync], even if the
+ *   cooldown would otherwise discard it.
+ * - Later [syncRequests] run [sync] only, and are dropped while no account is connected or during [SYNC_MIN_INTERVAL].
+ * - An account added since [initialAccountIds] bypasses the cooldown: it runs [loadRange] then [sync], and restarts the
+ *   cooldown. It is ignored if none of the accounts it added is still connected.
  * - Removing an account (even the last one) never synchronizes.
  */
 internal suspend fun syncOnAccountChanges(
+    initialAccountIds: Set<AccountId>,
     accountIds: Flow<Set<AccountId>>,
     syncRequests: Flow<Unit>,
     timeSource: TimeSource = TimeSource.Monotonic,
     loadRange: suspend () -> Unit,
     sync: suspend () -> Unit,
 ) {
-    var knownAccountIds = emptySet<AccountId>()
-    val latestAccountIds = AtomicReference(emptySet<AccountId>())
+    var knownAccountIds = initialAccountIds
+    val latestAccountIds = AtomicReference<Set<AccountId>?>(null)
+    val firstAccountIds = CompletableDeferred<Unit>()
 
     val accountTriggers = accountIds
         .distinctUntilChanged()
-        .onEach { latestAccountIds.set(it) }
+        .onEach {
+            latestAccountIds.set(it)
+            firstAccountIds.complete(Unit)
+        }
         .mapNotNull { currentIds ->
-            val added = currentIds - knownAccountIds
+            val previousIds = knownAccountIds
             knownAccountIds = currentIds
+
+            val added = currentIds - previousIds
 
             added.takeIf { it.isNotEmpty() }?.let { SyncTrigger.NewAccount(it) }
         }
 
+    var firstForeground = true
     merge(accountTriggers, syncRequests.map { SyncTrigger.Foreground })
-        .filter { trigger ->
-            val latest = latestAccountIds.get()
+        .mapNotNull { trigger ->
+            firstAccountIds.await()
+            val latest = latestAccountIds.get() ?: return@mapNotNull null
 
             when (trigger) {
-                SyncTrigger.Foreground -> latest.isNotEmpty()
-                is SyncTrigger.NewAccount -> trigger.accountIds.any(latest::contains)
+                SyncTrigger.Foreground -> when {
+                    latest.isEmpty() -> null
+                    firstForeground -> {
+                        firstForeground = false
+                        SyncTrigger.InitialForeground
+                    }
+                    else -> SyncTrigger.Foreground
+                }
+                is SyncTrigger.NewAccount -> trigger.takeIf { it.accountIds.any(latest::contains) }
+                SyncTrigger.InitialForeground -> trigger
             }
         }.discardOnCooldown(
             cooldown = SYNC_MIN_INTERVAL,
             timeSource = timeSource,
-            bypassCooldown = { it is SyncTrigger.NewAccount },
+            bypassCooldown = { it != SyncTrigger.Foreground },
         ).collect { trigger ->
-            if (trigger is SyncTrigger.NewAccount) loadRange()
+            if (trigger.requiresRangeDownload) loadRange()
             sync()
         }
 }

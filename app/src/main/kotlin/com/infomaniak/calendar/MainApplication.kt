@@ -78,6 +78,7 @@ open class MainApplication : Application(), MetroApplication {
         appGraph.alarmScheduler.startObserving(applicationScope)
         appGraph.nextEventWidgetUpdater.startObserving(applicationScope)
 
+        // Account restoration only establishes the baseline; foreground requests and real additions drive event work.
         appGraph.syncEventsManager.startObserving(applicationScope)
         initStoredAccounts()
         SyncEventsWorker.schedule(this)

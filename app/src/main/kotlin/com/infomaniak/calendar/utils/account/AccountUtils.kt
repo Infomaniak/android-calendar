@@ -23,6 +23,7 @@ import com.infomaniak.calendar.secured.DavCredentialsManager
 import com.infomaniak.core.auth.UserAccountUtils
 import com.infomaniak.core.auth.models.user.User
 import com.infomaniak.core.common.cancellable
+import com.infomaniak.multiplatform_core.account.domain.model.AccountId
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -33,8 +34,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -51,23 +52,28 @@ class AccountUtils(
         CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineName("StoredAccountsInitialization")),
     )
     private val accountsMutex = Mutex()
-    private val _areStoredAccountsInitialized = MutableStateFlow(false)
-    val storedAccountsInitialized: Flow<Boolean> = _areStoredAccountsInitialized.asStateFlow()
+    private val storedAccountSnapshot = StoredAccountSnapshot()
+    val storedAccountIds: StateFlow<Set<AccountId>?> = storedAccountSnapshot.storedAccountIds
 
     val emailsByUserId = users.map { user ->
         user.associateBy({ it.accountId }, { it.email })
     }
 
     /**
-     * Makes stored accounts available to KMP and allows observers to await successful initialization.
+     * Makes stored accounts available to KMP and publishes the immutable ids restored when initialization began.
      *
-     * Failures do not publish readiness, so a later caller can retry. Cancellation is not converted to a recoverable result.
+     * Accounts added before the first snapshot are excluded from the restored baseline, so the observer still treats them as
+     * additions. Failures do not publish the baseline, so a later caller can retry. Cancellation is not converted to a
+     * recoverable result.
      */
     suspend fun awaitStoredAccountsInitialization(): Result<Unit> = storedAccountsInitialization.await {
         runCatching {
             accountsMutex.withLock {
-                davCredentialsManager.initStoredCredentials(users.first())
-                _areStoredAccountsInitialized.value = true
+                val storedUsers = users.first()
+                val currentAccountIds = storedUsers.mapTo(mutableSetOf(), User::accountId)
+                storedAccountSnapshot.initialize(currentAccountIds) {
+                    davCredentialsManager.initStoredCredentials(storedUsers)
+                }
             }
         }.cancellable().onFailure { if (it is Error) throw it }
     }
@@ -77,18 +83,41 @@ class AccountUtils(
             val user = calendarUser.user
             davCredentialsManager.addCredential(user = user, davCredentials = calendarUser.davCredentials)
             super.addUser(user)
+            storedAccountSnapshot.recordAddition(user.accountId)
         }
     }
 
     @Deprecated("Use addUser with a CalendarUser instead", replaceWith = ReplaceWith("addUser(calendarUser)"))
     override suspend fun addUser(user: User) {
-        super.addUser(user)
+        accountsMutex.withLock {
+            super.addUser(user)
+            storedAccountSnapshot.recordAddition(user.accountId)
+        }
     }
 
     override suspend fun removeUser(userId: Int) {
         accountsMutex.withLock {
             davCredentialsManager.removeCredential(userId.toLong())
             super.removeUser(userId)
+        }
+    }
+
+    internal class StoredAccountSnapshot {
+        private val _storedAccountIds = MutableStateFlow<Set<AccountId>?>(null)
+        val storedAccountIds: StateFlow<Set<AccountId>?> = _storedAccountIds.asStateFlow()
+        private val addedAccountIdsBeforeInitialization = mutableSetOf<AccountId>()
+
+        fun recordAddition(accountId: AccountId) {
+            if (_storedAccountIds.value == null) addedAccountIdsBeforeInitialization += accountId
+        }
+
+        suspend fun initialize(
+            storedAccountIds: Set<AccountId>,
+            initializeStoredCredentials: suspend () -> Unit,
+        ) {
+            initializeStoredCredentials()
+            _storedAccountIds.value = (storedAccountIds - addedAccountIdsBeforeInitialization).toSet()
+            addedAccountIdsBeforeInitialization.clear()
         }
     }
 
