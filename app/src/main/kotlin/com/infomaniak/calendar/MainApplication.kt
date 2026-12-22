@@ -42,9 +42,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class MainApplication : Application(), MetroApplication {
+open class MainApplication : Application(), MetroApplication {
     override val appGraph by lazy { createGraphFactory<AppGraph.Factory>().create(applicationContext) }
-    private val applicationScope = CoroutineScope(
+    internal open val userDataCleanableList: List<AssociatedUserDataCleanable> = listOf(DeviceInfoUpdateManager)
+    protected val applicationScope = CoroutineScope(
         SupervisorJob() + Dispatchers.Default + CoroutineName(this::class.java.simpleName),
     )
 
@@ -153,10 +154,5 @@ class MainApplication : Application(), MetroApplication {
         applicationScope.launch {
             DeviceInfoUpdateManager.scheduleWorkerOnDeviceInfoUpdate<DeviceInfoUpdateWorker>()
         }
-    }
-
-    companion object {
-        @JvmStatic
-        val userDataCleanableList: List<AssociatedUserDataCleanable> = listOf(DeviceInfoUpdateManager)
     }
 }
