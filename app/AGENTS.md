@@ -227,7 +227,7 @@ app/
   `SnapshotStateSet`, the notifications' `SnapshotStateList`, a `MutableState` for each other field, and the dates'
   `DateAndTimeState`. It also holds the selected `calendar` itself and the calendars it can be put in, and builds
   `toEventDraft()`. `EventCreation.mode` (`EventCreationMode`) picks how a new event starts on its `date`: `Empty`
-  from `EventFormState.default`, `Duplicate(occurrenceId, date)` from that event's fields moved to `date`. The ViewModel saves it under one `SavedStateHandle` key
+  from `EventFormState.default`, `Duplicate(occurrenceId, date)` from that event's fields moved to `date`. `TimeRange(start, end)` from a time slot drawn on the Day or MultiDays timeline, with the settings' default event duration (`TimelineScreenState.newEventDuration`, an `EventDurationUiState` whose drawing waits for it to be `Loaded`) as its initial length. The ViewModel saves it under one `SavedStateHandle` key
   through `saveable` and `EventFormState.Saver` (`EventFormStateSaver.kt`: one constant key per field, delegating to each
   state's own saver or `autoSaver` where one exists), read live from the states when Android saves, and restores it when the
   ViewModel is created, so a child screen restored alone after a process death still gets it. The form's screen initializes

@@ -17,6 +17,9 @@
  */
 package com.infomaniak.calendar.ui.screen.eventDetail.form
 
+import androidx.compose.ui.graphics.Color
+import com.infomaniak.calendar.components.eventdetail.models.EventDetailCalendar
+import com.infomaniak.calendar.ui.screen.eventDetail.model.EventCreationCalendars
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -65,4 +68,30 @@ class FromInitializerTimeBoundsTest {
         assertFalse(shifted.overlapDueToDst())
         assertEquals(LocalTime(9, 0), shifted.endTime)
     }
+
+    @Test
+    fun drawnRangeInDstGap_keepsItsDrawnDuration() {
+        val form = timeRangeForm(start = LocalDateTime(2026, 3, 29, 2, 0), end = LocalDateTime(2026, 3, 29, 3, 0))
+
+        assertEquals(LocalDateTime(2026, 3, 29, 2, 0), form.dateAndTimeState.start.dateTime)
+        assertEquals(LocalDateTime(2026, 3, 29, 4, 0), form.dateAndTimeState.end.dateTime)
+    }
+
+    @Test
+    fun drawnRangeUntilMidnight_keepsItsWallClockTimes() {
+        val form = timeRangeForm(start = LocalDateTime(2026, 3, 28, 23, 0), end = LocalDateTime(2026, 3, 29, 0, 0))
+
+        assertEquals(LocalDateTime(2026, 3, 28, 23, 0), form.dateAndTimeState.start.dateTime)
+        assertEquals(LocalDateTime(2026, 3, 29, 0, 0), form.dateAndTimeState.end.dateTime)
+    }
+
+    private fun timeRangeForm(start: LocalDateTime, end: LocalDateTime) = FormInitializer.timeRangeForm(
+        start = start,
+        end = end,
+        timeZone = TimeZone.of("Europe/Zurich"),
+        creationCalendars = EventCreationCalendars(
+            calendars = emptyList(),
+            initialCalendar = EventDetailCalendar(id = "id", name = "name", color = Color.Red, organizerAttendeeUi = null),
+        ),
+    )
 }

@@ -18,6 +18,7 @@
 package com.infomaniak.calendar.components.days.model
 
 import androidx.compose.runtime.Immutable
+import com.infomaniak.calendar.components.days.TimelineDefaults
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
@@ -25,7 +26,7 @@ import kotlinx.datetime.LocalDateTime
 @Immutable
 sealed interface EventMove {
 
-    /** Dropped on a day's hour grid, to start at [start], the quarter of an hour nearest to the card's top. */
+    /** Dropped on a day's hour grid, to start at [start], the [TimelineDefaults.EventTimeStep] nearest to the card's top. */
     data class Timed(val start: LocalDateTime) : EventMove
 
     /** Dropped among the all-day events, to start on [startDate], the day under the finger. */

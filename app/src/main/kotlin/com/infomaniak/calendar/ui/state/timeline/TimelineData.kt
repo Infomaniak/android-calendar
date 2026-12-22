@@ -23,6 +23,7 @@ import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.calendar.manager.DayEventsLoader
 import com.infomaniak.calendar.manager.SyncEventsManager
 import com.infomaniak.calendar.manager.VisibleMonthManager
+import com.infomaniak.calendar.ui.model.EventDurationUiState
 import com.infomaniak.calendar.ui.model.TimelineUiState
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlin.time.Duration.Companion.seconds
 
@@ -53,6 +55,10 @@ class TimelineData(
 
     val showWeekNumbers: StateFlow<Boolean> = settingsDataValues.showWeekNumbers.flow
         .stateIn(scope = scope, started = SharingStarted.WhileSubscribed(5.seconds), initialValue = false)
+
+    val newEventDuration: StateFlow<EventDurationUiState> = settingsDataValues.defaultEventDuration.flow
+        .map(EventDurationUiState::Loaded)
+        .stateIn(scope = scope, started = SharingStarted.Eagerly, initialValue = EventDurationUiState.Loading)
 
     // Keeps the height across configuration changes so the grid can open at the right hour on its first frame.
     val hourHeight: StateFlow<Dp?> = calendarDataValues.dayViewHourHeight.flow

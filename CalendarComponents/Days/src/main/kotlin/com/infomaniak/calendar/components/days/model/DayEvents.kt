@@ -21,16 +21,21 @@ import androidx.compose.runtime.Immutable
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 const val HOURS_PER_DAY: Int = 24
 const val MINUTES_PER_HOUR: Int = 60
 const val MINUTES_PER_DAY: Int = HOURS_PER_DAY * MINUTES_PER_HOUR
+
+/** `10:30` for 630, the day's last minute being 1439. */
+internal fun timeOfDay(minuteOfDay: Int): LocalTime = LocalTime.fromSecondOfDay(minuteOfDay.minutes.inWholeSeconds.toInt())
 
 @Immutable
 data class DayEvents(

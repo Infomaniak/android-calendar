@@ -132,6 +132,7 @@ class EventFormViewModel(
 
         return when (mode) {
             is EventCreationMode.Empty -> emptyForm(mode)
+            is EventCreationMode.TimeRange -> FormInitializer.timeRangeForm(mode.start, mode.end, timeZone, creationCalendars)
             is EventCreationMode.Duplicate -> {
                 val eventState = eventLoader
                     .eventDetailUi(eventLoader.eventAndCalendar(mode.occurrenceId))

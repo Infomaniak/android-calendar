@@ -27,8 +27,10 @@ import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
 import com.infomaniak.calendar.components.foundation.models.EventColorsUi
 import com.infomaniak.calendar.components.foundation.state.VisibleDayState
 import com.infomaniak.calendar.ui.effects.ApplyJumpRequests
+import com.infomaniak.calendar.ui.model.EventDurationUiState
 import com.infomaniak.calendar.ui.state.LocalVisibleDayState
 import kotlinx.datetime.LocalDate
+import kotlin.time.Duration
 
 @Composable
 fun rememberTimelineScreenState(data: TimelineData): TimelineScreenState? {
@@ -36,6 +38,7 @@ fun rememberTimelineScreenState(data: TimelineData): TimelineScreenState? {
     val isLoadingEvents by data.isLoadingEvents.collectAsStateWithLifecycle(initialValue = false)
     val eventDots by data.eventDots.collectAsStateWithLifecycle()
     val showWeekNumbers by data.showWeekNumbers.collectAsStateWithLifecycle()
+    val newEventDuration by data.newEventDuration.collectAsStateWithLifecycle()
 
     val visibleDayState = LocalVisibleDayState.current ?: return null
     val storedHourHeight by data.hourHeight.collectAsStateWithLifecycle()
@@ -55,6 +58,7 @@ fun rememberTimelineScreenState(data: TimelineData): TimelineScreenState? {
             isLoadingEvents = { isLoadingEvents },
             eventDots = { eventDots },
             showWeekNumbers = { showWeekNumbers },
+            newEventDurationUiState = { newEventDuration },
         )
     }
 }
@@ -67,6 +71,7 @@ internal fun previewTimelineScreenState(visibleDayState: VisibleDayState) = Time
     isLoadingEvents = { false },
     eventDots = { emptyMap() },
     showWeekNumbers = { true },
+    newEventDurationUiState = { EventDurationUiState.Loading },
 )
 
 class TimelineScreenState(
@@ -76,4 +81,7 @@ class TimelineScreenState(
     val isLoadingEvents: () -> Boolean,
     val eventDots: () -> Map<LocalDate, List<EventColorsUi>>,
     val showWeekNumbers: () -> Boolean,
-)
+    private val newEventDurationUiState: () -> EventDurationUiState,
+) {
+    fun newEventDuration(): Duration? = (newEventDurationUiState() as? EventDurationUiState.Loaded)?.duration
+}

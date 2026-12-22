@@ -30,23 +30,34 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import com.infomaniak.calendar.components.days.TimelineDefaults
 import com.infomaniak.calendar.components.days.model.HOURS_PER_DAY
 import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
+import com.infomaniak.calendar.components.days.model.MinuteSpan
+import com.infomaniak.calendar.components.days.model.timeOfDay
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
 import com.infomaniak.calendar.components.foundation.theme.ComponentColors
 import com.infomaniak.calendar.components.foundation.theme.Dimens
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatMinutesLabel
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortTimeLabel
 import kotlinx.datetime.LocalTime
 
@@ -117,23 +128,46 @@ internal fun HourLines(state: TimelineState, modifier: Modifier = Modifier) {
 /**
  * The hour labels alone, each centred on the line it names, across the width it is given: usually
  * [TimelineDefaults.HourGutterWidth]. Midnight is labelled again at the bottom. Pair it with
- * [HourLines] sharing the same [state].
+ * [HourLines] sharing the same [state]. The edges of [markedSpan] off the hour get their minutes
+ * labelled too, ending where the widest hour label ends, hiding the hour labels they overlap.
  */
 @Composable
-internal fun HourLabels(state: TimelineState, modifier: Modifier = Modifier) {
+internal fun HourLabels(state: TimelineState, modifier: Modifier = Modifier, markedSpan: () -> MinuteSpan? = { null }) {
+    val markedMinutes by remember(markedSpan) {
+        derivedStateOf { markedSpan().let { listOfNotNull(it?.start, it?.end) }.filter { it % MINUTES_PER_HOUR != 0 } }
+    }
+
     Layout(
         modifier = modifier.timelineHeight(state),
-        content = { for (hour in FIRST_LABELLED_HOUR..HOURS_PER_DAY) HourLabel(hour) },
+        content = {
+            for (hour in FIRST_LABELLED_HOUR..HOURS_PER_DAY) HourLabel(hour)
+            markedMinutes.forEach { MinuteLabel(it, Modifier.layoutId(it)) }
+        },
     ) { measurables, constraints ->
-        val labels = measurables.map { it.measure(Constraints(maxWidth = constraints.maxWidth)) }
+        val labelConstraints = Constraints(maxWidth = constraints.maxWidth)
+        val hourCount = HOURS_PER_DAY - FIRST_LABELLED_HOUR + 1
+        val hourLabels = measurables.take(hourCount).map { it.measure(labelConstraints) }
+        val minuteLabels = measurables.drop(hourCount).map { it.measure(labelConstraints) to it.layoutId as Int }
+
+        val hourLabelsEnd = (constraints.maxWidth + hourLabels.maxOf { it.width }) / 2
+
+        fun Placeable.boundsOn(minuteOfDay: Int, x: Int): IntRect {
+            val y = state.verticalOffsetOf(minuteOfDay).roundToPx() - height / 2
+            return IntRect(IntOffset(x, y), IntSize(width, height))
+        }
+
+        fun Placeable.centredOn(minuteOfDay: Int) = boundsOn(minuteOfDay, x = (constraints.maxWidth - width) / 2)
+
+        val minuteBounds = minuteLabels.map { (label, minuteOfDay) ->
+            label.boundsOn(minuteOfDay, x = hourLabelsEnd - label.width)
+        }
 
         layout(constraints.maxWidth, constraints.maxHeight) {
-            labels.forEachIndexed { index, label ->
-                val hour = index + FIRST_LABELLED_HOUR
-                val hourLineY = state.verticalOffsetOf(hour * MINUTES_PER_HOUR).roundToPx()
-
-                label.place(x = (constraints.maxWidth - label.width) / 2, y = hourLineY - label.height / 2)
+            hourLabels.forEachIndexed { index, label ->
+                val bounds = label.centredOn((index + FIRST_LABELLED_HOUR) * MINUTES_PER_HOUR)
+                if (minuteBounds.none { it.overlaps(bounds) }) label.placeRelative(bounds.topLeft)
             }
+            minuteLabels.forEachIndexed { index, (label, _) -> label.placeRelative(minuteBounds[index].topLeft) }
         }
     }
 }
@@ -152,6 +186,17 @@ private fun HourLabel(hour: Int, modifier: Modifier = Modifier) {
         text = LocalTime(hour % HOURS_PER_DAY, 0).formatShortTimeLabel(),
         style = HourLabelStyle,
         color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun MinuteLabel(minuteOfDay: Int, modifier: Modifier = Modifier) {
+    Text(
+        text = timeOfDay(minuteOfDay).formatMinutesLabel(),
+        style = HourLabelStyle,
+        color = MaterialTheme.colorScheme.primary,
         maxLines = 1,
         modifier = modifier,
     )
