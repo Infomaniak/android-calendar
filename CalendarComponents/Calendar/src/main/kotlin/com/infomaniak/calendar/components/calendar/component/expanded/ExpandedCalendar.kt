@@ -41,7 +41,6 @@ import com.infomaniak.calendar.components.calendar.modifier.pagedSwipe
 import com.infomaniak.calendar.components.foundation.models.EventColorsUi
 import com.infomaniak.calendar.components.foundation.models.WeekNumbering
 import com.infomaniak.calendar.components.foundation.state.rememberToday
-import com.infomaniak.calendar.components.foundation.utils.startOfWeek
 import com.infomaniak.core.common.utils.today
 import com.kizitonwose.calendar.compose.HorizontalCalendar
 import com.kizitonwose.calendar.compose.rememberCalendarState
@@ -145,8 +144,8 @@ private fun DayContent(
             val range = currentVisibleDates()?.takeIf { day.date in it } ?: return@derivedStateOf null
             val nextDay = day.date.plus(1, DateTimeUnit.DAY)
             VisibleBand.of(
-                isStart = day.date == range.start || day.date == day.date.startOfWeek(firstDayOfWeek),
-                isEnd = day.date == range.endInclusive || nextDay == nextDay.startOfWeek(firstDayOfWeek),
+                isStart = day.date == range.start || day.date.dayOfWeek == firstDayOfWeek,
+                isEnd = day.date == range.endInclusive || nextDay.dayOfWeek == firstDayOfWeek,
             )
         }
     }

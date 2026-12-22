@@ -97,6 +97,7 @@ internal fun Day(
     val interactionSource = remember { MutableInteractionSource() }
     val bandColor = MaterialTheme.colorScheme.surfaceContainer
     val bandInset = EsdsTheme.spacing.xs
+    val isInBand = band != null
 
     Box(
         modifier = modifier
@@ -127,18 +128,18 @@ internal fun Day(
                     date = date,
                     dateState = DateState.NotMonth,
                     dotsFor = dotsFor,
-                    isInBand = band != null,
+                    isInBand = isInBand,
                     modifier = Modifier.graphicsLayer { alpha = notMonthFraction() },
                 )
                 DayCircleContent(
                     date = date,
                     dateState = DateState.None,
                     dotsFor = dotsFor,
-                    isInBand = band != null,
+                    isInBand = isInBand,
                     modifier = Modifier.graphicsLayer { alpha = 1f - notMonthFraction() },
                 )
             } else {
-                DayCircleContent(date = date, dateState = state, dotsFor = dotsFor, isInBand = band != null)
+                DayCircleContent(date = date, dateState = state, dotsFor = dotsFor, isInBand = isInBand)
             }
         }
     }
