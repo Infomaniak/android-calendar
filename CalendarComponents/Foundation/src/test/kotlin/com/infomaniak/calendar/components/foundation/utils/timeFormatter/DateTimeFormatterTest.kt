@@ -44,34 +44,33 @@ class DateTimeFormatterTest {
     @Test
     fun `timed event details show the full date and optional offset`() {
         val dateTime = LocalDateTime.parse("2026-05-20T08:00")
-        fun format(offset: UtcOffset? = null) = dateTime.formatEventDateTime(Locale.US, true, offset, LocalDate(2027, 1, 1))
+        fun format(offset: UtcOffset? = null, currentYear: Int = 2026) =
+            dateTime.formatFullDateWithYearAndTime(Locale.US, true, offset, currentYear)
 
-        assertEquals("Wednesday, May 20, 2026, 08:00", format())
-        assertEquals("Wednesday, May 20, 2026, 08:00 (GMT+2)", format(offset = UtcOffset(hours = 2)))
+        assertEquals("Wednesday, May 20, 08:00", format())
+        assertEquals("Wednesday, May 20, 08:00 (GMT+2)", format(offset = UtcOffset(hours = 2)))
+        assertEquals("Wednesday, May 20, 2026, 08:00", format(currentYear = 2025))
     }
 
     @Test
-    fun `all day details show the year only when the other date is in another year`() {
-        val dateTime = LocalDateTime.parse("2026-05-20T00:00")
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-        activity.setContent {
-            val crossYear = dateTime.formatEventDateTime(isAllDay = true, otherDate = LocalDate(2027, 1, 1))
-            assertEquals("Wednesday, May 20, 2026, All day", crossYear)
-            assertEquals("Wednesday, May 20, All day", dateTime.formatEventDateTime(isAllDay = true))
-        }
+    fun `all day details show the year only outside the current year`() {
+        val date = LocalDate(2026, 5, 20)
+
+        assertEquals("Wednesday, May 20, 2026, All day", date.formatDateAllDay(Locale.US, "All day", currentYear = 2025))
+        assertEquals("Wednesday, May 20, All day", date.formatDateAllDay(Locale.US, "All day", currentYear = 2026))
     }
 
     @Test
     @Config(qualifiers = "fi")
-    fun `Finnish event details use a comma for both all day and timed events`() {
+    fun `Finnish event details use a comma for all day events and the locale's wording for timed ones`() {
         val dateTime = LocalDateTime.parse("2026-05-20T08:00")
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         activity.setContent {
-            val allDay = dateTime.formatEventDateTime(isAllDay = true)
+            val allDay = dateTime.date.formatDateAllDay(currentYear = 2026)
             assertEquals("Keskiviikko 20. toukokuuta, Koko päivä", allDay)
         }
-        val timed = dateTime.formatEventDateTime(Locale.forLanguageTag("fi"), true, null, LocalDate(2026, 5, 21))
-        assertEquals("Keskiviikko 20. toukokuuta, 08:00", timed)
+        val timed = dateTime.formatFullDateWithYearAndTime(Locale.forLanguageTag("fi"), true, null, 2026)
+        assertEquals("Keskiviikko 20. toukokuuta klo 08:00", timed)
     }
 
     @Test

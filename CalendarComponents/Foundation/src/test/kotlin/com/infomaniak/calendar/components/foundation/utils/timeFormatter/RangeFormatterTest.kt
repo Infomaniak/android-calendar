@@ -142,9 +142,9 @@ class RangeFormatterTest {
         val expectedPerLanguage = mapOf(
             "de" to "Mittwoch, 20. Mai, 08:00 - 09:00",
             "es" to "Miércoles, 20 de mayo, 08:00 - 09:00",
-            "fi" to "Keskiviikko 20. toukokuuta, 08:00 - 09:00",
+            "fi" to "Keskiviikko 20. toukokuuta klo 08:00 - 09:00",
             "fr" to "Mercredi 20 mai, 08:00 - 09:00",
-            "nl" to "Woensdag 20 mei, 08:00 - 09:00",
+            "nl" to "Woensdag 20 mei 08:00 - 09:00",
             "pt" to "Quarta-feira, 20 de maio, 08:00 - 09:00",
         )
 
@@ -191,9 +191,9 @@ class RangeFormatterTest {
     fun `zoned range words the offset the way each locale does`() {
         val expectedPerLanguage = mapOf(
             "de" to "Mittwoch, 20. Mai, 08:00 (GMT+2) - Donnerstag, 21. Mai, 09:00 (GMT+2)",
-            "fi" to "Keskiviikko 20. toukokuuta, 08:00 (UTC+2) - Torstai 21. toukokuuta, 09:00 (UTC+2)",
+            "fi" to "Keskiviikko 20. toukokuuta klo 08:00 (UTC+2) - Torstai 21. toukokuuta klo 09:00 (UTC+2)",
             "fr" to "Mercredi 20 mai, 08:00 (UTC+2) - Jeudi 21 mai, 09:00 (UTC+2)",
-            "nl" to "Woensdag 20 mei, 08:00 (GMT+2) - Donderdag 21 mei, 09:00 (GMT+2)",
+            "nl" to "Woensdag 20 mei 08:00 (GMT+2) - Donderdag 21 mei 09:00 (GMT+2)",
         )
 
         expectedPerLanguage.forEach { (language, expected) ->

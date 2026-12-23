@@ -58,9 +58,10 @@ import com.infomaniak.calendar.components.eventdetail.state.rememberDateAndTimeS
 import com.infomaniak.calendar.components.eventdetail.state.rememberTimeSession
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDateAllDay
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDateTimeRange
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDateTimeRangeWithZone
-import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatEventDateTime
+import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatFullDateWithYearAndTime
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.core.common.utils.today
 import com.infomaniak.core.ui.compose.basics.onlyHorizontal
@@ -102,8 +103,8 @@ internal fun DateAndTime(
             ),
             content = {
                 Column(verticalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.lg)) {
-                    DateAndTimeBound(start, end, isStart = true, isAllDay = isAllDay, showZones = showZones)
-                    DateAndTimeBound(end, start, isStart = false, isAllDay = isAllDay, showZones = showZones)
+                    DateAndTimeBound(start, isStart = true, isAllDay = isAllDay, showZones = showZones)
+                    DateAndTimeBound(end, isStart = false, isAllDay = isAllDay, showZones = showZones)
                 }
             },
             modifier = modifier,
@@ -116,7 +117,7 @@ internal fun DateAndTime(
             content = {
                 Text(
                     text = if (isAllDay) {
-                        localStart.formatEventDateTime(isAllDay = true)
+                        localStart.date.formatDateAllDay()
                     } else {
                         formatDateTimeRange(localStart, localEnd)
                     },
@@ -145,7 +146,6 @@ internal fun DateAndTime(
 @Composable
 private fun DateAndTimeBound(
     timing: EventDetailTiming,
-    other: EventDetailTiming,
     isStart: Boolean,
     isAllDay: Boolean,
     showZones: Boolean,
@@ -158,10 +158,7 @@ private fun DateAndTimeBound(
         supportingContent = if (showZones && timing is EventDetailTiming.Precise) {
             {
                 Text(
-                    timing.atTimeZone.formatEventDateTime(
-                        utcOffset = timing.utcOffsetAtTimeZone,
-                        otherDate = other.atTimeZone.date,
-                    ),
+                    timing.atTimeZone.formatFullDateWithYearAndTime(utcOffset = timing.utcOffsetAtTimeZone),
                 )
             }
         } else {
@@ -173,7 +170,7 @@ private fun DateAndTimeBound(
         contentPadding = ListItemDefaults.ContentPadding.onlyHorizontal(),
         // A non-zero min height opts out of ListItem's default one, which would space both bounds apart
         modifier = Modifier.heightIn(min = 1.dp),
-        content = { Text(timing.atLocale.formatEventDateTime(isAllDay = isAllDay, otherDate = other.atLocale.date)) },
+        content = { Text(if (isAllDay) timing.atLocale.date.formatDateAllDay() else timing.atLocale.formatFullDateWithYearAndTime()) },
     )
 }
 
