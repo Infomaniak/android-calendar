@@ -130,12 +130,7 @@ internal fun LocalDateTime.formatFullDateWithYearAndTime(
 ): String {
     val formattedTime = time.formatTime(locale, use24HourFormat)
     val timeWithOffset = if (utcOffset == null) formattedTime else formattedTime.withOffset(formatZoneOffset(utcOffset, locale))
-    return date.formatFullDateAndTime(timeWithOffset, locale, currentYear)
-}
-
-/** `Wednesday, May 20, 08:00` for an already formatted [time], or `Thursday, May 20, 2027, 08:00` outside [currentYear]. */
-internal fun LocalDate.formatFullDateAndTime(time: String, locale: Locale, currentYear: Int): String {
-    return joinDateAndTime(formatFullDate(locale, currentYear), time, locale)
+    return joinDateAndTime(date.formatFullDate(locale, currentYear), timeWithOffset, locale)
 }
 
 /**

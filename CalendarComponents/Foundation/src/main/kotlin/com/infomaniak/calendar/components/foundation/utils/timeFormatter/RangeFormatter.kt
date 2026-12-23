@@ -225,11 +225,11 @@ private fun assembleDateTimeRange(
     locale: Locale,
     currentYear: Int,
 ): String {
-    val formattedStart = start.date.formatFullDateAndTime(formattedStartTime, locale, currentYear)
+    val formattedStart = joinDateAndTime(start.date.formatFullDate(locale, currentYear), formattedStartTime, locale)
     val formattedEnd = if (start.date == end.date) {
         formattedEndTime
     } else {
-        end.date.formatFullDateAndTime(formattedEndTime, locale, currentYear)
+        joinDateAndTime(end.date.formatFullDate(locale, currentYear), formattedEndTime, locale)
     }
 
     return joinRange(formattedStart, formattedEnd)
