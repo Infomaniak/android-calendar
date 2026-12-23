@@ -37,9 +37,9 @@ android {
 }
 
 dependencies {
-    api(project(":CalendarComponents:Calendar"))
     api(project(":CalendarComponents:Foundation"))
     api(project(":ScrollPicker"))
+    implementation(project(":CalendarComponents:Calendar"))
     implementation(project(":CalendarComponents:Resources"))
 
     api(core.infomaniak.core.filetypes)
