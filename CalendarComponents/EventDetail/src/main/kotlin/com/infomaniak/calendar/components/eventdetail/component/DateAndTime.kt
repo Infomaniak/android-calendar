@@ -108,39 +108,38 @@ internal fun DateAndTime(
             },
             modifier = modifier,
         )
-        return
-    }
-
-    SegmentedListItem(
-        leadingContent = { ItemIcon(EsdsIcons.Clock) },
-        shapes = shapes,
-        colors = CustomColors.EventFormItemColors,
-        content = {
-            Text(
-                text = if (isAllDay) {
-                    localStart.formatEventDateTime(isAllDay = true)
-                } else {
-                    formatDateTimeRange(localStart, localEnd)
-                },
-            )
-        },
-        supportingContent = if (showZones) {
-            {
+    } else {
+        SegmentedListItem(
+            leadingContent = { ItemIcon(EsdsIcons.Clock) },
+            shapes = shapes,
+            colors = CustomColors.EventFormItemColors,
+            content = {
                 Text(
-                    text = formatDateTimeRangeWithZone(
-                        start = start.atTimeZone,
-                        startUtcOffset = start.utcOffsetAtTimeZone,
-                        end = end.atTimeZone,
-                        endUtcOffset = end.utcOffsetAtTimeZone,
-                    ),
+                    text = if (isAllDay) {
+                        localStart.formatEventDateTime(isAllDay = true)
+                    } else {
+                        formatDateTimeRange(localStart, localEnd)
+                    },
                 )
-            }
-        } else {
-            null
-        },
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier,
-    )
+            },
+            supportingContent = if (showZones) {
+                {
+                    Text(
+                        text = formatDateTimeRangeWithZone(
+                            start = start.atTimeZone,
+                            startUtcOffset = start.utcOffsetAtTimeZone,
+                            end = end.atTimeZone,
+                            endUtcOffset = end.utcOffsetAtTimeZone,
+                        ),
+                    )
+                }
+            } else {
+                null
+            },
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = modifier,
+        )
+    }
 }
 
 @Composable
