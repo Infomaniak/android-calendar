@@ -21,10 +21,12 @@ import android.os.Parcelable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -60,6 +63,7 @@ import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatD
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatEventDateTime
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.core.common.utils.today
+import com.infomaniak.core.ui.compose.basics.onlyHorizontal
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Clock
@@ -92,8 +96,12 @@ internal fun DateAndTime(
         SegmentedListItem(
             shapes = shapes,
             colors = CustomColors.EventFormItemColors,
+            contentPadding = PaddingValues(
+                top = ListItemDefaults.ContentPadding.calculateTopPadding(),
+                bottom = ListItemDefaults.ContentPadding.calculateBottomPadding(),
+            ),
             content = {
-                Column(verticalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.xl)) {
+                Column(verticalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.lg)) {
                     DateAndTimeBound(start, end, isStart = true, isAllDay = isAllDay, showZones = showZones)
                     DateAndTimeBound(end, start, isStart = false, isAllDay = isAllDay, showZones = showZones)
                 }
@@ -114,7 +122,6 @@ internal fun DateAndTime(
                 } else {
                     formatDateTimeRange(localStart, localEnd)
                 },
-                style = MaterialTheme.typography.bodyLarge,
             )
         },
         supportingContent = if (showZones) {
@@ -126,12 +133,12 @@ internal fun DateAndTime(
                         end = end.atTimeZone,
                         endUtcOffset = end.utcOffsetAtTimeZone,
                     ),
-                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
         } else {
             null
         },
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier,
     )
 }
@@ -144,37 +151,31 @@ private fun DateAndTimeBound(
     isAllDay: Boolean,
     showZones: Boolean,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.lg),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (isStart) {
-            ItemIcon(EsdsIcons.Clock, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            Spacer(Modifier.width(ItemIconDefaults.size))
-        }
-        Column {
-            Text(
-                text = stringResource(if (isStart) R.string.startLabel else R.string.endLabel),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = timing.atLocale.formatEventDateTime(isAllDay = isAllDay, otherDate = other.atLocale.date),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            if (showZones && timing is EventDetailTiming.Precise) {
+    ListItem(
+        leadingContent = {
+            if (isStart) ItemIcon(EsdsIcons.Clock) else Spacer(Modifier.width(ItemIconDefaults.size))
+        },
+        overlineContent = { Text(stringResource(if (isStart) R.string.startLabel else R.string.endLabel)) },
+        supportingContent = if (showZones && timing is EventDetailTiming.Precise) {
+            {
                 Text(
-                    text = timing.atTimeZone.formatEventDateTime(
+                    timing.atTimeZone.formatEventDateTime(
                         utcOffset = timing.utcOffsetAtTimeZone,
                         otherDate = other.atTimeZone.date,
                     ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
-    }
+        } else {
+            null
+        },
+        verticalAlignment = Alignment.CenterVertically,
+        // The enclosing segment already draws the container and the vertical padding
+        colors = ListItemDefaults.segmentedColors(containerColor = Color.Transparent),
+        contentPadding = ListItemDefaults.ContentPadding.onlyHorizontal(),
+        // A non-zero min height opts out of ListItem's default one, which would space both bounds apart
+        modifier = Modifier.heightIn(min = 1.dp),
+        content = { Text(timing.atLocale.formatEventDateTime(isAllDay = isAllDay, otherDate = other.atLocale.date)) },
+    )
 }
 
 /**
