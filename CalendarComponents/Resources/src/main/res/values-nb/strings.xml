@@ -60,7 +60,11 @@
     <string name="contentDescriptionHasKMeetLink">Har en kMeet-lenke</string>
     <string name="contentDescriptionHasLocation">Har en beliggenhet</string>
     <string name="contentDescriptionHasRoom">Har et bestilt rom</string>
+    <string name="contentDescriptionNextMonth">Neste måned</string>
+    <string name="contentDescriptionPreviousMonth">Forrige måned</string>
     <string name="contentDescriptionSearch">Søk</string>
+    <string name="contentDescriptionSwitchToCalendarInput">Bytt til kalendervelger</string>
+    <string name="contentDescriptionSwitchToWheelInput">Bytt til hjulvelger</string>
     <string name="contentDescriptionToday">I dag</string>
     <string name="customAlarmLabel">Egendefinert</string>
     <plurals name="dayAmount">

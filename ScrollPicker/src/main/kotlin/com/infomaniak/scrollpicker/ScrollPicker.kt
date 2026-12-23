@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -98,6 +97,8 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
+private const val LOOP_SIZE_LIMIT = 5
+
 /**
  * A single wheel picker, scrolled vertically to select one of [items].
  *
@@ -118,7 +119,8 @@ import kotlin.math.roundToInt
  * @param items the values to pick from, numbers, text or anything [itemLabel] can render.
  * @param state hoisted selection and scroll state, see [rememberScrollPickerState].
  * @param contentDescription text used by accessibility services to describe what this picker selects, e.g. "Hours".
- * @param loop whether the wheel wraps around infinitely instead of stopping at the first and last item.
+ * @param loop whether the wheel wraps around infinitely instead of stopping at the first and last item. Automatically forced to
+ * false when items count is less or equal than [LOOP_SIZE_LIMIT].
  * @param itemLabel the text displayed for an item. It may read Compose state.
  * @param itemAccessibilityDescription the text accessibility services announce for an item, e.g. "9 hours" for "09".
  * It defaults to the text rendered by [itemLabel].
@@ -131,7 +133,6 @@ import kotlin.math.roundToInt
  * @param intrinsicWidth pre-measured width of every possible label, in both [textStyle] and [inactiveTextStyle]
  * (see [rememberWidestTextWidth]). Supplying it avoids remeasuring dynamic labels when they change while scrolling.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> ScrollPicker(
     items: List<T>,
@@ -161,15 +162,17 @@ fun <T> ScrollPicker(
         }
     }
 
+    val isLooping = loop && items.size > LOOP_SIZE_LIMIT
+
     val itemCount = labels.size
     val listState = state.lazyListState
-    val listItemCount = remember(state, itemCount, loop) { state.setItems(itemCount, loop) }
+    val listItemCount = remember(state, itemCount, isLooping) { state.setItems(itemCount, isLooping) }
 
     val density = LocalDensity.current
     val itemHeightPx = with(density) { itemHeight.roundToPx() }
     require(itemHeightPx > 0) { "itemHeight must be at least one pixel" }
-    LaunchedEffect(state, itemCount, loop, itemHeightPx) { state.followCenteredRow(itemHeightPx) }
-    LaunchedEffect(state, itemCount, loop) { state.animateToSelection() }
+    LaunchedEffect(state, itemCount, isLooping, itemHeightPx) { state.followCenteredRow(itemHeightPx) }
+    LaunchedEffect(state, itemCount, isLooping) { state.animateToSelection() }
 
     val snapper = remember(listState, itemHeightPx) { ScrollPickerSnapper(listState, itemHeightPx) }
     ItemTickHaptics(listState, snapper, itemHeightPx)

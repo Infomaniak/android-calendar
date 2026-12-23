@@ -60,7 +60,11 @@
     <string name="contentDescriptionHasKMeetLink">Har en kMeet-länk</string>
     <string name="contentDescriptionHasLocation">Har en plats</string>
     <string name="contentDescriptionHasRoom">Har ett bokat rum</string>
+    <string name="contentDescriptionNextMonth">Nästa månad</string>
+    <string name="contentDescriptionPreviousMonth">Föregående månad</string>
     <string name="contentDescriptionSearch">Sök</string>
+    <string name="contentDescriptionSwitchToCalendarInput">Byt till kalenderväljare</string>
+    <string name="contentDescriptionSwitchToWheelInput">Byt till hjulväljare</string>
     <string name="contentDescriptionToday">Idag</string>
     <string name="customAlarmLabel">Anpassad</string>
     <plurals name="dayAmount">

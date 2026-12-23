@@ -36,10 +36,19 @@ fun KotlinMonth.formatFullMonthName(): String = Month.of(number).getDisplayName(
 /** `September` or `September 2024`, gaining the year when the month leaves [currentYear]. */
 @Composable
 fun YearMonth.formatMonthAndOptionalYear(currentYear: Int = rememberCurrentYear().value): String {
-    val locale = currentLocale()
-    val monthName = javaMonth().getDisplayName(TextStyle.FULL_STANDALONE, locale).titlecaseFirstChar(locale)
-
+    val monthName = formatStandaloneMonthName()
     return if (year == currentYear) monthName else "$monthName $year"
+}
+
+/** `September 2024`, showing the year even within the current one. */
+@Composable
+fun YearMonth.formatMonthAndYear(): String = "${formatStandaloneMonthName()} $year"
+
+/** `September`, in the form a month takes on its own, capitalised. */
+@Composable
+private fun YearMonth.formatStandaloneMonthName(): String {
+    val locale = currentLocale()
+    return javaMonth().getDisplayName(TextStyle.FULL_STANDALONE, locale).titlecaseFirstChar(locale)
 }
 
 private fun YearMonth.javaMonth(): Month = Month.of(month.number)
