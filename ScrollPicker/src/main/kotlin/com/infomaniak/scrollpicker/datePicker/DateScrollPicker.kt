@@ -98,7 +98,7 @@ private fun MonthPicker(state: DateScrollPickerState, modifier: Modifier = Modif
         items = state.months,
         state = state.monthState,
         contentDescription = pluralStringResource(R.plurals.unitMonths, 1),
-        loop = state.months.size == Month.entries.size,
+        loop = true,
         modifier = modifier,
         itemLabel = { labels[it.month.ordinal] },
         onInput = { text ->
