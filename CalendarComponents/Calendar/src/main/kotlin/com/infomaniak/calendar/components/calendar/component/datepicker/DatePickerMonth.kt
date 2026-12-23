@@ -86,7 +86,7 @@ private fun DatePickerDay(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val dateState by remember(date, month, isSelectable) {
+    val dateState by remember(date, month, isSelectable, selectedDate, today) {
         derivedStateOf { dateStateOf(date, month, selectedDate(), today(), isSelectable) }
     }
 
