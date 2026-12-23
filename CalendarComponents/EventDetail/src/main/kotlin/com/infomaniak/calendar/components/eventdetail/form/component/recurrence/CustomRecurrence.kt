@@ -45,13 +45,11 @@ import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateSet
 import androidx.compose.runtime.toMutableStateList
@@ -67,11 +65,15 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.datasource.CollectionPreviewParameterProvider
 import androidx.compose.ui.unit.dp
-import com.infomaniak.calendar.components.eventdetail.component.DateSelectionDialog
+import com.infomaniak.calendar.components.calendar.component.datepicker.CalendarDatePicker
+import com.infomaniak.calendar.components.calendar.component.datepicker.CalendarDatePickerState
 import com.infomaniak.calendar.components.eventdetail.form.component.PickerCard
 import com.infomaniak.calendar.components.eventdetail.form.component.PickerSectionTitle
 import com.infomaniak.calendar.components.eventdetail.models.DayRecurrenceType
+import com.infomaniak.calendar.components.eventdetail.modifier.bringIntoViewWhileEntering
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayAndFullMonth
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDayAndFullMonthWithYear
@@ -86,6 +88,7 @@ import com.infomaniak.scrollpicker.ScrollPicker
 import com.infomaniak.scrollpicker.ScrollPickerDefaults
 import com.infomaniak.scrollpicker.ScrollPickerState
 import com.infomaniak.scrollpicker.allPluralForms
+import com.infomaniak.scrollpicker.datePicker.SelectableDates
 import com.infomaniak.scrollpicker.durationPicker.BigDurationScrollPickerUnit
 import com.infomaniak.scrollpicker.durationPicker.DurationScrollPicker
 import com.infomaniak.scrollpicker.durationPicker.DurationScrollPickerState
@@ -108,7 +111,7 @@ fun CustomRecurrence(
     Column(modifier = modifier) {
         RecurrenceText(recurrenceText)
         RecurrenceSection(recurrenceState, firstDayOfWeek)
-        RecurrenceEndSection(recurrenceState)
+        RecurrenceEndSection(recurrenceState, firstDayOfWeek)
     }
 }
 
@@ -280,63 +283,79 @@ private fun inMonth(month: String, pattern: String): String {
 }
 
 @Composable
-private fun RecurrenceEndSection(recurrenceState: RecurrenceState, modifier: Modifier = Modifier) {
+private fun RecurrenceEndSection(
+    recurrenceState: RecurrenceState,
+    firstDayOfWeek: () -> DayOfWeek?,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier = modifier) {
-        var isDatePickerVisible by rememberSaveable { mutableStateOf(false) }
-
         PickerSectionTitle(stringResource(R.string.recurrenceEnd))
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             Item(
                 text = stringResource(R.string.recurrenceEndNever),
                 checked = { recurrenceState.selectedEnd == RecurrenceEnd.Never },
                 onCheckedChange = { recurrenceState.selectedEnd = RecurrenceEnd.Never },
-                shapes = ListItemDefaults.segmentedShapes(0, 4),
+                shapes = SegmentedItemShapes.First,
             )
 
             Item(
                 text = stringResource(R.string.recurrenceEndAfter),
                 checked = { recurrenceState.selectedEnd == RecurrenceEnd.AfterNumberOfTime },
                 onCheckedChange = { recurrenceState.selectedEnd = RecurrenceEnd.AfterNumberOfTime },
-                shapes = ListItemDefaults.segmentedShapes(1, 4),
+                shapes = SegmentedItemShapes.Middle,
             )
 
             AnimatedVisibility(recurrenceState.selectedEnd == RecurrenceEnd.AfterNumberOfTime) {
                 SegmentedListItem(
-                    shapes = ListItemDefaults.segmentedShapes(2, 4),
+                    modifier = Modifier.bringIntoViewWhileEntering(),
+                    shapes = SegmentedItemShapes.Middle,
                     colors = CustomColors.EventFormItemColors,
                     content = { OccurrenceLimitPicker(recurrenceState, modifier = Modifier.fillMaxWidth()) },
                 )
             }
 
-            val isUntilDateSelected by remember { derivedStateOf { recurrenceState.selectedEnd is RecurrenceEnd.UntilDate } }
-            val date = (recurrenceState.selectedEnd as? RecurrenceEnd.UntilDate)?.date?.formatDayAndFullMonthWithYear()
+            val untilDate = recurrenceState.selectedEnd as? RecurrenceEnd.UntilDate
+            val date = untilDate?.date?.formatDayAndFullMonthWithYear()
             val untilDateLabel = date
                 ?.let { stringResource(R.string.recurrenceEndUntilTemplate, it) }
                 ?: stringResource(R.string.recurrenceEndUntil)
             Item(
                 text = untilDateLabel,
-                checked = { isUntilDateSelected },
+                checked = { untilDate != null },
                 onCheckedChange = {
                     if (recurrenceState.selectedEnd !is RecurrenceEnd.UntilDate) {
                         recurrenceState.selectedEnd = RecurrenceEnd.UntilDate(
-                            recurrenceState.durationState.unit.initialDate(recurrenceState.eventStartDate),
+                            initialDate = recurrenceState.durationState.unit.initialDate(recurrenceState.eventStartDate),
+                            eventStartDate = recurrenceState.eventStartDate,
                         )
                     }
-                    isDatePickerVisible = true
                 },
-                shapes = ListItemDefaults.segmentedShapes(3, 4),
+                shapes = SegmentedItemShapes.Last,
             )
 
-            if (isDatePickerVisible) {
-                DateSelectionDialog(
-                    initialDate = (recurrenceState.selectedEnd as RecurrenceEnd.UntilDate).date,
-                    onDateSelected = { recurrenceState.selectedEnd = RecurrenceEnd.UntilDate(it) },
-                    onDismissRequest = { isDatePickerVisible = false },
-                    isSelectableDate = { it >= recurrenceState.eventStartDate },
-                )
+            AnimatedVisibility(untilDate != null) {
+                // Animates on the UntilDate itself, even while it leaves. Otherwise, the leaving picker has no state to show once another end is picked.
+                val shownUntilDate = rememberLastNonNullUntilDate(untilDate)
+                if (shownUntilDate != null) {
+                    SegmentedListItem(
+                        modifier = Modifier.bringIntoViewWhileEntering(),
+                        shapes = SegmentedItemShapes.Last,
+                        colors = CustomColors.EventFormItemColors,
+                        content = {
+                            firstDayOfWeek()?.let { CalendarDatePicker(state = shownUntilDate.pickerState, firstDayOfWeek = it) }
+                        },
+                    )
+                }
             }
         }
     }
+}
+
+@Composable
+private fun rememberLastNonNullUntilDate(untilDate: RecurrenceEnd.UntilDate?): RecurrenceEnd.UntilDate? {
+    val retainedUntilDate = remember { mutableStateOf(untilDate) }
+    if (untilDate != null) retainedUntilDate.value = untilDate
+    return retainedUntilDate.value
 }
 
 @Composable
@@ -415,6 +434,12 @@ private fun BigDurationScrollPickerUnit.initialDate(startDay: LocalDate): LocalD
     return startDay + offset
 }
 
+private object SegmentedItemShapes {
+    val First @Composable get() = ListItemDefaults.segmentedShapes(0, 3)
+    val Middle @Composable get() = ListItemDefaults.segmentedShapes(1, 3)
+    val Last @Composable get() = ListItemDefaults.segmentedShapes(2, 3)
+}
+
 @Stable
 class RecurrenceState(
     internal val eventStartDate: LocalDate,
@@ -481,7 +506,12 @@ class RecurrenceState(
                     it.eventStartDate,
                     it.durationState.quantity,
                     it.durationState.unit,
-                    it.selectedEnd,
+                    when (val end = it.selectedEnd) {
+                        is RecurrenceEnd.UntilDate -> with(RecurrenceEnd.UntilDate.pickerStateSaver(it.eventStartDate)) {
+                            save(end.pickerState)
+                        }
+                        else -> end
+                    },
                     it.selectedCoercedOccurrenceCount,
                     // TODO: Use autoSaver once on Compose 1.13+, SnapshotStateSet only parcels its first element before (b/537461421)
                     ArrayList(it.selectedDays),
@@ -490,12 +520,14 @@ class RecurrenceState(
                 )
             },
             restore = {
+                val eventStartDate = it[0] as LocalDate
                 @Suppress("UNCHECKED_CAST")
                 RecurrenceState(
-                    eventStartDate = it[0] as LocalDate,
+                    eventStartDate = eventStartDate,
                     initialDurationQuantity = it[1] as Int,
                     initialDurationUnit = it[2] as BigDurationScrollPickerUnit,
-                    initialEnd = it[3] as RecurrenceEnd,
+                    initialEnd = it[3] as? RecurrenceEnd
+                        ?: RecurrenceEnd.UntilDate(RecurrenceEnd.UntilDate.pickerStateSaver(eventStartDate).restore(it[3]!!)!!),
                     initialOccurrenceLimit = it[4] as Int,
                     initialSelectedDays = (it[5] as ArrayList<DayOfWeek>).toSet(),
                     initialSelectedMonthDay = it[6] as DayRecurrenceType,
@@ -506,18 +538,33 @@ class RecurrenceState(
     }
 }
 
-sealed interface RecurrenceEnd : Parcelable {
+sealed interface RecurrenceEnd {
     @Parcelize
-    data object Never : RecurrenceEnd
+    data object Never : RecurrenceEnd, Parcelable
     @Parcelize
-    data object AfterNumberOfTime : RecurrenceEnd
-    @Parcelize
-    data class UntilDate(val date: LocalDate) : RecurrenceEnd
+    data object AfterNumberOfTime : RecurrenceEnd, Parcelable
+
+    class UntilDate internal constructor(internal val pickerState: CalendarDatePickerState) : RecurrenceEnd {
+        constructor(initialDate: LocalDate, eventStartDate: LocalDate) : this(
+            CalendarDatePickerState(initialSelectedDate = initialDate, selectableDates = onlyDatesFrom(eventStartDate)),
+        )
+
+        val date: LocalDate get() = pickerState.selectedDate
+
+        internal companion object {
+            fun pickerStateSaver(eventStartDate: LocalDate) = CalendarDatePickerState.Saver(onlyDatesFrom(eventStartDate))
+
+            private fun onlyDatesFrom(firstDate: LocalDate) = object : SelectableDates {
+                override fun isSelectableDate(date: LocalDate) = date >= firstDate
+                override fun isSelectableYear(year: Int) = year >= firstDate.year
+            }
+        }
+    }
 }
 
-@Preview
+@Preview(device = "spec:width=1080px,height=3840px,dpi=440")
 @Composable
-private fun Preview() {
+private fun Preview(@PreviewParameter(RecurrenceEndPreviewParameter::class) end: RecurrenceEnd) {
     MaterialTheme {
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             CustomRecurrence(
@@ -529,7 +576,7 @@ private fun Preview() {
                         eventStartDate = LocalDate(2026, 1, 1),
                         initialDurationQuantity = 2,
                         initialDurationUnit = BigDurationScrollPickerUnit.Year,
-                        initialEnd = RecurrenceEnd.AfterNumberOfTime,
+                        initialEnd = end,
                         initialOccurrenceLimit = RecurrenceState.DefaultOccurrenceLimit,
                         initialSelectedDays = setOf(DayOfWeek.THURSDAY),
                         initialSelectedMonthDay = RecurrenceState.DefaultDayRecurrenceType,
@@ -540,3 +587,10 @@ private fun Preview() {
         }
     }
 }
+
+private class RecurrenceEndPreviewParameter : CollectionPreviewParameterProvider<RecurrenceEnd>(
+    listOf(
+        RecurrenceEnd.AfterNumberOfTime,
+        RecurrenceEnd.UntilDate(initialDate = LocalDate(2026, 2, 1), eventStartDate = LocalDate(2026, 1, 1)),
+    ),
+)

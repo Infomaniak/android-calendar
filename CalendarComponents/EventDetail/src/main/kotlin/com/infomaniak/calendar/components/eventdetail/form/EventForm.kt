@@ -77,6 +77,7 @@ import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetail
 import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailCalendarGroups
 import com.infomaniak.calendar.components.foundation.utils.rememberInitialFocusRequester
 import com.infomaniak.core.common.utils.today
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -90,6 +91,7 @@ import kotlin.time.Duration.Companion.minutes
 @Composable
 fun EventForm(
     state: EventFormState,
+    firstDayOfWeek: DayOfWeek,
     onAttendeesClick: () -> Unit,
     onLocationClick: () -> Unit,
     onTimeZoneClick: (isStart: Boolean) -> Unit,
@@ -133,6 +135,7 @@ fun EventForm(
                 isAllDay = state::isAllDay,
                 selectedEntryState = selectedEntryState,
                 onTimeZoneClick = onTimeZoneClick,
+                firstDayOfWeek = firstDayOfWeek,
             )
 
             item {
@@ -384,6 +387,7 @@ private fun Preview() {
             }
             EventForm(
                 state = state,
+                firstDayOfWeek = DayOfWeek.MONDAY,
                 onAttendeesClick = {},
                 onLocationClick = {},
                 onTimeZoneClick = {},

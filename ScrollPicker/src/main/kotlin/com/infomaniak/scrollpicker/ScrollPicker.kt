@@ -256,6 +256,10 @@ fun <T> ScrollPicker(
         ) {
             val rowHeight = with(density) { itemHeightPx.toDp() }
             val wheelHeight = maxOf(maxHeight, rowHeight)
+            // Read here rather than in the rows, so each row uses the labels the list counted its rows with, even while it lays
+            // out rows of previous labels (e.g. during lookahead).
+            val rowLabels = labels
+            val rowLoopSize = if (listItemCount == itemCount) 0 else itemCount
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -269,7 +273,7 @@ fun <T> ScrollPicker(
             ) {
                 items(listItemCount) { listIndex ->
                     ScrollPickerItem(
-                        label = labels[state.itemIndexOf(listIndex)],
+                        label = rowLabels[itemIndexOf(listIndex, rowLoopSize)],
                         listIndex = listIndex,
                         listState = listState,
                         group = group,

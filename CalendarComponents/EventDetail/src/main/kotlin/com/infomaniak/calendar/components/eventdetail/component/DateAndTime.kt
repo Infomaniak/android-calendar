@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -52,6 +53,7 @@ import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.core.common.utils.today
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Clock
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -115,12 +117,18 @@ internal fun SectionScope.dateAndTimeEditable(
     isAllDay: () -> Boolean,
     selectedEntryState: SelectedEntryState,
     onTimeZoneClick: (isStart: Boolean) -> Unit,
+    firstDayOfWeek: DayOfWeek,
 ) {
     var selectedButton by selectedEntryState.selectedEntry
 
     with(dateAndTimeState) {
         item { shapes ->
-            LaunchedEffect(isAllDay) { snapshotFlow(isAllDay).collect { if (it) selectedButton = null } }
+            LaunchedEffect(isAllDay) {
+                snapshotFlow(isAllDay).collect {
+                    if (it && selectedButton?.entryButton is EntryButton.Time) selectedButton = null
+                }
+            }
+            val keyboardController = LocalSoftwareKeyboardController.current
             val timeSession = rememberTimeSession(start, isOpen = selectedButton == DateAndTimeEntry.Start(EntryButton.Time))
 
             DateAndTimeEntry(
@@ -128,15 +136,20 @@ internal fun SectionScope.dateAndTimeEditable(
                 entry = start,
                 isAllDay = isAllDay,
                 selectedButton = { (selectedButton as? DateAndTimeEntry.Start)?.entryButton },
-                onSelectButton = { selectedButton = it?.let { entryButton -> DateAndTimeEntry.Start(entryButton) } },
+                onSelectButton = {
+                    selectedButton = it?.let { entryButton -> DateAndTimeEntry.Start(entryButton) }
+                    keyboardController?.hide()
+                },
                 onDatePicked = { start.pickDate(it) },
                 onTimePicked = { timeSession.pickTime(it) },
                 onTimeZoneClick = { onTimeZoneClick(true) },
+                firstDayOfWeek = firstDayOfWeek,
                 shapes = shapes,
             )
         }
 
         item { shapes ->
+            val keyboardController = LocalSoftwareKeyboardController.current
             val timeSession = rememberTimeSession(end, isOpen = selectedButton == DateAndTimeEntry.End(EntryButton.Time))
 
             DateAndTimeEntry(
@@ -144,10 +157,14 @@ internal fun SectionScope.dateAndTimeEditable(
                 entry = end,
                 isAllDay = isAllDay,
                 selectedButton = { (selectedButton as? DateAndTimeEntry.End)?.entryButton },
-                onSelectButton = { selectedButton = it?.let { entryButton -> DateAndTimeEntry.End(entryButton) } },
+                onSelectButton = {
+                    selectedButton = it?.let { entryButton -> DateAndTimeEntry.End(entryButton) }
+                    keyboardController?.hide()
+                },
                 onDatePicked = { end.pickDate(it) },
                 onTimePicked = { timeSession.pickTime(it) },
                 onTimeZoneClick = { onTimeZoneClick(false) },
+                firstDayOfWeek = firstDayOfWeek,
                 shapes = shapes,
             )
         }
@@ -165,10 +182,12 @@ internal data class SelectedEntryState(
 )
 
 internal sealed interface DateAndTimeEntry : Parcelable {
+    val entryButton: EntryButton
+
     @Parcelize
-    data class Start(val entryButton: EntryButton) : DateAndTimeEntry
+    data class Start(override val entryButton: EntryButton) : DateAndTimeEntry
     @Parcelize
-    data class End(val entryButton: EntryButton) : DateAndTimeEntry
+    data class End(override val entryButton: EntryButton) : DateAndTimeEntry
 }
 
 internal sealed interface EntryButton : Parcelable {
@@ -275,6 +294,7 @@ private fun PreviewEditable() {
                     isAllDay = { false },
                     selectedEntryState = state,
                     onTimeZoneClick = {},
+                    firstDayOfWeek = DayOfWeek.MONDAY,
                 )
             }
         }

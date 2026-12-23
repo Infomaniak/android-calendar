@@ -18,7 +18,6 @@
 package com.infomaniak.calendar.components.eventdetail.component
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,14 +30,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedToggleButton
 import androidx.compose.material3.OutlinedToggleButtonDefaults
 import androidx.compose.material3.SegmentedListItem
@@ -47,18 +41,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import com.infomaniak.calendar.components.calendar.component.datepicker.CalendarDatePicker
+import com.infomaniak.calendar.components.calendar.component.datepicker.rememberCalendarDatePickerState
 import com.infomaniak.calendar.components.eventdetail.component.items.DropDownItem
+import com.infomaniak.calendar.components.eventdetail.modifier.bringIntoViewWhileEntering
 import com.infomaniak.calendar.components.eventdetail.state.DateAndTimeState
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatCityName
@@ -71,6 +66,8 @@ import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Globe
 import com.infomaniak.scrollpicker.timePicker.TimeScrollPicker
 import com.infomaniak.scrollpicker.timePicker.rememberTimeScrollPickerState
+import kotlinx.coroutines.flow.drop
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -85,6 +82,7 @@ internal fun DateAndTimeEntry(
     onDatePicked: (LocalDate) -> Unit,
     onTimePicked: (LocalTime) -> Unit,
     onTimeZoneClick: () -> Unit,
+    firstDayOfWeek: DayOfWeek,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
 ) {
@@ -103,6 +101,7 @@ internal fun DateAndTimeEntry(
                 onTimeZoneClick = onTimeZoneClick,
                 onDatePicked = onDatePicked,
                 onTimePicked = onTimePicked,
+                firstDayOfWeek = firstDayOfWeek,
                 contentPadding = ListItemDefaults.ContentPadding,
             )
         },
@@ -119,12 +118,10 @@ private fun DateAndTimeEntryContent(
     onTimeZoneClick: () -> Unit,
     onDatePicked: (LocalDate) -> Unit,
     onTimePicked: (LocalTime) -> Unit,
+    firstDayOfWeek: DayOfWeek,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
-    var isDatePickerVisible by rememberSaveable { mutableStateOf(false) }
-
-    val shapes = ButtonDefaults.shapes(CircleShape, CircleShape)
     val toggleShapes = OutlinedToggleButtonDefaults.shapesFor(ToggleButtonSize.Small)
     val toggleColors = OutlinedToggleButtonDefaults.colors(
         checkedContainerColor = MaterialTheme.colorScheme.inverseSurface.copy(alpha = EsdsTheme.opacity.subtle),
@@ -141,6 +138,7 @@ private fun DateAndTimeEntryContent(
 
     Column(modifier = modifier.padding(top = contentPadding.calculateTopPadding())) {
         val isTimeSelected = selectedButton() == EntryButton.Time
+        val isDateSelected = selectedButton() == EntryButton.Date
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -150,10 +148,16 @@ private fun DateAndTimeEntryContent(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            OutlinedButton(onClick = { isDatePickerVisible = true }, shapes = shapes) {
+            OutlinedToggleButton(
+                checked = isDateSelected,
+                onCheckedChange = { isChecked -> onSelectButton(if (isChecked) EntryButton.Date else null) },
+                shapes = toggleShapes,
+                colors = toggleColors,
+            ) {
                 Text(entry.date.formatShortDateWithYear())
             }
 
+            // TODO: Fix
             AnimatedVisibility(!isAllDay(), enter = enter, exit = exit) {
                 OutlinedToggleButton(
                     checked = isTimeSelected,
@@ -167,16 +171,11 @@ private fun DateAndTimeEntryContent(
             }
         }
 
+        // TODO: AnimatedVisibility x2 vs AnimatedContent x1
         AnimatedVisibility(isTimeSelected) {
-            val bringIntoViewRequester = remember { BringIntoViewRequester() }
-            // Waits for the expansion to end, so the whole picker is scrolled into view
-            LaunchedEffect(transition.currentState) {
-                if (transition.currentState == EnterExitState.Visible) bringIntoViewRequester.bringIntoView()
-            }
-
             Column(
                 modifier = Modifier
-                    .bringIntoViewRequester(bringIntoViewRequester)
+                    .bringIntoViewWhileEntering()
                     .fillMaxWidth()
                     .padding(top = EsdsTheme.spacing.xl),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -194,18 +193,27 @@ private fun DateAndTimeEntryContent(
             }
         }
 
+        AnimatedVisibility(isDateSelected) {
+            val calendarDatePickerState = rememberCalendarDatePickerState(initialSelectedDate = entry.date)
+
+            LaunchedEffect(Unit) {
+                snapshotFlow { calendarDatePickerState.selectedDate }
+                    .drop(1)
+                    .collect { onDatePicked(it) }
+            }
+
+            // TODO: Check if paddings are correct
+            CalendarDatePicker(
+                modifier = Modifier.bringIntoViewWhileEntering(),
+                state = calendarDatePickerState,
+                firstDayOfWeek = firstDayOfWeek,
+            )
+        }
+
         // The bottom content padding is either displayed by this spacer or the TimeZoneButton depending on which is the visible one of the two
-        AnimatedVisibility(!isTimeSelected) {
+        AnimatedVisibility(!isTimeSelected && !isDateSelected) {
             Spacer(modifier = Modifier.height(bottomContentPadding))
         }
-    }
-
-    if (isDatePickerVisible) {
-        DateSelectionDialog(
-            initialDate = entry.date,
-            onDateSelected = onDatePicked,
-            onDismissRequest = { isDatePickerVisible = false },
-        )
     }
 }
 
@@ -253,6 +261,32 @@ private fun Preview() {
                 onDatePicked = {},
                 onTimePicked = {},
                 onTimeZoneClick = {},
+                firstDayOfWeek = DayOfWeek.MONDAY,
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewDate() {
+    MaterialTheme {
+        Surface {
+            DateAndTimeEntry(
+                label = "Start",
+                entry = DateAndTimeState.Entry(
+                    date = remember { mutableStateOf(LocalDate(2026, 10, 20)) },
+                    timeState = rememberTimeScrollPickerState(LocalTime(14, 41)),
+                    timeZone = remember { mutableStateOf(TimeZone.UTC) },
+                ),
+                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+                isAllDay = { false },
+                selectedButton = { EntryButton.Date },
+                onSelectButton = {},
+                onDatePicked = {},
+                onTimePicked = {},
+                onTimeZoneClick = {},
+                firstDayOfWeek = DayOfWeek.MONDAY,
             )
         }
     }
