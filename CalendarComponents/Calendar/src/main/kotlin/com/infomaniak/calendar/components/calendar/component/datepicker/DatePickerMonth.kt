@@ -42,7 +42,7 @@ import kotlinx.datetime.yearMonth
 internal fun DatePickerMonth(
     month: YearMonth,
     firstDayOfWeek: DayOfWeek,
-    selectedDate: () -> LocalDate?,
+    selectedDate: () -> LocalDate,
     today: () -> LocalDate,
     isSelectable: (LocalDate) -> Boolean,
     onDateClick: (LocalDate) -> Unit,
@@ -80,7 +80,7 @@ private fun weeksOf(month: YearMonth, firstDayOfWeek: DayOfWeek): List<List<Loca
 private fun DatePickerDay(
     date: LocalDate,
     month: YearMonth,
-    selectedDate: () -> LocalDate?,
+    selectedDate: () -> LocalDate,
     today: () -> LocalDate,
     isSelectable: Boolean,
     onClick: () -> Unit,
@@ -103,7 +103,7 @@ private fun DatePickerDay(
 private fun dateStateOf(
     date: LocalDate,
     month: YearMonth,
-    selectedDate: LocalDate?,
+    selectedDate: LocalDate,
     today: LocalDate,
     isSelectable: Boolean,
 ): DateState = DateState.of(
