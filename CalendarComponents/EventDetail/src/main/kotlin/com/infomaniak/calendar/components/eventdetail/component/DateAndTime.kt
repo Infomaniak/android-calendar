@@ -267,7 +267,7 @@ internal sealed interface EntryButton : Parcelable {
     data object Time : EntryButton
 }
 
-@Preview
+@Preview(device = "spec:width=1080px,height=3840px,dpi=440")
 @Composable
 private fun PreviewDateAndTime() {
     val localTimeZone = TimeZone.currentSystemDefault()
@@ -350,7 +350,7 @@ private fun PreviewDateAndTime() {
                 DateAndTimeComponent(
                     startTimeZone = parisTimeZone,
                     endTimeZone = parisTimeZone,
-                    end = LocalDateTime.parse("2026-05-22T09:00:00"),
+                    end = LocalDateTime.parse("2027-05-22T09:00:00"),
                     isAllDay = true,
                 )
             }

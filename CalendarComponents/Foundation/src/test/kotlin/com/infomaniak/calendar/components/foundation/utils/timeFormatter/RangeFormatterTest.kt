@@ -68,15 +68,15 @@ class RangeFormatterTest {
     }
 
     @Test
-    fun `same year bounds omit the year even for future events`() {
+    fun `bounds outside the current year carry it`() {
         val formatted = formatDateTime("2027-05-20T08:00:00+02:00", "2027-05-21T09:00:00+02:00")
-        assertEquals("Thursday, May 20, 08:00 - Friday, May 21, 09:00", formatted)
+        assertEquals("Thursday, May 20, 2027, 08:00 - Friday, May 21, 2027, 09:00", formatted)
     }
 
     @Test
-    fun `range crossing into the next year shows both years`() {
+    fun `range crossing into the next year carries the year on that bound only`() {
         val formatted = formatDateTime("2026-12-31T23:00:00+01:00", "2027-01-01T01:00:00+01:00")
-        assertEquals("Thursday, December 31, 2026, 23:00 - Friday, January 1, 2027, 01:00", formatted)
+        assertEquals("Thursday, December 31, 23:00 - Friday, January 1, 2027, 01:00", formatted)
     }
 
     @Test
@@ -247,6 +247,7 @@ class RangeFormatterTest {
             end = Instant.parse(end).toLocalDateTime(PARIS),
             locale = locale,
             use24HourFormat = use24HourFormat,
+            currentYear = CURRENT_YEAR,
         )
 
         private fun formatShort(start: String, end: String): String = formatShortDateTimeRange(
@@ -291,6 +292,7 @@ class RangeFormatterTest {
                 endUtcOffset = endTimeZone.offsetAt(endInstant),
                 locale = locale,
                 use24HourFormat = true,
+                currentYear = CURRENT_YEAR,
             )
         }
     }
