@@ -27,8 +27,8 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.infomaniak.core.common.utils.today
-import com.infomaniak.scrollpicker.timepicker.TimeScrollPickerState
-import com.infomaniak.scrollpicker.timepicker.rememberTimeScrollPickerState
+import com.infomaniak.scrollpicker.timePicker.TimeScrollPickerState
+import com.infomaniak.scrollpicker.timePicker.rememberTimeScrollPickerState
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime

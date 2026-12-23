@@ -32,7 +32,7 @@ import com.infomaniak.calendar.components.eventdetail.form.component.reminder.re
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatReminderOffset
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.scrollpicker.durationPicker.DurationScrollPicker
-import com.infomaniak.scrollpicker.timepicker.TimeScrollPicker
+import com.infomaniak.scrollpicker.timePicker.TimeScrollPicker
 
 @Composable
 internal fun ReminderOffsetSection(state: CustomReminderState, modifier: Modifier = Modifier) {
