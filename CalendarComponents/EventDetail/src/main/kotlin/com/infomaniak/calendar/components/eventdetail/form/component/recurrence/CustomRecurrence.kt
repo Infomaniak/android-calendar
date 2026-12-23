@@ -111,7 +111,7 @@ fun CustomRecurrence(
     Column(modifier = modifier) {
         RecurrenceText(recurrenceText)
         RecurrenceSection(recurrenceState, firstDayOfWeek)
-        RecurrenceEndSection(recurrenceState)
+        RecurrenceEndSection(recurrenceState, firstDayOfWeek)
     }
 }
 
@@ -283,7 +283,11 @@ private fun inMonth(month: String, pattern: String): String {
 }
 
 @Composable
-private fun RecurrenceEndSection(recurrenceState: RecurrenceState, modifier: Modifier = Modifier) {
+private fun RecurrenceEndSection(
+    recurrenceState: RecurrenceState,
+    firstDayOfWeek: () -> DayOfWeek?,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier = modifier) {
         PickerSectionTitle(stringResource(R.string.recurrenceEnd))
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
@@ -337,8 +341,9 @@ private fun RecurrenceEndSection(recurrenceState: RecurrenceState, modifier: Mod
                         modifier = Modifier.bringIntoViewWhileEntering(),
                         shapes = SegmentedItemShapes.Last,
                         colors = CustomColors.EventFormItemColors,
-                        // TODO: Do first day of week
-                        content = { CalendarDatePicker(state = shownUntilDate.pickerState, firstDayOfWeek = DayOfWeek.MONDAY) },
+                        content = {
+                            firstDayOfWeek()?.let { CalendarDatePicker(state = shownUntilDate.pickerState, firstDayOfWeek = it) }
+                        },
                     )
                 }
             }

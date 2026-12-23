@@ -53,6 +53,7 @@ import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.core.common.utils.today
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Clock
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -116,6 +117,7 @@ internal fun SectionScope.dateAndTimeEditable(
     isAllDay: () -> Boolean,
     selectedEntryState: SelectedEntryState,
     onTimeZoneClick: (isStart: Boolean) -> Unit,
+    firstDayOfWeek: DayOfWeek,
 ) {
     var selectedButton by selectedEntryState.selectedEntry
 
@@ -141,6 +143,7 @@ internal fun SectionScope.dateAndTimeEditable(
                 onDatePicked = { start.pickDate(it) },
                 onTimePicked = { timeSession.pickTime(it) },
                 onTimeZoneClick = { onTimeZoneClick(true) },
+                firstDayOfWeek = firstDayOfWeek,
                 shapes = shapes,
             )
         }
@@ -161,6 +164,7 @@ internal fun SectionScope.dateAndTimeEditable(
                 onDatePicked = { end.pickDate(it) },
                 onTimePicked = { timeSession.pickTime(it) },
                 onTimeZoneClick = { onTimeZoneClick(false) },
+                firstDayOfWeek = firstDayOfWeek,
                 shapes = shapes,
             )
         }
@@ -290,6 +294,7 @@ private fun PreviewEditable() {
                     isAllDay = { false },
                     selectedEntryState = state,
                     onTimeZoneClick = {},
+                    firstDayOfWeek = DayOfWeek.MONDAY,
                 )
             }
         }

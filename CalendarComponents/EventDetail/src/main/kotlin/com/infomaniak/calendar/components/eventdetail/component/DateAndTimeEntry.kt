@@ -82,6 +82,7 @@ internal fun DateAndTimeEntry(
     onDatePicked: (LocalDate) -> Unit,
     onTimePicked: (LocalTime) -> Unit,
     onTimeZoneClick: () -> Unit,
+    firstDayOfWeek: DayOfWeek,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
 ) {
@@ -100,6 +101,7 @@ internal fun DateAndTimeEntry(
                 onTimeZoneClick = onTimeZoneClick,
                 onDatePicked = onDatePicked,
                 onTimePicked = onTimePicked,
+                firstDayOfWeek = firstDayOfWeek,
                 contentPadding = ListItemDefaults.ContentPadding,
             )
         },
@@ -116,6 +118,7 @@ private fun DateAndTimeEntryContent(
     onTimeZoneClick: () -> Unit,
     onDatePicked: (LocalDate) -> Unit,
     onTimePicked: (LocalTime) -> Unit,
+    firstDayOfWeek: DayOfWeek,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
@@ -203,7 +206,7 @@ private fun DateAndTimeEntryContent(
             CalendarDatePicker(
                 modifier = Modifier.bringIntoViewWhileEntering(),
                 state = calendarDatePickerState,
-                firstDayOfWeek = DayOfWeek.MONDAY, // TODO: Do first day of week
+                firstDayOfWeek = firstDayOfWeek,
             )
         }
 
@@ -258,6 +261,7 @@ private fun Preview() {
                 onDatePicked = {},
                 onTimePicked = {},
                 onTimeZoneClick = {},
+                firstDayOfWeek = DayOfWeek.MONDAY,
             )
         }
     }
@@ -282,6 +286,7 @@ private fun PreviewDate() {
                 onDatePicked = {},
                 onTimePicked = {},
                 onTimeZoneClick = {},
+                firstDayOfWeek = DayOfWeek.MONDAY,
             )
         }
     }

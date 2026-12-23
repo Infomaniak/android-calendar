@@ -46,6 +46,7 @@ import com.infomaniak.calendar.ui.navigation.state.LocalSharedSnackbarHostState
 import com.infomaniak.calendar.ui.screen.eventDetail.form.EventFormNavigation
 import com.infomaniak.calendar.ui.screen.eventDetail.form.EventFormViewModel
 import com.infomaniak.calendar.ui.screen.eventDetail.locationSearch.LocationSearchViewModel
+import com.infomaniak.calendar.ui.state.LocalWeekNumbering
 import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import com.infomaniak.calendar.ui.theme.Dimens
 import com.infomaniak.core.common.utils.today
@@ -136,6 +137,7 @@ private fun EventCreationScreen(
             )
             is EventCreationScreenState.Success -> EventForm(
                 state = uiState.eventFormState,
+                firstDayOfWeek = LocalWeekNumbering.current.firstDayOfWeek,
                 onAttendeesClick = navigation.goToAttendees,
                 onLocationClick = navigation.goToLocationSearch,
                 onTimeZoneClick = navigation.goToTimeZoneSearch,
