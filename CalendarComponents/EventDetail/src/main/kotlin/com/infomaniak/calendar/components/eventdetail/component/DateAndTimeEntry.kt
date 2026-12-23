@@ -69,8 +69,8 @@ import com.infomaniak.core.ui.compose.basics.onlyHorizontal
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Globe
-import com.infomaniak.scrollpicker.timepicker.TimeScrollPicker
-import com.infomaniak.scrollpicker.timepicker.rememberTimeScrollPickerState
+import com.infomaniak.scrollpicker.timePicker.TimeScrollPicker
+import com.infomaniak.scrollpicker.timePicker.rememberTimeScrollPickerState
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone

@@ -28,8 +28,8 @@ import com.infomaniak.calendar.components.eventdetail.models.ReminderTime
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.scrollpicker.durationPicker.DurationScrollPickerState
 import com.infomaniak.scrollpicker.durationPicker.DurationScrollPickerUnit
-import com.infomaniak.scrollpicker.timepicker.TimeScrollPickerState
-import com.infomaniak.scrollpicker.timepicker.rememberTimeScrollPickerState
+import com.infomaniak.scrollpicker.timePicker.TimeScrollPickerState
+import com.infomaniak.scrollpicker.timePicker.rememberTimeScrollPickerState
 import kotlinx.datetime.LocalTime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days

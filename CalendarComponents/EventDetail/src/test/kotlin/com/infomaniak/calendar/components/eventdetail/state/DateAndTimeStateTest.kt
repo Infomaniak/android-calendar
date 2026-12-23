@@ -18,7 +18,7 @@
 package com.infomaniak.calendar.components.eventdetail.state
 
 import androidx.compose.runtime.mutableStateOf
-import com.infomaniak.scrollpicker.timepicker.TimeScrollPickerState
+import com.infomaniak.scrollpicker.timePicker.TimeScrollPickerState
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.atTime
