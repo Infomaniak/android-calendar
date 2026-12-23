@@ -138,7 +138,7 @@ class RangeFormatterTest {
     }
 
     @Test
-    fun `event ranges use a comma after the localized date`() {
+    fun `each shipped locale orders and words the range its own way`() {
         val expectedPerLanguage = mapOf(
             "de" to "Mittwoch, 20. Mai, 08:00 - 09:00",
             "es" to "Miércoles, 20 de mayo, 08:00 - 09:00",
@@ -225,7 +225,10 @@ class RangeFormatterTest {
     @Test
     fun `short date range shows a single date or both bounds`() {
         assertEquals("May 20", formatShortDateRange(LocalDate(2026, 5, 20), LocalDate(2026, 5, 20), LOCALE, CURRENT_YEAR))
-        assertEquals("May 20 - May 22", formatShortDateRange(LocalDate(2026, 5, 20), LocalDate(2026, 5, 22), LOCALE, CURRENT_YEAR))
+        assertEquals(
+            "May 20 - May 22",
+            formatShortDateRange(LocalDate(2026, 5, 20), LocalDate(2026, 5, 22), LOCALE, CURRENT_YEAR),
+        )
     }
 
     companion object {
