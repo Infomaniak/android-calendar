@@ -70,7 +70,7 @@ internal fun DatePickerMonth(
 }
 
 /** `[[Nov 30, Dec 1, …, Dec 6], …, [Jan 4, …, Jan 10]]` for December 2026 starting on Mondays, always 6 weeks long. */
-internal fun weeksOf(month: YearMonth, firstDayOfWeek: DayOfWeek): List<List<LocalDate>> {
+private fun weeksOf(month: YearMonth, firstDayOfWeek: DayOfWeek): List<List<LocalDate>> {
     // Always 6 weeks, like Material, so the picker's height doesn't jump between months.
     val start = month.firstDay.startOfWeek(firstDayOfWeek)
     return List(WEEKS_PER_MONTH * DAYS_PER_WEEK) { start.plus(it, DateTimeUnit.DAY) }.chunked(DAYS_PER_WEEK)
