@@ -19,9 +19,10 @@ package com.infomaniak.calendar.components.eventdetail.component
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -56,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import com.infomaniak.calendar.components.eventdetail.component.items.DropDownItem
 import com.infomaniak.calendar.components.eventdetail.state.DateAndTimeState
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
@@ -130,8 +132,9 @@ private fun DateAndTimeEntryContent(
     )
 
     val effectSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val enter = fadeIn(effectSpec)
-    val exit = fadeOut(effectSpec)
+    val spatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
+    val enter = expandHorizontally(spatialSpec, expandFrom = Alignment.End) + fadeIn(effectSpec)
+    val exit = shrinkHorizontally(spatialSpec, shrinkTowards = Alignment.End) + fadeOut(effectSpec)
 
     val horizontalContentPadding = contentPadding.onlyHorizontal()
     val bottomContentPadding = contentPadding.calculateBottomPadding()
@@ -140,7 +143,6 @@ private fun DateAndTimeEntryContent(
         val isTimeSelected = selectedButton() == EntryButton.Time
 
         Row(
-            horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontalContentPadding),
         ) {
@@ -158,6 +160,7 @@ private fun DateAndTimeEntryContent(
                     onCheckedChange = { isChecked -> onSelectButton(if (isChecked) EntryButton.Time else null) },
                     shapes = toggleShapes,
                     colors = toggleColors,
+                    modifier = Modifier.padding(start = EsdsTheme.spacing.lg), // Define the spacing here to not break the animated visibility
                 ) {
                     Text(entry.time.formatExplicitTimeLabel())
                 }
