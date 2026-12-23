@@ -23,6 +23,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -40,16 +42,35 @@ private const val LOOP_START = LOOP_ITEM_COUNT / 2
 internal fun itemIndexOf(listIndex: Int, loopSize: Int) = if (loopSize > 0) (listIndex - LOOP_START).mod(loopSize) else listIndex
 
 @Composable
-fun rememberScrollPickerState(
+fun <T> rememberScrollPickerState(
     initialIndex: Int = 0,
     group: ScrollPickerGroupState = rememberScrollPickerGroupState(),
-): ScrollPickerState {
-    return rememberSaveable(group, saver = ScrollPickerState.Saver(group)) { ScrollPickerState(initialIndex, group) }
+    items: () -> List<T>,
+): ScrollPickerState<T> {
+    // Forwards to the latest items lambda. Otherwise, a state created from a composable's parameter keeps showing that
+    // parameter's first value.
+    val currentItems by rememberUpdatedState(items)
+    val latestItems = remember { { currentItems() } }
+    return rememberSaveable(group, saver = ScrollPickerState.Saver(group, latestItems)) {
+        ScrollPickerState(initialIndex, group, latestItems)
+    }
 }
 
-/** @param group links this picker to others sharing it, see [ScrollPickerGroupState]. Defaults to a group of its own. */
+/**
+ * @param group links this picker to others sharing it, see [ScrollPickerGroupState]. Defaults to a group of its own.
+ * @param items reads the values to pick from, numbers, text or anything the picker's `itemLabel` can render. It reads
+ * Compose state when they change, e.g. the days of the selected month, because the state keeps the lambda it is created with.
+ */
 @Stable
-class ScrollPickerState(initialIndex: Int = 0, val group: ScrollPickerGroupState = ScrollPickerGroupState()) {
+class ScrollPickerState<T>(
+    initialIndex: Int = 0,
+    val group: ScrollPickerGroupState = ScrollPickerGroupState(),
+    items: () -> List<T>,
+) {
+    private val itemsSource = items
+
+    /** The values to pick from. */
+    val items: List<T> get() = itemsSource()
 
     /** Whether this picker is being edited by hand. */
     internal val isEditing: Boolean get() = group.editingPicker == this
@@ -60,6 +81,7 @@ class ScrollPickerState(initialIndex: Int = 0, val group: ScrollPickerGroupState
     internal var selectedListIndex by mutableIntStateOf(initialIndex)
         private set
 
+    /** Number of items the wheel shows, which lags behind [items] until the wheel is composed again. */
     private var itemCount by mutableIntStateOf(0)
 
     private var loop by mutableStateOf(false)
@@ -79,15 +101,21 @@ class ScrollPickerState(initialIndex: Int = 0, val group: ScrollPickerGroupState
     private var targetRequestCount by mutableIntStateOf(0)
 
     /**
-     * Index in the picker's items of the value currently selected. Within this module, Setting it takes effect at once and the
-     * wheel animates there, unless a drag interrupts it.
+     * Index in [items] of the value currently selected. Within this module, setting it takes effect at once and the wheel
+     * animates there, unless a drag interrupts it.
+     *
+     * Stays within [items] even while the wheel still shows its previous items, on the last one when they shrink past it, as
+     * the wheel does once it shows them.
      */
     var selectedIndex: Int
-        get() = targetIndex ?: wheelIndex
+        get() = (targetIndex ?: wheelIndex).coerceIn(0, items.lastIndex.coerceAtLeast(0))
         internal set(value) {
             targetIndex = value
             targetRequestCount++
         }
+
+    /** The value currently selected among [items], which must not be empty. */
+    val selectedItem: T get() = items[selectedIndex]
 
     val isScrollInProgress: Boolean get() = lazyListState.isScrollInProgress
 
@@ -96,12 +124,13 @@ class ScrollPickerState(initialIndex: Int = 0, val group: ScrollPickerGroupState
     suspend fun animateScrollToIndex(index: Int) = lazyListState.animateScrollToItem(listIndexOf(index))
 
     /**
-     * Centers the selection among [itemCount] items, in the middle of the virtual rows when looping, before the wheel is
-     * first measured. Returns the wheel's number of rows.
+     * Shows the current [items] on the wheel, centering the selection among them, in the middle of the virtual rows when
+     * looping, before the wheel is first measured. Returns the wheel's number of rows.
      */
-    internal fun setItems(itemCount: Int, loop: Boolean): Int {
+    internal fun showItems(loop: Boolean): Int {
+        val itemCount = items.size
         val looping = loop && itemCount > 0
-        val index = selectedIndex.coerceIn(0, (itemCount - 1).coerceAtLeast(0))
+        val index = selectedIndex
         this.itemCount = itemCount
         this.loop = looping
         selectedListIndex = if (looping) LOOP_START + index else index
@@ -152,9 +181,9 @@ class ScrollPickerState(initialIndex: Int = 0, val group: ScrollPickerGroupState
     }
 
     companion object {
-        fun Saver(group: ScrollPickerGroupState): Saver<ScrollPickerState, Int> = Saver(
+        fun <T> Saver(group: ScrollPickerGroupState, items: () -> List<T>): Saver<ScrollPickerState<T>, Int> = Saver(
             save = { it.selectedIndex },
-            restore = { ScrollPickerState(it, group) },
+            restore = { ScrollPickerState(it, group, items) },
         )
     }
 }

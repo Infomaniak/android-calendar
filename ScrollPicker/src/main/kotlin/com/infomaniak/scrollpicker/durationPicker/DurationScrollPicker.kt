@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
@@ -88,10 +89,7 @@ private fun <T : DurationScrollPickerUnit> QuantityPicker(
     state: DurationScrollPickerState<T>,
     modifier: Modifier = Modifier,
 ) {
-    val values = remember(state.quantityRange) { state.quantityRange.toList() }
-
     ScrollPicker(
-        items = values,
         state = state.quantityScrollPickerState,
         contentDescription = stringResource(R.string.contentDescriptionAmount),
         loop = true,
@@ -117,7 +115,6 @@ private fun <T : DurationScrollPickerUnit> UnitPicker(
     )
 
     ScrollPicker(
-        items = state.units,
         state = state.unitScrollPickerState,
         contentDescription = stringResource(R.string.contentDescriptionUnit),
         loop = false,
@@ -154,26 +151,31 @@ class DurationScrollPickerState<T>(
     initialUnit: T,
 ) where T : DurationScrollPickerUnit {
     val group = ScrollPickerGroupState()
+    /** Range of the quantities on the quantity wheel, which follows [unit]'s once [keepQuantityAcrossUnits] carries the quantity over. */
+    private var quantityRange by mutableStateOf(initialUnit.quantityRange)
+    private val quantities by derivedStateOf { quantityRange.toList() }
+
     internal val quantityScrollPickerState = ScrollPickerState(
         initialIndex = initialQuantity.coerceIn(initialUnit.quantityRange) - initialUnit.quantityRange.first, // Coerce in case the input is outside the quantity range
         group = group,
+        items = { quantities },
     )
-    internal val unitScrollPickerState = ScrollPickerState(initialIndex = units.indexOf(initialUnit), group = group)
+    internal val unitScrollPickerState = ScrollPickerState(
+        initialIndex = units.indexOf(initialUnit),
+        group = group,
+        items = { units },
+    )
 
-    /** Range of the quantities on the quantity wheel, which [quantityScrollPickerState]'s index counts from. */
-    private var _quantityRange by mutableStateOf(initialUnit.quantityRange)
-    internal val quantityRange get() = _quantityRange
-
-    val quantity: Int get() = _quantityRange.first + quantityScrollPickerState.selectedIndex
-    val unit: T get() = units[unitScrollPickerState.selectedIndex]
+    val quantity: Int get() = quantityScrollPickerState.selectedItem
+    val unit: T get() = unitScrollPickerState.selectedItem
 
     /** Keeps the selected quantity when the unit changes and when not all unit ranges start on the same value. */
     internal suspend fun keepQuantityAcrossUnits() {
         snapshotFlow { unit.quantityRange }
-            .filter { it != _quantityRange }
+            .filter { it != quantityRange }
             .collect { range ->
                 val quantity = quantity.coerceIn(range)
-                _quantityRange = range
+                quantityRange = range
                 quantityScrollPickerState.selectedIndex = quantity - range.first
             }
     }

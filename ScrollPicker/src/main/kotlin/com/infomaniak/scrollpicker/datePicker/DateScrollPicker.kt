@@ -76,7 +76,6 @@ fun DateScrollPicker(state: DateScrollPickerState, modifier: Modifier = Modifier
 @Composable
 private fun DayPicker(state: DateScrollPickerState, modifier: Modifier = Modifier) {
     ScrollPicker(
-        items = state.days,
         state = state.dayState,
         contentDescription = pluralStringResource(R.plurals.unitDays, 1),
         loop = true,
@@ -95,7 +94,6 @@ private fun MonthPicker(state: DateScrollPickerState, modifier: Modifier = Modif
     }
 
     ScrollPicker(
-        items = state.months,
         state = state.monthState,
         contentDescription = pluralStringResource(R.plurals.unitMonths, 1),
         loop = true,
@@ -113,7 +111,6 @@ private fun MonthPicker(state: DateScrollPickerState, modifier: Modifier = Modif
 @Composable
 private fun YearPicker(state: DateScrollPickerState, modifier: Modifier = Modifier) {
     ScrollPicker(
-        items = state.years,
         state = state.yearState,
         contentDescription = pluralStringResource(R.plurals.unitYears, 1),
         modifier = modifier,
@@ -172,16 +169,28 @@ class DateScrollPickerState(
 
     private val group = ScrollPickerGroupState()
 
-    internal val yearState = ScrollPickerState(initialIndex = years.indexOf(_date.year), group = group)
-    internal val monthState = ScrollPickerState(initialIndex = months.indexOf(_date.yearMonth), group = group)
-    internal val dayState = ScrollPickerState(initialIndex = days.indexOf(_date), group = group)
+    internal val yearState = ScrollPickerState(
+        initialIndex = years.indexOf(_date.year),
+        group = group,
+        items = { years },
+    )
+    internal val monthState = ScrollPickerState(
+        initialIndex = months.indexOf(_date.yearMonth),
+        group = group,
+        items = { months },
+    )
+    internal val dayState = ScrollPickerState(
+        initialIndex = days.indexOf(_date),
+        group = group,
+        items = { days },
+    )
 
     /** The date nearest to the one the wheels point at, moving to the nearest month and day shown in the picked year and month. */
     private val pickedDate: LocalDate
         get() {
-            val month = months[monthState.selectedIndex].month
-            val day = days[dayState.selectedIndex].day
-            val yearMonth = shownMonthsOf(years[yearState.selectedIndex]).minBy { abs(it.month.ordinal - month.ordinal) }
+            val month = monthState.selectedItem.month
+            val day = dayState.selectedItem.day
+            val yearMonth = shownMonthsOf(yearState.selectedItem).minBy { abs(it.month.ordinal - month.ordinal) }
             return shownDaysOf(yearMonth).minBy { abs(it.day - day) }
         }
 
@@ -219,7 +228,7 @@ class DateScrollPickerState(
 /**
  * Animates the wheel to [index], leaving a wheel already there alone. Otherwise, the animation stops the wheel being scrolled.
  */
-private fun ScrollPickerState.moveTo(index: Int) {
+private fun ScrollPickerState<*>.moveTo(index: Int) {
     if (selectedIndex != index) selectedIndex = index
 }
 

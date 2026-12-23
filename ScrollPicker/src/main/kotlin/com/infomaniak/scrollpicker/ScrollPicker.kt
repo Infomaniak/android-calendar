@@ -100,7 +100,7 @@ import kotlin.math.roundToInt
 private const val LOOP_SIZE_LIMIT = 5
 
 /**
- * A single wheel picker, scrolled vertically to select one of [items].
+ * A single wheel picker, scrolled vertically to select one of the [ScrollPickerState.items] of its [state].
  *
  * Clicking the selected item starts manual input when [onInput] is given. Every keystroke is parsed and selected right
  * away, so [ScrollPickerState.selectedIndex] always holds the last valid input, even if the keyboard is never validated.
@@ -116,8 +116,7 @@ private const val LOOP_SIZE_LIMIT = 5
  * Chained pickers sharing a [ScrollPickerGroupState] in their [ScrollPickerState] also react as one: while any of them is
  * edited, all of them only show their selected value, and dragging or tapping a hidden row of any of them ends the input.
  *
- * @param items the values to pick from, numbers, text or anything [itemLabel] can render.
- * @param state hoisted selection and scroll state, see [rememberScrollPickerState].
+ * @param state hoisted items, selection and scroll state, see [rememberScrollPickerState].
  * @param contentDescription text used by accessibility services to describe what this picker selects, e.g. "Hours".
  * @param loop whether the wheel wraps around infinitely instead of stopping at the first and last item. Automatically forced to
  * false when items count is less or equal than [LOOP_SIZE_LIMIT].
@@ -135,8 +134,7 @@ private const val LOOP_SIZE_LIMIT = 5
  */
 @Composable
 fun <T> ScrollPicker(
-    items: List<T>,
-    state: ScrollPickerState,
+    state: ScrollPickerState<T>,
     contentDescription: String?,
     modifier: Modifier = Modifier,
     loop: Boolean = false,
@@ -152,21 +150,20 @@ fun <T> ScrollPicker(
     colors: ScrollPickerColors = ScrollPickerDefaults.colors(),
     intrinsicWidth: Dp? = null,
 ) {
-    val currentItems by rememberUpdatedState(items)
     val currentItemLabel by rememberUpdatedState(itemLabel)
     val currentItemDescription by rememberUpdatedState(itemAccessibilityDescription)
-    val labels by remember { derivedStateOf { currentItems.map(currentItemLabel) } }
-    val descriptions by remember {
+    val labels by remember(state) { derivedStateOf { state.items.map(currentItemLabel) } }
+    val descriptions by remember(state) {
         derivedStateOf {
-            currentItemDescription?.let { description -> currentItems.map(description) } ?: labels
+            currentItemDescription?.let { description -> state.items.map(description) } ?: labels
         }
     }
 
-    val isLooping = loop && items.size > LOOP_SIZE_LIMIT
+    val isLooping = loop && labels.size > LOOP_SIZE_LIMIT
 
     val itemCount = labels.size
     val listState = state.lazyListState
-    val listItemCount = remember(state, itemCount, isLooping) { state.setItems(itemCount, isLooping) }
+    val listItemCount = remember(state, itemCount, isLooping) { state.showItems(isLooping) }
 
     val density = LocalDensity.current
     val itemHeightPx = with(density) { itemHeight.roundToPx() }
@@ -229,7 +226,6 @@ fun <T> ScrollPicker(
             contentAlignment = Alignment.Center,
         ) {
             ScrollPickerInputField(
-                items = items,
                 labels = labels,
                 state = state,
                 onInput = onInput,
@@ -301,7 +297,7 @@ fun <T> ScrollPicker(
 private fun Modifier.pickerSemantics(
     contentDescription: String?,
     descriptions: List<String>,
-    state: ScrollPickerState,
+    state: ScrollPickerState<*>,
     enabled: Boolean,
     scope: CoroutineScope,
     inputFocusRequester: FocusRequester?,
@@ -385,6 +381,9 @@ private fun DrawScope.drawAligned(text: TextLayoutResult, alignment: Alignment.H
 
 private fun twoDigits(number: Int) = number.toString().padStart(2, '0')
 
+private val Hours = (0..23).toList()
+private val Minutes = (0..59).toList()
+
 @Preview
 @Composable
 private fun NumbersPreview() {
@@ -392,8 +391,7 @@ private fun NumbersPreview() {
         Surface {
             Column(Modifier.padding(16.dp)) {
                 ScrollPicker(
-                    items = (0..59).toList(),
-                    state = rememberScrollPickerState(),
+                    state = rememberScrollPickerState(items = { Minutes }),
                     contentDescription = null,
                     loop = true,
                     itemLabel = ::twoDigits,
@@ -414,15 +412,13 @@ private fun TextPreview() {
                 val items = listOf("Minutes", "Hours", "Days", "Weeks")
 
                 ScrollPicker(
-                    items = items,
-                    state = rememberScrollPickerState(),
+                    state = rememberScrollPickerState(items = { items }),
                     contentDescription = null,
                     horizontalAlignment = Alignment.End,
                 )
-                ScrollPicker(items = items, state = rememberScrollPickerState(), contentDescription = null)
+                ScrollPicker(state = rememberScrollPickerState(items = { items }), contentDescription = null)
                 ScrollPicker(
-                    items = items,
-                    state = rememberScrollPickerState(),
+                    state = rememberScrollPickerState(items = { items }),
                     contentDescription = null,
                     horizontalAlignment = Alignment.Start,
                 )
@@ -444,8 +440,7 @@ private fun TimePreview() {
                 val group = rememberScrollPickerGroupState()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ScrollPicker(
-                        items = (0..23).toList(),
-                        state = rememberScrollPickerState(initialIndex = 10, group = group),
+                        state = rememberScrollPickerState(initialIndex = 10, group = group, items = { Hours }),
                         contentDescription = null,
                         loop = true,
                         itemLabel = ::twoDigits,
@@ -455,8 +450,7 @@ private fun TimePreview() {
                     )
                     Text(text = ":", style = ScrollPickerDefaults.textStyle)
                     ScrollPicker(
-                        items = (0..59).toList(),
-                        state = rememberScrollPickerState(group = group),
+                        state = rememberScrollPickerState(group = group, items = { Minutes }),
                         contentDescription = null,
                         loop = true,
                         itemLabel = ::twoDigits,

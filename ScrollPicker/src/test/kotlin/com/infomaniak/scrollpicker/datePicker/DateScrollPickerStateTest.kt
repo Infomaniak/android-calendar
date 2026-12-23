@@ -44,6 +44,19 @@ class DateScrollPickerStateTest {
     }
 
     @Test
+    fun aDayWheelStillOnALongerMonthsDay_picksTheLastDayOfTheShorterMonth() = runTest {
+        val state = DateScrollPickerState(LocalDate(2026, 3, 31), yearRange = 2020..2030)
+        backgroundScope.launch { state.followWheels() }
+        settle()
+
+        state.monthState.select(Month.FEBRUARY.ordinal)
+        settle()
+        state.dayState.select(30)
+        settle()
+        assertEquals(LocalDate(2026, 2, 28), state.date)
+    }
+
+    @Test
     fun pickingAYear_movesToItsNearestSelectableDate() = runTest {
         val state = DateScrollPickerState(LocalDate(2027, 1, 3), yearRange = 2020..2030, fromDecember8th2026)
         backgroundScope.launch { state.followWheels() }
