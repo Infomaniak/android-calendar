@@ -71,4 +71,6 @@ dependencies {
     implementation(kmpCalendar.kotlinx.datetime)
 
     implementation(libs.kizitonwose.calendar.compose)
+
+    testImplementation(core.junit)
 }
