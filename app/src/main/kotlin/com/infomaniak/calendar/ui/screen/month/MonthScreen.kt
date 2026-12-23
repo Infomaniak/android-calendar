@@ -43,6 +43,7 @@ import com.infomaniak.calendar.ui.component.topAppBar.CalendarTopAppBar
 import com.infomaniak.calendar.ui.effects.ApplyJumpRequests
 import com.infomaniak.calendar.ui.model.occurrenceId
 import com.infomaniak.calendar.ui.state.LocalVisibleDayState
+import com.infomaniak.calendar.ui.state.LocalWeekNumbering
 import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import com.infomaniak.calendar.ui.theme.Dimens
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
@@ -61,6 +62,7 @@ fun MonthScreen(
 ) {
     val monthsUiState by viewModel.monthsUiState.collectAsStateWithLifecycle()
     val isLoadingEvents by viewModel.isLoadingEvents.collectAsStateWithLifecycle(initialValue = false)
+    val showWeekNumbers by viewModel.showWeekNumbers.collectAsStateWithLifecycle()
 
     val visibleDayState = LocalVisibleDayState.current ?: return
 
@@ -71,6 +73,7 @@ fun MonthScreen(
         goToDay = goToDay,
         monthsUiState = { monthsUiState },
         isLoadingEvents = { isLoadingEvents },
+        showWeekNumbers = { showWeekNumbers },
         visibleDayState = visibleDayState,
         modifier = modifier,
     )
@@ -82,6 +85,7 @@ private fun MonthScreen(
     goToDay: () -> Unit,
     monthsUiState: () -> MonthsUiState,
     isLoadingEvents: () -> Boolean,
+    showWeekNumbers: () -> Boolean,
     visibleDayState: VisibleDayState,
     modifier: Modifier = Modifier,
 ) {
@@ -124,6 +128,8 @@ private fun MonthScreen(
                 goToDay()
             },
             onEventClick = { goToEventDetail(it.occurrenceId) },
+            weekNumbering = LocalWeekNumbering.current,
+            showWeekNumbers = showWeekNumbers(),
             contentPadding = contentPadding + PaddingValues(bottom = Dimens.FloatingToolbarClearance),
             //TODO[eventDragAndDrop]: Move the event by the days it was dragged over
             onEventMoved = { event, newStartDate -> Log.d("EventDragAndDrop", "${event.title} moved to $newStartDate") },
@@ -160,6 +166,7 @@ private fun PreviewMonthScreen(monthsUiState: (visibleMonth: YearMonth) -> Month
                 goToDay = {},
                 monthsUiState = { monthsUiState(visibleDayState.visibleDate.yearMonth) },
                 isLoadingEvents = { isLoadingEvents },
+                showWeekNumbers = { true },
                 visibleDayState = visibleDayState,
             )
         }

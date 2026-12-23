@@ -34,6 +34,7 @@ import com.infomaniak.calendar.components.event.hold.HeldEventOverlay
 import com.infomaniak.calendar.components.event.hold.releaseHoldOnSecondPointer
 import com.infomaniak.calendar.components.event.hold.rememberEventHoldState
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
+import com.infomaniak.calendar.components.foundation.models.WeekNumbering
 import com.infomaniak.calendar.components.foundation.utils.FollowSelectedPage
 import com.infomaniak.calendar.components.foundation.utils.monthAt
 import com.infomaniak.calendar.components.foundation.utils.monthCount
@@ -53,6 +54,7 @@ import kotlinx.datetime.yearMonth
 /**
  * Pages through the months of [monthRange], laid out by [monthOf], following the month of [selectedDate], which is marked.
  *
+ * @param showWeekNumbers Whether each week is numbered beside the grid, as [weekNumbering] counts them.
  * @param onEventMoved Called when an event held up by a long press is dragged and dropped, with the day it now
  * starts on: the one under the finger, which the dragged chip's first day is held over.
  */
@@ -64,6 +66,8 @@ fun MonthPager(
     onVisibleMonthChanged: (YearMonth) -> Unit,
     onDayClick: (LocalDate) -> Unit,
     onEventClick: (EventSummaryUi.Normal) -> Unit,
+    weekNumbering: WeekNumbering,
+    showWeekNumbers: Boolean,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     onEventMoved: ((EventSummaryUi.Normal, newStartDate: LocalDate) -> Unit)? = null,
@@ -94,6 +98,7 @@ fun MonthPager(
                 onEventClick = onEventClick,
                 contentPadding = contentPadding,
                 holdState = holdState,
+                weekNumbering = weekNumbering.takeIf { showWeekNumbers },
             )
         }
 
@@ -127,6 +132,8 @@ private fun PreviewMonthPager() {
                 onVisibleMonthChanged = {},
                 onDayClick = {},
                 onEventClick = {},
+                weekNumbering = WeekNumbering.ISO_8601,
+                showWeekNumbers = true,
             )
         }
     }
