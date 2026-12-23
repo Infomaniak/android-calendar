@@ -21,22 +21,16 @@ import android.annotation.SuppressLint
 import android.os.Parcelable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.FilledTonalToggleButton
@@ -49,7 +43,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -60,12 +53,8 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateSet
 import androidx.compose.runtime.toMutableStateList
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -78,11 +67,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.datasource.CollectionPreviewParameterProvider
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.calendar.component.datepicker.CalendarDatePicker
 import com.infomaniak.calendar.components.calendar.component.datepicker.CalendarDatePickerState
-import com.infomaniak.scrollpicker.datePicker.SelectableDates
 import com.infomaniak.calendar.components.eventdetail.form.component.PickerCard
 import com.infomaniak.calendar.components.eventdetail.form.component.PickerSectionTitle
 import com.infomaniak.calendar.components.eventdetail.models.DayRecurrenceType
@@ -101,11 +88,11 @@ import com.infomaniak.scrollpicker.ScrollPicker
 import com.infomaniak.scrollpicker.ScrollPickerDefaults
 import com.infomaniak.scrollpicker.ScrollPickerState
 import com.infomaniak.scrollpicker.allPluralForms
+import com.infomaniak.scrollpicker.datePicker.SelectableDates
 import com.infomaniak.scrollpicker.durationPicker.BigDurationScrollPickerUnit
 import com.infomaniak.scrollpicker.durationPicker.DurationScrollPicker
 import com.infomaniak.scrollpicker.durationPicker.DurationScrollPickerState
 import com.infomaniak.scrollpicker.rememberWidestTextWidth
-import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -344,7 +331,7 @@ private fun RecurrenceEndSection(recurrenceState: RecurrenceState, modifier: Mod
 
             AnimatedVisibility(untilDate != null) {
                 // Animates on the UntilDate itself, even while it leaves. Otherwise, the leaving picker has no state to show once another end is picked.
-                val shownUntilDate = remember { untilDate }
+                val shownUntilDate = rememberLastNonNullUntilDate(untilDate)
                 if (shownUntilDate != null) {
                     SegmentedListItem(
                         modifier = Modifier.bringIntoViewWhileEntering(),
@@ -357,6 +344,13 @@ private fun RecurrenceEndSection(recurrenceState: RecurrenceState, modifier: Mod
             }
         }
     }
+}
+
+@Composable
+private fun rememberLastNonNullUntilDate(untilDate: RecurrenceEnd.UntilDate?): RecurrenceEnd.UntilDate? {
+    val retainedUntilDate = remember { mutableStateOf(untilDate) }
+    if (untilDate != null) retainedUntilDate.value = untilDate
+    return retainedUntilDate.value
 }
 
 @Composable
