@@ -44,7 +44,6 @@ import com.infomaniak.calendar.components.eventdetail.component.items.ItemIcon
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailTiming
 import com.infomaniak.calendar.components.eventdetail.state.DateAndTimeState
 import com.infomaniak.calendar.components.eventdetail.state.rememberDateAndTimeState
-import com.infomaniak.calendar.components.eventdetail.state.rememberTimeSession
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDateRange
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatDateTimeRange
@@ -129,7 +128,6 @@ internal fun SectionScope.dateAndTimeEditable(
                 }
             }
             val keyboardController = LocalSoftwareKeyboardController.current
-            val timeSession = rememberTimeSession(start, isOpen = selectedButton == DateAndTimeEntry.Start(EntryButton.Time))
 
             DateAndTimeEntry(
                 label = stringResource(R.string.startLabel),
@@ -140,8 +138,6 @@ internal fun SectionScope.dateAndTimeEditable(
                     selectedButton = it?.let { entryButton -> DateAndTimeEntry.Start(entryButton) }
                     keyboardController?.hide()
                 },
-                onDatePicked = { start.pickDate(it) },
-                onTimePicked = { timeSession.pickTime(it) },
                 onTimeZoneClick = { onTimeZoneClick(true) },
                 firstDayOfWeek = firstDayOfWeek,
                 shapes = shapes,
@@ -150,7 +146,6 @@ internal fun SectionScope.dateAndTimeEditable(
 
         item { shapes ->
             val keyboardController = LocalSoftwareKeyboardController.current
-            val timeSession = rememberTimeSession(end, isOpen = selectedButton == DateAndTimeEntry.End(EntryButton.Time))
 
             DateAndTimeEntry(
                 label = stringResource(R.string.endLabel),
@@ -161,8 +156,6 @@ internal fun SectionScope.dateAndTimeEditable(
                     selectedButton = it?.let { entryButton -> DateAndTimeEntry.End(entryButton) }
                     keyboardController?.hide()
                 },
-                onDatePicked = { end.pickDate(it) },
-                onTimePicked = { timeSession.pickTime(it) },
                 onTimeZoneClick = { onTimeZoneClick(false) },
                 firstDayOfWeek = firstDayOfWeek,
                 shapes = shapes,

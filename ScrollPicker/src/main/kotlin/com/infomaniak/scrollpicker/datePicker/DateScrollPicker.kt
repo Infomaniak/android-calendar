@@ -168,6 +168,7 @@ class DateScrollPickerState(
     internal val days: List<LocalDate> by derivedStateOf { shownDaysOf(date.yearMonth) }
 
     private val group = ScrollPickerGroupState()
+    val isEditing: Boolean get() = group.isEditing
 
     internal val yearState = ScrollPickerState(
         initialIndex = years.indexOf(_date.year),

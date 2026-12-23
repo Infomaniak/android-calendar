@@ -39,7 +39,7 @@ class DateAndTimeStateTest {
     fun scrollingTheEndBeforeTheStart_keepsTheDuration_andLeavesTheStartWhenScrolledBack() = with(
         DateAndTimeState(start = entry(10), end = entry(11), hasEndEverBeenTouched = mutableStateOf(false)),
     ) {
-        val session = TimeSession(this, end)
+        val session = PickerSession(this, end)
 
         (10 downTo 8).forEach { session.pickTime(LocalTime(it, 0)) }
         assertEquals(LocalTime(7, 0), start.time)
@@ -52,9 +52,9 @@ class DateAndTimeStateTest {
     fun aNewSession_keepsTheDurationSetInThePreviousOne() = with(
         DateAndTimeState(start = entry(10), end = entry(11), hasEndEverBeenTouched = mutableStateOf(false)),
     ) {
-        TimeSession(this, end).pickTime(LocalTime(12, 0))
+        PickerSession(this, end).pickTime(LocalTime(12, 0))
 
-        val session = TimeSession(this, end)
+        val session = PickerSession(this, end)
         (11 downTo 9).forEach { session.pickTime(LocalTime(it, 0)) }
         assertEquals(LocalTime(7, 0), start.time)
     }
@@ -63,7 +63,7 @@ class DateAndTimeStateTest {
     fun scrollingTheStartPastATouchedEnd_keepsTheDurationTheSessionBeganWith_andLeavesTheEndWhenScrolledBack() = with(
         DateAndTimeState(start = entry(10), end = entry(11), hasEndEverBeenTouched = mutableStateOf(true)),
     ) {
-        val session = TimeSession(this, start)
+        val session = PickerSession(this, start)
 
         (11..13).forEach { session.pickTime(LocalTime(it, 0)) }
         assertEquals(LocalTime(14, 0), end.time)
@@ -80,7 +80,7 @@ class DateAndTimeStateTest {
             hasEndEverBeenTouched = mutableStateOf(false),
         ),
     ) {
-        val session = TimeSession(this, end)
+        val session = PickerSession(this, end)
 
         listOf(LocalTime(0, 30), LocalTime(0, 29), LocalTime(0, 28)).forEach(session::pickTime)
         assertEquals(LocalDate(2026, 11, 15), start.date)
@@ -91,7 +91,7 @@ class DateAndTimeStateTest {
     fun aDatePickedDuringASession_restartsIt() = with(
         DateAndTimeState(start = entry(10), end = entry(11), hasEndEverBeenTouched = mutableStateOf(false)),
     ) {
-        val session = TimeSession(this, end)
+        val session = PickerSession(this, end)
 
         start.pickDate(LocalDate(2026, 11, 18))
         session.pickTime(LocalTime(9, 0))
@@ -132,10 +132,34 @@ class DateAndTimeStateTest {
     }
 
     @Test
+    fun scrollingTheEndDateBeforeTheStart_keepsTheInitialDuration() = with(
+        DateAndTimeState(start = entry(10), end = entry(10, day = 17), hasEndEverBeenTouched = mutableStateOf(true)),
+    ) {
+        val session = PickerSession(this, end)
+
+        session.pickDate(LocalDate(2026, 11, 16))
+        session.pickDate(LocalDate(2026, 11, 15))
+        assertEquals(LocalDate(2026, 11, 14), start.date)
+    }
+
+    @Test
+    fun typingAnEndDate_dropsTheCorrectionsOfItsPrefix() = with(
+        DateAndTimeState(start = entry(10), end = entry(10, day = 17), hasEndEverBeenTouched = mutableStateOf(true)),
+    ) {
+        val session = PickerSession(this, end, isTyping = true)
+
+        session.pickDate(LocalDate(2026, 11, 1))
+        assertEquals(LocalDate(2026, 10, 31), start.date)
+        session.pickDate(LocalDate(2026, 11, 18))
+        assertEquals(LocalDate(2026, 11, 16), start.date)
+        assertEquals(LocalDate(2026, 11, 18), end.date)
+    }
+
+    @Test
     fun typingAnEndTime_dropsTheCorrectionsOfItsPrefix() = with(
         DateAndTimeState(start = entry(10), end = entry(11), hasEndEverBeenTouched = mutableStateOf(true)),
     ) {
-        val session = TimeSession(this, end, isTyping = true)
+        val session = PickerSession(this, end, isTyping = true)
 
         session.pickTime(LocalTime(1, 0))
         session.pickTime(LocalTime(12, 0))
@@ -147,7 +171,7 @@ class DateAndTimeStateTest {
     fun typingAnEndTime_keepsADatePickedDuringTheInput() = with(
         DateAndTimeState(start = entry(10), end = entry(11), hasEndEverBeenTouched = mutableStateOf(true)),
     ) {
-        val session = TimeSession(this, end, isTyping = true)
+        val session = PickerSession(this, end, isTyping = true)
 
         session.pickTime(LocalTime(12, 0))
         end.pickDate(LocalDate(2026, 11, 17))

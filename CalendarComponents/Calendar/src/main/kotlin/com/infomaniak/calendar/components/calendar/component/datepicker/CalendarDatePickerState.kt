@@ -71,6 +71,8 @@ class CalendarDatePickerState(
     /** The selected date, coerced into [yearRange]. */
     var selectedDate: LocalDate by dateScrollPickerState::date
 
+    val isEditing: Boolean get() = dateScrollPickerState.isEditing
+
     private var _displayedMonth by mutableStateOf(initialDisplayedMonth.coerceIn(months))
 
     /** The month on screen, coerced into [yearRange]. Swiping updates it, and setting it pages the picker to it. */

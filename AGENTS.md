@@ -287,9 +287,9 @@ time, seconds included: it holds the wheels' states internally, saves only the t
 moves them to it when it is set from code or the picker is shown again.
 Only times picked on the wheels go through `TimeScrollPicker`'s `onTimeChange` (like a text field's `onValueChange`),
 which commits them itself and defaults to setting them directly. `DateAndTimeState.Entry.time` reads this state, and
-`DateAndTimeEntry` passes its `onTimePicked` (its `TimeSession`'s `pickTime`), so corrections apply before the commit.
-A typed input (`TimeScrollPickerState.isEditing`) is a `TimeSession` of its own, correcting each typed value from the
-range before the input, so a prefix's corrections (the `1` of `12`) don't remain.
+`DateAndTimeEntry` uses a `PickerSession` for consecutive time or date wheel picks so intermediate rows preserve the
+initial duration. Calendar grid taps remain independent edits. Typing (`TimeScrollPickerState.isEditing` or
+`CalendarDatePickerState.isEditing`) starts a separate session so a prefix's corrections don't remain.
 `DateScrollPickerState` is likewise the single source of truth of `DateScrollPicker`: it holds a `date`, coerced into its
 `yearRange`, and setting it moves the wheels. Its looping day and month (short names) wheels only show the days and months
 of that date's month and year allowed by its `SelectableDates` (like Material's: `isSelectableDate`, and `isSelectableYear`

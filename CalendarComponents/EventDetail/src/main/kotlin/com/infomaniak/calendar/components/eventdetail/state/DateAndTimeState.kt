@@ -63,7 +63,7 @@ data class DateAndTimeState(
     }
 
     /**
-     * Applies [change], then corrects the other values. A time session passes the [sessionRange] it began with, so the rows its
+     * Applies [change], then corrects the other values. A picker session passes the [sessionRange] it began with, so the rows its
      * wheel passes don't shrink the interval, otherwise the other entry is only moved if the edited one went past it.
      */
     // TODO: This interval displacement doesn't work if the user is setting an all day event and the time component of

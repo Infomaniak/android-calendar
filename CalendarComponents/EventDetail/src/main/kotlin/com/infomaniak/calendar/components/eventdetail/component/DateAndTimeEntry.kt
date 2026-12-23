@@ -41,7 +41,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -51,10 +50,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import com.infomaniak.calendar.components.calendar.component.datepicker.CalendarDatePicker
+import com.infomaniak.calendar.components.calendar.component.datepicker.CalendarDatePickerState
+import com.infomaniak.calendar.components.calendar.component.datepicker.DisplayMode
 import com.infomaniak.calendar.components.calendar.component.datepicker.rememberCalendarDatePickerState
 import com.infomaniak.calendar.components.eventdetail.component.items.DropDownItem
 import com.infomaniak.calendar.components.eventdetail.modifier.bringIntoViewWhileEntering
 import com.infomaniak.calendar.components.eventdetail.state.DateAndTimeState
+import com.infomaniak.calendar.components.eventdetail.state.PickerSession
+import com.infomaniak.calendar.components.eventdetail.state.rememberDateAndTimeState
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatCityName
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatExplicitTimeLabel
@@ -65,7 +68,6 @@ import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Globe
 import com.infomaniak.scrollpicker.timePicker.TimeScrollPicker
-import com.infomaniak.scrollpicker.timePicker.rememberTimeScrollPickerState
 import kotlinx.coroutines.flow.drop
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -73,14 +75,12 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 
 @Composable
-internal fun DateAndTimeEntry(
+internal fun DateAndTimeState.DateAndTimeEntry(
     label: String,
     entry: DateAndTimeState.Entry,
     isAllDay: () -> Boolean,
     selectedButton: () -> EntryButton?,
     onSelectButton: (EntryButton?) -> Unit,
-    onDatePicked: (LocalDate) -> Unit,
-    onTimePicked: (LocalTime) -> Unit,
     onTimeZoneClick: () -> Unit,
     firstDayOfWeek: DayOfWeek,
     shapes: ListItemShapes,
@@ -99,8 +99,6 @@ internal fun DateAndTimeEntry(
                 selectedButton = selectedButton,
                 onSelectButton = onSelectButton,
                 onTimeZoneClick = onTimeZoneClick,
-                onDatePicked = onDatePicked,
-                onTimePicked = onTimePicked,
                 firstDayOfWeek = firstDayOfWeek,
                 contentPadding = ListItemDefaults.ContentPadding,
             )
@@ -109,15 +107,13 @@ internal fun DateAndTimeEntry(
 }
 
 @Composable
-private fun DateAndTimeEntryContent(
+private fun DateAndTimeState.DateAndTimeEntryContent(
     label: String,
     entry: DateAndTimeState.Entry,
     isAllDay: () -> Boolean,
     selectedButton: () -> EntryButton?,
     onSelectButton: (EntryButton?) -> Unit,
     onTimeZoneClick: () -> Unit,
-    onDatePicked: (LocalDate) -> Unit,
-    onTimePicked: (LocalTime) -> Unit,
     firstDayOfWeek: DayOfWeek,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
@@ -136,6 +132,7 @@ private fun DateAndTimeEntryContent(
     val horizontalContentPadding = contentPadding.onlyHorizontal()
     val bottomContentPadding = contentPadding.calculateBottomPadding()
 
+    val state = this
     Column(modifier = modifier.padding(top = contentPadding.calculateTopPadding())) {
         val isTimeSelected = selectedButton() == EntryButton.Time
         val isDateSelected = selectedButton() == EntryButton.Date
@@ -180,10 +177,14 @@ private fun DateAndTimeEntryContent(
                     .padding(top = EsdsTheme.spacing.xl),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                val isTyping = entry.timeState.isEditing
+                val session = remember(state, entry, isTimeSelected, isTyping) {
+                    PickerSession(state, entry, isTyping)
+                }
                 TimeScrollPicker(
                     entry.timeState,
                     modifier = Modifier.padding(horizontalContentPadding),
-                    onTimeChange = onTimePicked,
+                    onTimeChange = session::pickTime,
                 )
                 TimeZoneButton(
                     entry = entry,
@@ -196,11 +197,7 @@ private fun DateAndTimeEntryContent(
         AnimatedVisibility(isDateSelected) {
             val calendarDatePickerState = rememberCalendarDatePickerState(initialSelectedDate = entry.date)
 
-            LaunchedEffect(Unit) {
-                snapshotFlow { calendarDatePickerState.selectedDate }
-                    .drop(1)
-                    .collect { onDatePicked(it) }
-            }
+            if (isDateSelected) ObserveDatePicks(calendarDatePickerState, state, entry)
 
             // TODO: Check if paddings are correct
             CalendarDatePicker(
@@ -213,6 +210,19 @@ private fun DateAndTimeEntryContent(
         // The bottom content padding is either displayed by this spacer or the TimeZoneButton depending on which is the visible one of the two
         AnimatedVisibility(!isTimeSelected && !isDateSelected) {
             Spacer(modifier = Modifier.height(bottomContentPadding))
+        }
+    }
+}
+
+@Composable
+private fun ObserveDatePicks(picker: CalendarDatePickerState, state: DateAndTimeState, entry: DateAndTimeState.Entry) {
+    val mode = picker.displayMode
+    val isTyping = picker.isEditing
+    LaunchedEffect(picker, state, entry, mode, isTyping) {
+        val picks = snapshotFlow { picker.selectedDate }.drop(1)
+        when (mode) {
+            DisplayMode.Calendar -> picks.collect { with(state) { entry.pickDate(it) } }
+            DisplayMode.Picker -> picks.collect(PickerSession(state, entry, isTyping)::pickDate)
         }
     }
 }
@@ -244,47 +254,25 @@ private fun TimeZoneButton(
 
 @Preview
 @Composable
-private fun Preview() {
-    MaterialTheme {
-        Surface {
-            DateAndTimeEntry(
-                label = "Start",
-                entry = DateAndTimeState.Entry(
-                    date = remember { mutableStateOf(LocalDate(2026, 10, 20)) },
-                    timeState = rememberTimeScrollPickerState(LocalTime(14, 41)),
-                    timeZone = remember { mutableStateOf(TimeZone.UTC) },
-                ),
-                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-                isAllDay = { false },
-                selectedButton = { EntryButton.Time },
-                onSelectButton = {},
-                onDatePicked = {},
-                onTimePicked = {},
-                onTimeZoneClick = {},
-                firstDayOfWeek = DayOfWeek.MONDAY,
-            )
-        }
-    }
-}
+private fun Preview() = PreviewEntry(EntryButton.Time)
 
 @Preview
 @Composable
-private fun PreviewDate() {
+private fun PreviewDate() = PreviewEntry(EntryButton.Date)
+
+@Composable
+private fun PreviewEntry(button: EntryButton) {
+    val date = LocalDate(2026, 10, 20)
+    val state = rememberDateAndTimeState(date, LocalTime(14, 41), TimeZone.UTC, date, LocalTime(15, 41), TimeZone.UTC)
     MaterialTheme {
         Surface {
-            DateAndTimeEntry(
+            state.DateAndTimeEntry(
                 label = "Start",
-                entry = DateAndTimeState.Entry(
-                    date = remember { mutableStateOf(LocalDate(2026, 10, 20)) },
-                    timeState = rememberTimeScrollPickerState(LocalTime(14, 41)),
-                    timeZone = remember { mutableStateOf(TimeZone.UTC) },
-                ),
+                entry = state.start,
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
                 isAllDay = { false },
-                selectedButton = { EntryButton.Date },
+                selectedButton = { button },
                 onSelectButton = {},
-                onDatePicked = {},
-                onTimePicked = {},
                 onTimeZoneClick = {},
                 firstDayOfWeek = DayOfWeek.MONDAY,
             )
