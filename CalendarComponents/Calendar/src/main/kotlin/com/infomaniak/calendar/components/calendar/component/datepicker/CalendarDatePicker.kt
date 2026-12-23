@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -41,22 +40,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import com.infomaniak.calendar.components.calendar.component.DaysOfWeekTitle
 import com.infomaniak.calendar.components.foundation.state.rememberToday
 import com.infomaniak.calendar.components.foundation.utils.FollowSelectedPage
@@ -121,21 +116,24 @@ fun CalendarDatePicker(
             }
         }
 
-        // Centers the wheels in the calendar's height, so switching modes doesn't resize the picker.
-        var calendarHeight by remember { mutableStateOf(Dp.Unspecified) }
-        val density = LocalDensity.current
-
+        val calendar: @Composable (PagerState) -> Unit = { calendarPagerState ->
+            CalendarPager(
+                pagerState = calendarPagerState,
+                months = months,
+                firstDayOfWeek = firstDayOfWeek,
+                state = state,
+                today = today,
+            )
+        }
         AnimatedContent(state.displayMode) {
             when (it) {
-                DisplayMode.Calendar -> CalendarPager(
-                    pagerState = pagerState,
-                    months = months,
-                    firstDayOfWeek = firstDayOfWeek,
-                    state = state,
-                    today = today,
-                    modifier = Modifier.onSizeChanged { size -> calendarHeight = with(density) { size.height.toDp() } },
+                DisplayMode.Calendar -> calendar(pagerState)
+                // Centers the wheels in the calendar's height, so switching modes doesn't resize the picker. The hidden
+                // calendar gets its own pager state, as the shown one's would be measured by two pagers during transitions.
+                DisplayMode.Picker -> MatchHeight(
+                    reference = { calendar(rememberPagerState { 1 }) },
+                    content = { DatePicker(state) },
                 )
-                DisplayMode.Picker -> DatePicker(state, Modifier.heightIn(min = calendarHeight))
             }
         }
     }
@@ -162,6 +160,23 @@ private fun CalendarPager(
                 onDateClick = state::selectAndShow,
             )
         }
+    }
+}
+
+/**
+ * Lays out [content] at least as tall as [reference], which is measured but never placed, so it's neither drawn, touched
+ * nor seen by accessibility services.
+ */
+@Composable
+private fun MatchHeight(reference: @Composable () -> Unit, content: @Composable () -> Unit) {
+    Layout(contents = listOf(reference, content)) { (referenceMeasurables, contentMeasurables), constraints ->
+        val minHeight = referenceMeasurables.maxOfOrNull { it.measure(constraints).height } ?: 0
+        val contentConstraints = constraints.copy(minHeight = minHeight.coerceIn(constraints.minHeight, constraints.maxHeight))
+        val placeables = contentMeasurables.map { it.measure(contentConstraints) }
+        val width = placeables.maxOfOrNull { it.width } ?: constraints.minWidth
+        val height = placeables.maxOfOrNull { it.height } ?: contentConstraints.minHeight
+
+        layout(width, height) { placeables.forEach { it.place(0, 0) } }
     }
 }
 
