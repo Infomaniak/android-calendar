@@ -170,7 +170,7 @@ private fun DatePicker(state: CalendarDatePickerState, modifier: Modifier = Modi
     // Shows the month of the date picked on the wheels in the header, and on the grid once back to it. Skips the current
     // month, so opening the wheels keeps the month paged to.
     LaunchedEffect(state) {
-        snapshotFlow { state.selectedDate.yearMonth }.drop(1).collect { state.displayedMonth = it }
+        snapshotFlow { state.selectedDate }.drop(1).collect { state.displayedMonth = it.yearMonth }
     }
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
