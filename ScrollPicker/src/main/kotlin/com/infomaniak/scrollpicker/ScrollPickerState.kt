@@ -134,6 +134,8 @@ class ScrollPickerState<T>(
         this.itemCount = itemCount
         this.loop = looping
         selectedListIndex = if (looping) LOOP_START + index else index
+        // The wheel is put on the selection right away, and a target past the current items would move it away from there.
+        targetIndex = null
         lazyListState.requestScrollToItem(selectedListIndex)
         return if (looping) LOOP_ITEM_COUNT else itemCount
     }

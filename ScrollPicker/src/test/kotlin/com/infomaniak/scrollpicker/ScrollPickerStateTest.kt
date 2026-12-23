@@ -87,6 +87,20 @@ class ScrollPickerStateTest {
     }
 
     @Test
+    fun showingShrunkItemsDropsATargetPastThem() {
+        var items = List(31) { it + 1 }
+        val state = ScrollPickerState(items = { items })
+        state.selectedIndex = 30
+
+        items = List(30) { it + 1 }
+        state.showItems(loop = true)
+        assertEquals(29, state.itemIndexOf(state.selectedListIndex))
+
+        items = List(31) { it + 1 }
+        assertEquals(29, state.selectedIndex)
+    }
+
+    @Test
     fun previousPickerLosingFocusDoesNotEndTheNewPickersEditing() {
         val group = ScrollPickerGroupState()
         val first = ScrollPickerState(group = group, items = { emptyList<Int>() })
