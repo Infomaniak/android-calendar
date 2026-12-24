@@ -20,15 +20,13 @@ package com.infomaniak.calendar.components.locationsearch.component
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.foundation.component.HighlightedText
+import com.infomaniak.calendar.components.foundation.component.RoomAvailabilityLabel
 import com.infomaniak.calendar.components.foundation.component.RoomDetails
 import com.infomaniak.calendar.components.foundation.models.LocationUi
 import com.infomaniak.calendar.components.foundation.models.RoomAvailability
@@ -48,15 +46,7 @@ internal fun RoomItem(
         shapes = shapes,
         colors = LocationItemColors,
         leadingContent = { Icon(EsdsIcons.DoorOpen.Medium, contentDescription = null) },
-        overlineContent = room.availability?.let { availability ->
-            {
-                Text(
-                    text = stringResource(availability.labelRes),
-                    color = availability.color(),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-            }
-        },
+        overlineContent = room.availability?.let { { RoomAvailabilityLabel(it) } },
         supportingContent = { RoomDetails(seats = room.seats, floor = room.floor) },
         modifier = modifier,
     ) {
