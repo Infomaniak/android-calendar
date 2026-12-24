@@ -21,15 +21,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.core.common.utils.SECONDS_IN_A_DAY
+import com.infomaniak.core.common.utils.today
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.toLocalDateTime
 import java.util.Locale
 import kotlin.math.absoluteValue
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -37,6 +42,24 @@ private const val SHORT_NUMERIC_DATE_SKELETON = "dM"
 private const val SHORT_NUMERIC_DATE_WITH_YEAR_SKELETON = "yMd"
 
 //region Exposed formatting methods
+/** `Wednesday, May 20, All day`, showing the year as well if it's not the current year: `Thursday, May 20, 2027, All day`. */
+@Composable
+fun LocalDate.formatDateAllDay(
+    timeZone: TimeZone = LocalTimeZone.current,
+    currentYear: Int = Clock.today(timeZone).year,
+): String = formatDateAllDay(currentLocale(), stringResource(R.string.notificationAllDay), currentYear)
+
+/**
+ * `Wednesday, May 20, 08:00` or `Wednesday, May 20, 08:00 (GMT+2)`, showing the year as well if it's not the current year:
+ * `Thursday, May 20, 2027, 08:00`.
+ */
+@Composable
+fun LocalDateTime.formatFullDateWithYearAndTime(
+    utcOffset: UtcOffset? = null,
+    timeZone: TimeZone = LocalTimeZone.current,
+    currentYear: Int = Clock.today(timeZone).year,
+): String = formatFullDateWithYearAndTime(currentLocale(), isUsing24HourFormat(), utcOffset, currentYear)
+
 /** `9/17, 05:30PM`, showing the year as well if it's not the current year. */
 @Composable
 fun Instant.formatDateTime(
@@ -92,6 +115,24 @@ fun Duration.formatDuration(): String {
 }
 
 //region Underlying testable logic
+/** `Wednesday, May 20, All day`, or `Thursday, May 20, 2027, All day` outside [currentYear]. */
+internal fun LocalDate.formatDateAllDay(locale: Locale, allDayText: String, currentYear: Int): String {
+    // "All day" isn't a time, so it can't go through the locale's date and time pattern, which may word it `{1} 'at' {0}`
+    return "${formatFullDate(locale, currentYear)}, $allDayText"
+}
+
+/** `Wednesday, May 20, 08:00`, `Wednesday, May 20, 08:00 (GMT+2)` or `Thursday, May 20, 2027, 08:00` outside [currentYear]. */
+internal fun LocalDateTime.formatFullDateWithYearAndTime(
+    locale: Locale,
+    use24HourFormat: Boolean,
+    utcOffset: UtcOffset?,
+    currentYear: Int,
+): String {
+    val formattedTime = time.formatTime(locale, use24HourFormat)
+    val timeWithOffset = if (utcOffset == null) formattedTime else formattedTime.withOffset(formatZoneOffset(utcOffset, locale))
+    return joinDateAndTime(date.formatFullDate(locale, currentYear), timeWithOffset, locale)
+}
+
 /**
  * An all-day event's reminder [this] long before/after its start, midnight. How many days/weeks before or after,
  * and at what time.

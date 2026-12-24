@@ -20,7 +20,9 @@ package com.infomaniak.calendar.components.foundation.utils.timeFormatter
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -37,6 +39,38 @@ class DateTimeFormatterTest {
     @Before
     fun setUp() {
         Locale.setDefault(Locale.US)
+    }
+
+    @Test
+    fun `timed event details show the full date and optional offset`() {
+        val dateTime = LocalDateTime.parse("2026-05-20T08:00")
+        fun format(offset: UtcOffset? = null, currentYear: Int = 2026) =
+            dateTime.formatFullDateWithYearAndTime(Locale.US, true, offset, currentYear)
+
+        assertEquals("Wednesday, May 20, 08:00", format())
+        assertEquals("Wednesday, May 20, 08:00 (GMT+2)", format(offset = UtcOffset(hours = 2)))
+        assertEquals("Wednesday, May 20, 2026, 08:00", format(currentYear = 2025))
+    }
+
+    @Test
+    fun `all day details show the year only outside the current year`() {
+        val date = LocalDate(2026, 5, 20)
+
+        assertEquals("Wednesday, May 20, 2026, All day", date.formatDateAllDay(Locale.US, "All day", currentYear = 2025))
+        assertEquals("Wednesday, May 20, All day", date.formatDateAllDay(Locale.US, "All day", currentYear = 2026))
+    }
+
+    @Test
+    @Config(qualifiers = "fi")
+    fun `Finnish event details use a comma for all day events and the locale's wording for timed ones`() {
+        val dateTime = LocalDateTime.parse("2026-05-20T08:00")
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        activity.setContent {
+            val allDay = dateTime.date.formatDateAllDay(currentYear = 2026)
+            assertEquals("Keskiviikko 20. toukokuuta, Koko päivä", allDay)
+        }
+        val timed = dateTime.formatFullDateWithYearAndTime(Locale.forLanguageTag("fi"), true, null, 2026)
+        assertEquals("Keskiviikko 20. toukokuuta klo 08:00", timed)
     }
 
     @Test

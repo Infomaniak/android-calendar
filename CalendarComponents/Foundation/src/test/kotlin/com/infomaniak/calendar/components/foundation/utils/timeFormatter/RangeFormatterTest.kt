@@ -225,7 +225,10 @@ class RangeFormatterTest {
     @Test
     fun `short date range shows a single date or both bounds`() {
         assertEquals("May 20", formatShortDateRange(LocalDate(2026, 5, 20), LocalDate(2026, 5, 20), LOCALE, CURRENT_YEAR))
-        assertEquals("May 20 - May 22", formatShortDateRange(LocalDate(2026, 5, 20), LocalDate(2026, 5, 22), LOCALE, CURRENT_YEAR))
+        assertEquals(
+            "May 20 - May 22",
+            formatShortDateRange(LocalDate(2026, 5, 20), LocalDate(2026, 5, 22), LOCALE, CURRENT_YEAR),
+        )
     }
 
     companion object {
