@@ -77,15 +77,6 @@ fun formatDateTimeRangeWithZone(
     currentYear = currentYear,
 )
 
-/** `Wednesday, May 20 - Friday, May 22`, or a single date when both bounds land on the same day. Both are inclusive. */
-@Composable
-fun formatDateRange(
-    startDate: LocalDate,
-    endDate: LocalDate,
-    timeZone: TimeZone = LocalTimeZone.current,
-    currentYear: Int = Clock.today(timeZone).year,
-): String = formatDateRange(startDate, endDate, currentLocale(), currentYear)
-
 /**
  * `December 21–27`, `November 30 – December 6`, or `December 28, 2026 – January 3, 2027` as soon as a bound leaves
  * [currentYear]. Both are inclusive.
