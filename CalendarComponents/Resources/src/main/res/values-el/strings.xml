@@ -135,6 +135,7 @@
     <string name="sectionCalendarHeader">Ημερολόγιο</string>
     <string name="sectionOrganizerHeader">Διοργανωτής</string>
     <string name="shareLabel">Κοινοποίηση</string>
+    <string name="slotLabel">Χρονικό διάστημα</string>
     <string name="startLabel">Έναρξη</string>
     <string name="statusAcceptedLabel">Εγκρίθηκε</string>
     <string name="statusDeclinedLabel">Απορρίφθηκε</string>
@@ -154,6 +155,7 @@
         <item quantity="one">λεπτό</item>
         <item quantity="other">λεπτά</item>
     </plurals>
+    <string name="visibilityLabel">Ορατότητα</string>
     <plurals name="weekAmount">
         <item quantity="one">%d εβδομάδα</item>
         <item quantity="other">%d εβδομάδες</item>

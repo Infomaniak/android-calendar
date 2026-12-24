@@ -28,39 +28,51 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.infomaniak.calendar.components.eventdetail.component.items.ItemIcon
-import com.infomaniak.calendar.components.eventdetail.component.items.SegmentedListItemSwitch
+import com.infomaniak.calendar.components.eventdetail.component.animatedicon.BouncyBriefcase
+import com.infomaniak.calendar.components.eventdetail.component.items.DialogSelector
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.resources.R
-import com.infomaniak.designsystem.icons.EsdsIcons
-import com.infomaniak.designsystem.icons.symbols.Briefcase
 
 @Composable
 internal fun OccupiedStatus(isOccupied: Boolean, shapes: ListItemShapes, modifier: Modifier = Modifier) {
     SegmentedListItem(
         shapes = shapes,
         colors = CustomColors.EventFormItemColors,
-        content = { Text(text = stringResource(if (isOccupied) R.string.occupiedLabel else R.string.availableLabel)) },
-        leadingContent = { OccupiedIcon() },
+        content = { Text(text = stringResource(R.string.slotLabel)) },
+        leadingContent = { OccupiedIcon(isOccupied) },
+        trailingContent = {
+            Text(text = stringResource(occupiedLabel(isOccupied)), style = MaterialTheme.typography.labelLarge)
+        },
         modifier = modifier,
     )
 }
 
 @Composable
-internal fun OccupiedStatusSwitch(
-    checked: () -> Boolean,
-    onCheckedChange: (isChecked: Boolean) -> Unit,
+internal fun OccupiedStatusEditable(
+    isOccupied: () -> Boolean,
+    onSelect: (isOccupied: Boolean) -> Unit,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
 ) {
-    SegmentedListItemSwitch(checked, onCheckedChange, shapes = shapes, leadingContent = { OccupiedIcon() }, modifier = modifier) {
-        Text(text = stringResource(R.string.occupiedLabel))
-    }
+    val isCurrentlyOccupied = isOccupied()
+
+    DialogSelector(
+        title = stringResource(R.string.slotLabel),
+        options = listOf(true, false),
+        selectedOption = isCurrentlyOccupied,
+        optionLabel = ::occupiedLabel,
+        onSelect = onSelect,
+        leadingContent = { OccupiedIcon(isCurrentlyOccupied) },
+        shapes = shapes,
+        modifier = modifier,
+    )
 }
 
+private fun occupiedLabel(isOccupied: Boolean) = if (isOccupied) R.string.occupiedLabel else R.string.availableLabel
+
 @Composable
-private fun OccupiedIcon() {
-    ItemIcon(EsdsIcons.Briefcase)
+private fun OccupiedIcon(isOccupied: Boolean) {
+    BouncyBriefcase(isOpened = !isOccupied)
 }
 
 @Preview
@@ -78,12 +90,12 @@ private fun PreviewOccupiedStatus() {
 
 @Preview
 @Composable
-private fun PreviewSwitch() {
+private fun PreviewEditable() {
     MaterialTheme {
         Surface {
             Column {
-                OccupiedStatusSwitch(checked = { true }, onCheckedChange = {}, shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2))
-                OccupiedStatusSwitch(checked = { false }, onCheckedChange = {}, shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2))
+                OccupiedStatusEditable(isOccupied = { true }, onSelect = {}, shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2))
+                OccupiedStatusEditable(isOccupied = { false }, onSelect = {}, shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2))
             }
         }
     }

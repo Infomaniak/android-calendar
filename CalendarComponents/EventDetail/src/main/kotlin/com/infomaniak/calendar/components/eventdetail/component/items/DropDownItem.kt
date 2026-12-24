@@ -52,12 +52,13 @@ internal fun DropDownItem(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = ListItemDefaults.ContentPadding,
     symbol: Symbol? = null,
+    leadingContent: (@Composable () -> Unit)? = symbol?.let { { ItemIcon(it) } },
 ) {
     SegmentedListItemClickable(
         onClick = onClick,
         contentPadding = contentPadding,
         content = content,
-        leadingContent = symbol?.let { { ItemIcon(it) } },
+        leadingContent = leadingContent,
         shapes = shapes,
         trailingContent = {
             Row(
