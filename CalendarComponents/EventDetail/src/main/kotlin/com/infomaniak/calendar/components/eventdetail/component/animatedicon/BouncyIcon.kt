@@ -34,6 +34,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -43,7 +44,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.infomaniak.calendar.components.eventdetail.component.items.ItemIconDefaults
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -56,12 +56,14 @@ import kotlin.math.pow
  *
  * @param iconPath The icon's outline in a 24 x 24 viewport, untoggled at a `progress` of 0 and toggled at 1. The morph
  * overshoots, so `progress` briefly goes beyond these bounds.
+ * @param modifier Sizes the icon, [DefaultSize] unless it sets one, like an [androidx.compose.material3.Icon].
  */
 @Composable
 internal fun BouncyIcon(
     isToggled: Boolean,
     iconPath: (progress: Float) -> Path,
     modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current,
     lineWidth: Dp = 1.6.dp,
 ) {
     val progress by animateFloatAsState(if (isToggled) 1f else 0f, MorphSpring, label = "BouncyIconProgress")
@@ -84,10 +86,9 @@ internal fun BouncyIcon(
         }
     }
 
-    val color = LocalContentColor.current
     Canvas(
         modifier
-            .size(ItemIconDefaults.size)
+            .size(DefaultSize)
             .graphicsLayer {
                 scaleX = scale.value
                 scaleY = scale.value
@@ -98,7 +99,7 @@ internal fun BouncyIcon(
         translate(center.x - ViewportSize / 2f * factor, center.y - ViewportSize / 2f * factor) {
             scale(factor, pivot = Offset.Zero) {
                 val stroke = Stroke(lineWidth.toPx() / factor, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                drawPath(iconPath(progress), color, style = stroke)
+                drawPath(iconPath(progress), tint, style = stroke)
             }
         }
     }
@@ -110,5 +111,6 @@ private fun springOf(durationSeconds: Float, bounce: Float): SpringSpec<Float> {
 }
 
 private const val ViewportSize = 24f
+private val DefaultSize = ViewportSize.dp
 private val MorphSpring = springOf(durationSeconds = 0.52f, bounce = 0.42f)
 private val BounceSpring = springOf(durationSeconds = 0.5f, bounce = 0.3f)

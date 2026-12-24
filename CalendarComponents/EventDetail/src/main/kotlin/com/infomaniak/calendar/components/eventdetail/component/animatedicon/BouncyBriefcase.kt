@@ -27,16 +27,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.tooling.preview.Preview
 
 /** A briefcase whose flap opens, as its clasp rises, when [isOpened]. */
 @Composable
-internal fun BouncyBriefcase(isOpened: Boolean, modifier: Modifier = Modifier) {
-    BouncyIcon(isToggled = isOpened, iconPath = ::briefcasePath, modifier = modifier)
+internal fun BouncyBriefcase(isOpened: Boolean, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    BouncyIcon(isToggled = isOpened, iconPath = ::briefcasePath, modifier = modifier, tint = tint)
 }
 
 private fun briefcasePath(progress: Float): Path {

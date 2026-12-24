@@ -18,6 +18,7 @@
 package com.infomaniak.calendar.components.eventdetail.component
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.eventdetail.component.animatedicon.BouncyBriefcase
 import com.infomaniak.calendar.components.eventdetail.component.items.DialogSelector
+import com.infomaniak.calendar.components.eventdetail.component.items.ItemIconDefaults
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.resources.R
@@ -80,7 +82,10 @@ internal fun OccupiedStatusEditable(
 
 @Composable
 private fun OccupiedIcon(availability: EventDetailUi.Availability) {
-    BouncyBriefcase(isOpened = availability == EventDetailUi.Availability.Available)
+    BouncyBriefcase(
+        isOpened = availability == EventDetailUi.Availability.Available,
+        modifier = Modifier.size(ItemIconDefaults.size),
+    )
 }
 
 @Preview
