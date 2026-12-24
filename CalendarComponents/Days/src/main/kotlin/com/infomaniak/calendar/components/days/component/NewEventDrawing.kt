@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -43,6 +44,7 @@ import com.infomaniak.calendar.components.days.TimelineDefaults
 import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
 import com.infomaniak.calendar.components.days.model.MinuteSpan
 import com.infomaniak.calendar.components.days.model.newEventSpan
+import com.infomaniak.calendar.components.days.model.newEventStart
 import com.infomaniak.calendar.components.days.model.stretchedRange
 import com.infomaniak.calendar.components.days.model.stretchedTo
 import com.infomaniak.calendar.components.days.model.toRange
@@ -51,20 +53,23 @@ import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.core.theme.EsdsTheme.extendedColorScheme
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlin.math.abs
 
+private val minDuration = TimelineDefaults.EventMinDuration.inWholeMinutes.toInt()
+private val step = TimelineDefaults.EventTimeStep.inWholeMinutes.toInt()
+
 /**
- * Draws a new event on [date] from a long press on this spot of the hour grid, laid under the events so that theirs wins.
- * The event starts on the [TimelineDefaults.EventTimeStep] nearest to the press, then stretches its start or end under the finger until
- * it lifts, scrolling the timeline while the finger nears its top or bottom. Unlike `detectDragGesturesAfterLongPress`, a
- * second finger drops the event to hand over to the pinch, like a held event card.
+ * Creates a new event on [date] from this spot of the hour grid, laid under the events so that theirs wins: right away on a
+ * simple press, drawn by the finger after a long press. Either way, it starts on the [TimelineDefaults.EventTimeStep] nearest to
+ * the press.
  */
 @Composable
-internal fun NewEventDrawingArea(
+internal fun NewEventArea(
     date: LocalDate,
     state: NewEventState,
     timelineState: TimelineState,
@@ -72,72 +77,109 @@ internal fun NewEventDrawingArea(
     modifier: Modifier = Modifier,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
-    val visibleTop = contentPadding.calculateTopPadding()
-    val gridTop = HourLabelOverhang + visibleTop
+    val topPadding = contentPadding.calculateTopPadding()
+    val gridTopPadding = HourLabelOverhang + topPadding
     val bottomPadding = contentPadding.calculateBottomPadding()
 
     Box(
         modifier = modifier
-            .pointerInput(date, state, timelineState, gridTop, bottomPadding) {
+            .pointerInput(date, state, timelineState, gridTopPadding, bottomPadding) {
                 coroutineScope {
                     awaitEachGesture {
-                        val gridTopPx = gridTop.toPx()
-                        fun PointerInputChange.viewportY() = position.y + gridTopPx - timelineState.scrollState.value
+                        val visibleTop = topPadding.toPx()
+                        val gridTop = gridTopPadding.toPx()
 
                         val down = awaitFirstDown()
-                        if (down.viewportY() < visibleTop.toPx()) return@awaitEachGesture
-                        val longPress = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+                        if (timelineState.viewportYOf(down, gridTop) < visibleTop) return@awaitEachGesture
 
+                        val longPress = awaitLongPressOrCancellation(down.id)
                         val minuteHeight = timelineState.hourHeight.toPx() / MINUTES_PER_HOUR
-                        val minDuration = TimelineDefaults.EventMinDuration.inWholeMinutes.toInt()
-                        val step = TimelineDefaults.EventTimeStep.inWholeMinutes.toInt()
-                        val pressedMinute = longPress.position.y / minuteHeight
-                        val initialSpan = newEventSpan(pressedMinute, state.durationMinutes, minDuration, step)
-                        state.draw(date, initialSpan)
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                        longPress.consume()
-
-                        var fingerY = longPress.viewportY()
-                        var autoScroll: Job? = null
-                        var stretchedSpan = initialSpan
-
-                        fun followFinger() {
-                            val fingerMinute = (fingerY - gridTopPx + timelineState.scrollState.value) / minuteHeight
-                            if (fingerMinute >= initialSpan.end) {
-                                stretchedSpan = MinuteSpan(initialSpan.start, initialSpan.start + minDuration)
+                        when {
+                            longPress != null -> {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                drawNewEvent(
+                                    longPress = longPress,
+                                    date = date,
+                                    state = state,
+                                    timelineState = timelineState,
+                                    minuteHeight = minuteHeight,
+                                    gridTop = gridTop,
+                                    visibleTop = visibleTop,
+                                    visibleBottom = timelineState.scrollState.viewportSize - bottomPadding.toPx(),
+                                    autoScrollScope = this@coroutineScope,
+                                )
                             }
-                            state.draw(
-                                date = date,
-                                span = stretchedSpan.stretchedTo(fingerMinute, step),
-                                outline = stretchedSpan.stretchedRange(fingerMinute),
-                            )
-                        }
-
-                        try {
-                            val isLifted = followEdge(longPress) { change ->
-                                fingerY = change.viewportY()
-                                if (autoScroll == null && abs(change.position.y - longPress.position.y) > viewConfiguration.touchSlop) {
-                                    autoScroll = this@coroutineScope.launch {
-                                        timelineState.autoScrollNearEdges(
-                                            density = this@pointerInput,
-                                            visibleTop = visibleTop.toPx(),
-                                            visibleBottom = timelineState.scrollState.viewportSize - bottomPadding.toPx(),
-                                            fingerY = { fingerY },
-                                            onScrolled = ::followFinger,
-                                        )
-                                    }
-                                }
-                                followFinger()
+                            currentEvent.changes.all { it.changedToUp() } -> {
+                                state.create(date, newEventStart(down.position.y / minuteHeight, minDuration, step))
                             }
-                            if (isLifted) state.release()
-                        } finally {
-                            autoScroll?.cancel()
-                            state.cancel()
                         }
                     }
                 }
             },
     )
+}
+
+/**
+ * Draws a new event from the [longPress], stretching its start or end under the finger until it lifts, and scrolling the
+ * timeline while the finger nears its top or bottom. Unlike `detectDragGesturesAfterLongPress`, a second finger drops the event
+ * to hand over to the pinch, like a held event card.
+ */
+private suspend fun AwaitPointerEventScope.drawNewEvent(
+    longPress: PointerInputChange,
+    date: LocalDate,
+    state: NewEventState,
+    timelineState: TimelineState,
+    minuteHeight: Float,
+    gridTop: Float,
+    visibleTop: Float,
+    visibleBottom: Float,
+    autoScrollScope: CoroutineScope,
+) {
+    val initialSpan = newEventSpan(longPress.position.y / minuteHeight, state.durationMinutes, minDuration, step)
+    state.draw(date, initialSpan)
+    longPress.consume()
+
+    var fingerY = timelineState.viewportYOf(longPress, gridTop)
+    var autoScroll: Job? = null
+    var stretchedSpan = initialSpan
+
+    fun followFinger() {
+        val fingerMinute = (fingerY - gridTop + timelineState.scrollState.value) / minuteHeight
+        if (fingerMinute >= initialSpan.end) {
+            stretchedSpan = MinuteSpan(initialSpan.start, initialSpan.start + minDuration)
+        }
+        state.draw(
+            date = date,
+            span = stretchedSpan.stretchedTo(fingerMinute, step),
+            outline = stretchedSpan.stretchedRange(fingerMinute),
+        )
+    }
+
+    try {
+        val isLifted = followEdge(longPress) { change ->
+            fingerY = timelineState.viewportYOf(change, gridTop)
+            if (autoScroll == null && abs(change.position.y - longPress.position.y) > viewConfiguration.touchSlop) {
+                autoScroll = autoScrollScope.launch {
+                    timelineState.autoScrollNearEdges(
+                        density = this@drawNewEvent,
+                        visibleTop = visibleTop,
+                        visibleBottom = visibleBottom,
+                        fingerY = { fingerY },
+                        onScrolled = ::followFinger,
+                    )
+                }
+            }
+            followFinger()
+        }
+        if (isLifted) state.release()
+    } finally {
+        autoScroll?.cancel()
+        state.cancel()
+    }
+}
+
+private fun TimelineState.viewportYOf(change: PointerInputChange, gridTop: Float): Float {
+    return change.position.y + gridTop - scrollState.value
 }
 
 /**

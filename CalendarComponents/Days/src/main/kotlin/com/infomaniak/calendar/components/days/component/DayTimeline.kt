@@ -87,7 +87,7 @@ internal fun DayTimeline(
         )
 
         newEventState?.let {
-            NewEventDrawingArea(
+            NewEventArea(
                 date = date,
                 state = it,
                 timelineState = timelineState,
