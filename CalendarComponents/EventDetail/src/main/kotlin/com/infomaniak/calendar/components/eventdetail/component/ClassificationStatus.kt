@@ -25,6 +25,7 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,8 @@ import com.infomaniak.calendar.components.eventdetail.component.items.DialogSele
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.resources.R
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 internal fun ClassificationStatus(
@@ -118,11 +121,17 @@ private fun PreviewClassificationStatusEditable() {
     }
 }
 
-/** Run it in interactive mode and pick a visibility to see the lock animate. */
+/** Run it in interactive mode to see the lock animate as the visibility keeps toggling. */
 @Preview
 @Composable
 private fun PreviewClassificationStatusEditableAnimation() {
     var isPublic by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1_500.milliseconds)
+            isPublic = !isPublic
+        }
+    }
     MaterialTheme {
         Surface {
             ClassificationStatusEditable(
