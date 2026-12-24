@@ -41,6 +41,7 @@ import com.infomaniak.calendar.components.eventdetail.form.EventFormState
 import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailCalendarGroups
 import com.infomaniak.calendar.components.foundation.component.EmptyState
+import com.infomaniak.calendar.components.foundation.models.RoomAvailability
 import com.infomaniak.calendar.ui.component.topAppBar.SubmitTopAppBar
 import com.infomaniak.calendar.ui.navigation.state.LocalSharedSnackbarHostState
 import com.infomaniak.calendar.ui.screen.eventDetail.form.EventFormNavigation
@@ -68,6 +69,7 @@ fun EventCreationScreen(
     locationSearchViewModel: LocationSearchViewModel = viewModel(),
 ) {
     val calendarsUiState by eventCreationViewModel.uiState.collectAsStateWithLifecycle()
+    val roomAvailability by locationSearchViewModel.pickedRoomAvailability.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         eventFormViewModel.initCreation(mode)
@@ -95,6 +97,7 @@ fun EventCreationScreen(
 
     EventCreationScreen(
         uiState = uiState,
+        roomAvailability = { roomAvailability },
         onGenerateKMeetUrl = { eventFormViewModel.generateKMeetUrl() },
         onSubmit = {
             val eventDraft = eventFormViewModel.formState?.toEventDraft() ?: return@EventCreationScreen
@@ -109,6 +112,7 @@ fun EventCreationScreen(
 @Composable
 private fun EventCreationScreen(
     uiState: EventCreationScreenState,
+    roomAvailability: () -> RoomAvailability,
     onGenerateKMeetUrl: () -> Unit,
     onSubmit: () -> Unit,
     goBack: () -> Unit,
@@ -138,6 +142,7 @@ private fun EventCreationScreen(
             is EventCreationScreenState.Success -> EventForm(
                 state = uiState.eventFormState,
                 firstDayOfWeek = LocalWeekNumbering.current.firstDayOfWeek,
+                roomAvailability = roomAvailability,
                 onAttendeesClick = navigation.goToAttendees,
                 onLocationClick = navigation.goToLocationSearch,
                 onTimeZoneClick = navigation.goToTimeZoneSearch,
@@ -178,6 +183,7 @@ private fun EventCreationScreenPreview() {
 
         EventCreationScreen(
             uiState = EventCreationScreenState.Success(state),
+            roomAvailability = { RoomAvailability.Available },
             onSubmit = {},
             goBack = {},
             onGenerateKMeetUrl = {},
@@ -198,6 +204,7 @@ private fun PreviewEmptyWritableCalendar() {
     CalendarThemeForPreview {
         EventCreationScreen(
             uiState = EventCreationScreenState.NoWritableCalendar,
+            roomAvailability = { RoomAvailability.Unknown },
             onSubmit = {},
             goBack = {},
             onGenerateKMeetUrl = {},
