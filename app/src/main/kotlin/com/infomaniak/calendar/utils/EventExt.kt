@@ -76,7 +76,11 @@ fun Event.toEventDetailUi(
     description = description,
     files = emptyList(), // TODO[eventDetail]: Not carried by the KMP model yet
     reminders = alarms.mapNotNull { it.toNotification() },
-    isOccupied = timeBlocking != TimeBlocking.DoesNotBlock, // null is considered as occupied
+    availability = if (timeBlocking == TimeBlocking.DoesNotBlock) {
+        EventDetailUi.Availability.Available
+    } else {
+        EventDetailUi.Availability.Occupied // null is considered as occupied
+    },
     classification = classification.toClassification(),
     canEdit = canEdit,
 )

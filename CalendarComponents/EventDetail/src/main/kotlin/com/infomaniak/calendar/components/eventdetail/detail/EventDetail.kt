@@ -166,7 +166,7 @@ fun EventDetail(
             Section {
                 item {
                     OccupiedStatus(
-                        isOccupied,
+                        availability = availability,
                         modifier = Modifier.eventSharedBounds(EventSharedElement.OccupiedStatus),
                         shapes = it,
                     )
