@@ -22,13 +22,16 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
@@ -38,47 +41,274 @@ class SyncOnAccountChangesTest {
 
     private val timeSource = TestTimeSource()
     private val accountIds = MutableStateFlow(emptySet<AccountId>())
-    private val syncRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val syncRequests = Channel<Unit>(Channel.CONFLATED)
     private val calls = mutableListOf<String>()
 
     private fun TestScope.startObserving(
+        initialAccountIds: Set<AccountId> = accountIds.value,
         loadRange: suspend () -> Unit = { calls += "range" },
         sync: suspend () -> Unit = { calls += "sync" },
     ) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            syncOnAccountChanges(accountIds, syncRequests, timeSource, loadRange, sync)
+            syncOnAccountChanges(
+                initialAccountIds = initialAccountIds,
+                accountIds = accountIds,
+                syncRequests = syncRequests.receiveAsFlow(),
+                timeSource = timeSource,
+                loadRange = loadRange,
+                sync = sync,
+            )
         }
     }
 
     private fun accounts(vararg ids: Long) = ids.mapTo(mutableSetOf(), ::AccountId)
 
+    private fun sendForeground() {
+        syncRequests.trySend(Unit)
+    }
+
     @Test
     fun `nothing happens without connected accounts`() = runTest {
         startObserving()
 
-        syncRequests.emit(Unit)
+        sendForeground()
 
         assertEquals(emptyList<String>(), calls)
     }
 
     @Test
-    fun `connected accounts at startup load the range then synchronize`() = runTest {
+    fun `restored accounts do not trigger work until the first foreground request`() = runTest {
         accountIds.value = accounts(1)
+        startObserving()
+
+        assertEquals(emptyList<String>(), calls)
+
+        sendForeground()
+
+        assertEquals(listOf("range", "sync"), calls)
+    }
+
+    @Test
+    fun `initial foreground downloads the range before synchronizing`() = runTest {
+        accountIds.value = accounts(1)
+        startObserving()
+
+        assertEquals(emptyList<String>(), calls)
+        sendForeground()
+        assertEquals(listOf("range", "sync"), calls)
+
+        calls.clear()
+        timeSource += 60.seconds
+        sendForeground()
+
+        assertEquals(listOf("sync"), calls)
+    }
+
+    @Test
+    fun `a new account range completes restored-date waiting without another foreground`() = runTest {
+        val rangeDate = LocalDate(2026, 12, 22)
+        val firstRangeDate = CompletableDeferred<LocalDate>()
+        var restoredRangeDate: LocalDate? = null
+        accountIds.value = accounts(1)
+        startObserving(
+            initialAccountIds = accounts(1),
+            loadRange = {
+                calls += "range"
+                firstRangeDate.complete(rangeDate)
+            },
+        )
+
+        accountIds.value = accounts(1, 2)
+
+        assertEquals(listOf("range", "sync"), calls)
+        loadRestoredRangeIfNotAlreadyLoaded(firstRangeDate, rangeDate) { restoredRangeDate = it }
+
+        assertEquals(null, restoredRangeDate)
+    }
+
+    @Test
+    fun `restored range is skipped when the first range already loaded that month`() = runTest {
+        val restoredDate = LocalDate(2026, 12, 22)
+        val firstRangeDate = CompletableDeferred<LocalDate>()
+        var loadedDate: LocalDate? = null
+        val restoration = backgroundScope.launch {
+            loadRestoredRangeIfNotAlreadyLoaded(firstRangeDate, restoredDate) {
+                loadedDate = it
+            }
+        }
+
+        assertEquals(false, restoration.isCompleted)
+        firstRangeDate.complete(LocalDate(2026, 12, 21))
+        restoration.join()
+
+        assertEquals(null, loadedDate)
+    }
+
+    @Test
+    fun `restored range loads when it differs from the first range date`() = runTest {
+        val restoredDate = LocalDate(2026, 12, 22)
+        val firstRangeDate = CompletableDeferred<LocalDate>()
+        var loadedDate: LocalDate? = null
+        val restoration = backgroundScope.launch {
+            loadRestoredRangeIfNotAlreadyLoaded(firstRangeDate, restoredDate) {
+                loadedDate = it
+            }
+        }
+
+        firstRangeDate.complete(LocalDate(2026, 11, 22))
+        restoration.join()
+
+        assertEquals(restoredDate, loadedDate)
+    }
+
+    @Test
+    fun `cancellation while waiting for the first range date is prompt`() = runTest {
+        val firstRangeDate = CompletableDeferred<LocalDate>()
+        val restoration = backgroundScope.launch {
+            loadRestoredRangeIfNotAlreadyLoaded(firstRangeDate, LocalDate(2026, 12, 22)) {}
+        }
+
+        restoration.cancel()
+        restoration.join()
+
+        assertEquals(true, restoration.isCancelled)
+    }
+
+    @Test
+    fun `foreground request buffered before observation is handled`() = runTest {
+        accountIds.value = accounts(1)
+        sendForeground()
         startObserving()
 
         assertEquals(listOf("range", "sync"), calls)
     }
 
     @Test
+    fun `foreground requests buffered before observation are conflated`() = runTest {
+        accountIds.value = accounts(1)
+        sendForeground()
+        sendForeground()
+        startObserving()
+
+        assertEquals(listOf("range", "sync"), calls)
+    }
+
+    @Test
+    fun `a foreground without accounts does not consume the initial foreground`() = runTest {
+        startObserving()
+        sendForeground()
+        accountIds.value = accounts(1)
+
+        assertEquals(listOf("range", "sync"), calls)
+        calls.clear()
+        sendForeground()
+
+        assertEquals(listOf("range", "sync"), calls)
+    }
+
+    @Test
+    fun `an addition between the restored baseline and observation is synchronized`() = runTest {
+        accountIds.value = accounts(1, 2)
+        startObserving(initialAccountIds = accounts(1))
+
+        assertEquals(listOf("range", "sync"), calls)
+    }
+
+    @Test
+    fun `removing all accounts before the first account snapshot causes no work`() = runTest {
+        startObserving(initialAccountIds = accounts(1))
+        accountIds.value = emptySet()
+        sendForeground()
+
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    @Test
+    fun `a buffered request waits for the first account snapshot`() = runTest {
+        val firstSnapshot = CompletableDeferred<Set<AccountId>>()
+        val delayedAccountIds = flow { emit(firstSnapshot.await()) }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            syncOnAccountChanges(
+                initialAccountIds = accounts(1),
+                accountIds = delayedAccountIds,
+                syncRequests = syncRequests.receiveAsFlow(),
+                timeSource = timeSource,
+                loadRange = { calls += "range" },
+                sync = { calls += "sync" },
+            )
+        }
+
+        sendForeground()
+        assertEquals(emptyList<String>(), calls)
+        firstSnapshot.complete(accounts(1))
+
+        assertEquals(listOf("range", "sync"), calls)
+    }
+
+    @Test
+    fun `a buffered request is revalidated against account removal before the first snapshot`() = runTest {
+        val firstSnapshot = CompletableDeferred<Set<AccountId>>()
+        val secondSnapshot = CompletableDeferred<Set<AccountId>>()
+        val delayedAccountIds = flow {
+            emit(firstSnapshot.await())
+            emit(secondSnapshot.await())
+        }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            syncOnAccountChanges(
+                initialAccountIds = accounts(1),
+                accountIds = delayedAccountIds,
+                syncRequests = syncRequests.receiveAsFlow(),
+                timeSource = timeSource,
+                loadRange = { calls += "range" },
+                sync = { calls += "sync" },
+            )
+        }
+
+        sendForeground()
+        firstSnapshot.complete(emptySet())
+        assertEquals(emptyList<String>(), calls)
+
+        secondSnapshot.complete(accounts(1))
+        assertEquals(listOf("range", "sync"), calls)
+        calls.clear()
+        sendForeground()
+
+        assertEquals(listOf("range", "sync"), calls)
+    }
+
+    @Test
+    fun `cancellation while waiting for the first account snapshot is prompt`() = runTest {
+        val waitingAccountIds = MutableStateFlow<Set<AccountId>?>(null)
+        val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
+        val job = scope.launch {
+            syncOnAccountChanges(
+                initialAccountIds = emptySet(),
+                accountIds = waitingAccountIds.filterNotNull(),
+                syncRequests = syncRequests.receiveAsFlow(),
+                timeSource = timeSource,
+                loadRange = { calls += "range" },
+                sync = { calls += "sync" },
+            )
+        }
+
+        sendForeground()
+        job.cancel()
+        job.join()
+
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    @Test
     fun `requests during the cooldown are dropped and the one after it is accepted`() = runTest {
         accountIds.value = accounts(1)
         startObserving()
+        sendForeground()
         calls.clear()
 
         timeSource += 59.seconds
-        syncRequests.emit(Unit)
+        sendForeground()
         timeSource += 1.seconds
-        syncRequests.emit(Unit)
+        sendForeground()
 
         assertEquals(listOf("sync"), calls)
     }
@@ -87,6 +317,7 @@ class SyncOnAccountChangesTest {
     fun `the same account ids emitted again do nothing`() = runTest {
         accountIds.value = accounts(1)
         startObserving()
+        sendForeground()
         calls.clear()
 
         accountIds.value = accounts(1)
@@ -98,6 +329,7 @@ class SyncOnAccountChangesTest {
     fun `a new account bypasses the cooldown`() = runTest {
         accountIds.value = accounts(1)
         startObserving()
+        sendForeground()
         calls.clear()
 
         accountIds.value = accounts(1, 2)
@@ -106,9 +338,22 @@ class SyncOnAccountChangesTest {
     }
 
     @Test
+    fun `the first foreground bypasses the cooldown after a new account`() = runTest {
+        startObserving()
+        accountIds.value = accounts(1)
+        timeSource += 59.seconds
+        calls.clear()
+
+        sendForeground()
+
+        assertEquals(listOf("range", "sync"), calls)
+    }
+
+    @Test
     fun `removing an account neither downloads nor synchronizes`() = runTest {
         accountIds.value = accounts(1, 2)
         startObserving()
+        sendForeground()
         calls.clear()
 
         accountIds.value = accounts(1)
@@ -120,11 +365,12 @@ class SyncOnAccountChangesTest {
     fun `removing the last account stops synchronizations and adding one resumes them`() = runTest {
         accountIds.value = accounts(1)
         startObserving()
+        sendForeground()
         calls.clear()
 
         accountIds.value = emptySet()
         timeSource += 60.seconds
-        syncRequests.emit(Unit)
+        sendForeground()
         assertEquals(emptyList<String>(), calls)
 
         accountIds.value = accounts(1)
@@ -140,6 +386,7 @@ class SyncOnAccountChangesTest {
             calls += "sync${++syncCount}"
             if (syncCount == 1) release.await()
         })
+        sendForeground()
 
         accountIds.value = accounts(1, 2)
         assertEquals(listOf("range", "sync1"), calls)
@@ -157,6 +404,7 @@ class SyncOnAccountChangesTest {
             release.await()
             calls += "done"
         })
+        sendForeground()
 
         accountIds.value = accounts(1)
         release.complete(Unit)
@@ -168,10 +416,11 @@ class SyncOnAccountChangesTest {
     fun `removing an account keeps the cooldown running`() = runTest {
         accountIds.value = accounts(1, 2)
         startObserving()
+        sendForeground()
         calls.clear()
 
         accountIds.value = accounts(1)
-        syncRequests.emit(Unit)
+        sendForeground()
 
         assertEquals(emptyList<String>(), calls)
     }
@@ -180,12 +429,13 @@ class SyncOnAccountChangesTest {
     fun `a new account restarts the cooldown`() = runTest {
         accountIds.value = accounts(1)
         startObserving()
+        sendForeground()
         timeSource += 59.seconds
         accountIds.value = accounts(1, 2)
         calls.clear()
 
         timeSource += 59.seconds
-        syncRequests.emit(Unit)
+        sendForeground()
 
         assertEquals(emptyList<String>(), calls)
     }
@@ -199,7 +449,8 @@ class SyncOnAccountChangesTest {
             release.await()
         })
 
-        syncRequests.emit(Unit)
+        sendForeground()
+        sendForeground()
         release.complete(Unit)
 
         assertEquals(listOf("range", "sync"), calls)
@@ -210,9 +461,10 @@ class SyncOnAccountChangesTest {
         accountIds.value = accounts(1)
         startObserving(sync = {
             calls += "sync"
-            syncRequests.tryEmit(Unit)
+            sendForeground()
             timeSource += 120.seconds
         })
+        sendForeground()
 
         testScheduler.runCurrent()
 
@@ -228,6 +480,7 @@ class SyncOnAccountChangesTest {
             calls += "sync${++syncCount}"
             if (syncCount == 1) release.await()
         })
+        sendForeground()
 
         accountIds.value = accounts(1, 2)
         testScheduler.runCurrent()
@@ -248,6 +501,7 @@ class SyncOnAccountChangesTest {
             calls += "sync${++syncCount}"
             if (syncCount == 1) release.await()
         })
+        sendForeground()
 
         accountIds.value = accounts(1, 2)
         testScheduler.runCurrent()
@@ -268,6 +522,7 @@ class SyncOnAccountChangesTest {
             calls += "sync${++syncCount}"
             if (syncCount == 1) release.await()
         })
+        sendForeground()
 
         accountIds.value = accounts(1, 2, 3)
         testScheduler.runCurrent()
@@ -288,6 +543,7 @@ class SyncOnAccountChangesTest {
             calls += "sync${++syncCount}"
             if (syncCount == 1) release.await()
         })
+        sendForeground()
 
         accountIds.value = accounts(1, 2)
         testScheduler.runCurrent()
@@ -299,12 +555,12 @@ class SyncOnAccountChangesTest {
         calls.clear()
 
         timeSource += 59.seconds
-        syncRequests.emit(Unit)
+        sendForeground()
         testScheduler.runCurrent()
         assertEquals(emptyList<String>(), calls)
 
         timeSource += 1.seconds
-        syncRequests.emit(Unit)
+        sendForeground()
         testScheduler.runCurrent()
         assertEquals(listOf("sync2"), calls)
     }
@@ -314,13 +570,22 @@ class SyncOnAccountChangesTest {
         accountIds.value = accounts(1)
         val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
         scope.launch {
-            syncOnAccountChanges(accountIds, syncRequests, timeSource, loadRange = {}, sync = { awaitCancellationAndRecord() })
+            syncOnAccountChanges(
+                initialAccountIds = accountIds.value,
+                accountIds = accountIds,
+                syncRequests = syncRequests.receiveAsFlow(),
+                timeSource = timeSource,
+                loadRange = {},
+                sync = { awaitCancellationAndRecord() },
+            )
         }
 
+        sendForeground()
         scope.cancel()
 
         assertEquals(listOf("cancelled"), calls)
         startObserving()
+        sendForeground()
         assertEquals(listOf("cancelled", "range", "sync"), calls)
     }
 
