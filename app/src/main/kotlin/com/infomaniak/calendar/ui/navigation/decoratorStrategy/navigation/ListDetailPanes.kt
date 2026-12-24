@@ -51,6 +51,16 @@ fun isDetailBesideList(): Boolean {
     return isInDetailPane && scaffoldValue[ListDetailPaneScaffoldRole.List] == PaneAdaptedValue.Expanded
 }
 
+/** Whether this content is drawn in the list pane while the detail pane, or its placeholder, is shown beside it. */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+fun isListBesideDetail(): Boolean {
+    val pane = currentListDetailPane() ?: return false
+    val isInListPane = pane.paneRole == ListDetailPaneScaffoldRole.List
+    val scaffoldValue = pane.scaffoldStateTransition.targetState
+    return isInListPane && scaffoldValue[ListDetailPaneScaffoldRole.Detail] == PaneAdaptedValue.Expanded
+}
+
 /**
  * Shows the list and detail panes side by side when the window's smallest side is at least medium, so tablets show both panes
  * in any orientation and phones never do.
