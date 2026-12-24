@@ -27,13 +27,16 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.eventdetail.component.items.ItemIcon
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
+import com.infomaniak.calendar.components.foundation.component.RoomAvailabilityLabel
 import com.infomaniak.calendar.components.foundation.component.RoomDetails
 import com.infomaniak.calendar.components.foundation.models.LocationUi
+import com.infomaniak.calendar.components.foundation.models.RoomAvailability
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Cross
 import com.infomaniak.designsystem.icons.symbols.DoorOpen
@@ -45,6 +48,7 @@ internal fun Room(
     onClick: () -> Unit,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
+    overlineContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
     SegmentedListItem(
@@ -53,8 +57,10 @@ internal fun Room(
         colors = CustomColors.EventFormItemColors,
         content = { Text(room.name) },
         leadingContent = { ItemIcon(EsdsIcons.DoorOpen) },
+        overlineContent = overlineContent,
         supportingContent = { RoomDetails(seats = room.seats, floor = room.floor) },
         trailingContent = trailingContent,
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier,
     )
 }
@@ -63,6 +69,7 @@ internal fun Room(
 @Composable
 internal fun RoomEditable(
     room: LocationUi.Room,
+    availability: () -> RoomAvailability,
     onClick: () -> Unit,
     onRemoveClick: () -> Unit,
     shapes: ListItemShapes,
@@ -73,6 +80,7 @@ internal fun RoomEditable(
             room = room,
             shapes = shapes,
             onClick = onClick,
+            overlineContent = { RoomAvailabilityLabel(availability()) },
             trailingContent = {
                 IconButton(onClick = onRemoveClick) {
                     Icon(EsdsIcons.Cross.Small, contentDescription = stringResource(RCommon.string.deleteButton))
@@ -110,6 +118,7 @@ private fun PreviewRoomEditable() {
                     address = "Infomaniak\nRue Eugène-Marziano 25, 1227 Les Acacias",
                     availability = null,
                 ),
+                availability = { RoomAvailability.Available },
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
                 onClick = {},
                 onRemoveClick = {},

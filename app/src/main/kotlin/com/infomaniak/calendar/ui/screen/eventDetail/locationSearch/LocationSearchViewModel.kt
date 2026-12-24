@@ -77,6 +77,7 @@ class LocationSearchViewModel(
     private val typedQuery = MutableStateFlow("")
     private val query = typedQuery.map { it.trim() }.distinctUntilChanged()
     private val availabilityRequest = MutableStateFlow<RoomAvailabilityRequest?>(null)
+    private val pickedRoomId = MutableStateFlow<String?>(null)
     private var editedEvent: Pair<OccurrenceId, EventEditData?>? = null
 
     /** Null until known: the rooms are listed meanwhile with an unknown availability, then sorted once it is known. */
@@ -96,6 +97,11 @@ class LocationSearchViewModel(
             resources.map { it.toRoomUi(availability?.get(it.uuid)) }.sortedBy { it.availability?.rank }
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** The availability of the form's room, following the form's time once picked. */
+    val pickedRoomAvailability: StateFlow<RoomAvailability> = combine(rooms, pickedRoomId) { rooms, roomId ->
+        rooms.find { it.id == roomId }?.availability ?: RoomAvailability.Unknown
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), RoomAvailability.Unknown)
 
     private val searchableRooms: Flow<List<Pair<LocationUi.Room, SearchableText>>> = rooms.map { rooms ->
         rooms.map { it to SearchableText(it.name) }
@@ -122,6 +128,8 @@ class LocationSearchViewModel(
      */
     suspend fun followForm(formState: EventFormState, editedOccurrenceId: OccurrenceId?): Unit = coroutineScope {
         launch { dropRoomsLeftBehind(formState) }
+        // A removed room keeps its availability while the form animates it out
+        launch { snapshotFlow { (formState.location as? LocationUi.Room)?.id }.filterNotNull().collect(pickedRoomId) }
         snapshotFlow { formState.toRoomAvailabilityRequest(editedOccurrenceId) }.collect(availabilityRequest)
     }
 

@@ -39,6 +39,7 @@ import com.infomaniak.calendar.components.eventdetail.component.items.ClickableI
 import com.infomaniak.calendar.components.eventdetail.modifier.EventSharedElement
 import com.infomaniak.calendar.components.eventdetail.modifier.eventSharedBounds
 import com.infomaniak.calendar.components.foundation.models.LocationUi
+import com.infomaniak.calendar.components.foundation.models.RoomAvailability
 import com.infomaniak.calendar.components.resources.R
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.MapPin
@@ -49,6 +50,7 @@ import com.infomaniak.designsystem.icons.symbols.MapPin
  */
 internal fun SectionScope.locations(
     location: () -> LocationUi?,
+    roomAvailability: () -> RoomAvailability,
     onClick: () -> Unit,
     onRemoveClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -62,6 +64,7 @@ internal fun SectionScope.locations(
             room?.let {
                 RoomEditable(
                     room = it,
+                    availability = roomAvailability,
                     onClick = onClick,
                     shapes = shapes,
                     onRemoveClick = onRemoveClick,
@@ -153,7 +156,7 @@ private fun PreviewEditable() {
     MaterialTheme {
         Surface {
             Section {
-                locations(location = { null }, onClick = {}, onRemoveClick = {})
+                locations(location = { null }, roomAvailability = { RoomAvailability.Unknown }, onClick = {}, onRemoveClick = {})
             }
         }
     }
@@ -169,6 +172,7 @@ private fun PreviewEditableWithPlace() {
                     location = {
                         LocationUi.Place(name = "Infomaniak", address = "Rue Eugène-Marziano 25, 1227 Les Acacias, Switzerland")
                     },
+                    roomAvailability = { RoomAvailability.Unknown },
                     onClick = {},
                     onRemoveClick = {},
                 )
@@ -195,6 +199,7 @@ private fun PreviewEditableWithRoom() {
                             availability = null,
                         )
                     },
+                    roomAvailability = { RoomAvailability.Available },
                     onClick = {},
                     onRemoveClick = {},
                 )

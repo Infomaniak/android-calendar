@@ -46,6 +46,7 @@ import com.infomaniak.calendar.components.eventdetail.models.EventDetailRecurren
 import com.infomaniak.calendar.components.eventdetail.models.EventDraft
 import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailCalendarGroups
+import com.infomaniak.calendar.components.foundation.models.RoomAvailability
 import com.infomaniak.calendar.ui.component.topAppBar.SubmitTopAppBar
 import com.infomaniak.calendar.ui.modifier.LocalSharedTransitionScope
 import com.infomaniak.calendar.ui.navigation.LocalSharedViewModelStoreOwner
@@ -82,6 +83,7 @@ fun EventEditScreen(
     locationSearchViewModel: LocationSearchViewModel = viewModel(),
 ) {
     val eventDetailUiState = eventDetailSharedDataViewModel.eventDetailUi.collectAsStateWithLifecycle().value
+    val roomAvailability by locationSearchViewModel.pickedRoomAvailability.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         val event =
@@ -130,6 +132,7 @@ fun EventEditScreen(
 
     EventEditScreen(
         uiState = uiState,
+        roomAvailability = { roomAvailability },
         goBack = goBack,
         navigation = navigation,
         modifier = modifier,
@@ -146,6 +149,7 @@ fun EventEditScreen(
 @Composable
 private fun EventEditScreen(
     uiState: EventEditScreenState,
+    roomAvailability: () -> RoomAvailability,
     goBack: () -> Unit,
     navigation: EventFormNavigation,
     onSubmit: (RecurrentEventScope) -> Unit,
@@ -182,6 +186,7 @@ private fun EventEditScreen(
                 EventForm(
                     state = uiState.eventFormState,
                     firstDayOfWeek = LocalWeekNumbering.current.firstDayOfWeek,
+                    roomAvailability = roomAvailability,
                     onAttendeesClick = navigation.goToAttendees,
                     onLocationClick = navigation.goToLocationSearch,
                     onTimeZoneClick = navigation.goToTimeZoneSearch,
@@ -232,6 +237,7 @@ private fun Preview() {
 
             EventEditScreen(
                 uiState = EventEditScreenState.Success(formState, initialDraft = formState.toEventDraft(), isRecurring = false),
+                roomAvailability = { RoomAvailability.Available },
                 goBack = {},
                 navigation = EventFormNavigation(
                     goToAttendees = {},
