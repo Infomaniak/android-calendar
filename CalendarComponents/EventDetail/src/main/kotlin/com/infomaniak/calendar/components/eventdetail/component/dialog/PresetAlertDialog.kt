@@ -32,7 +32,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.icons.EsdsIcons
@@ -60,18 +59,27 @@ internal fun PresetAlertDialog(
     }
 }
 
-/** A [PresetAlertDialog] option, highlighted with a check when [selected]. */
+/**
+ * A [PresetAlertDialog] option. Given [selected], it is selectable and highlighted with a check when selected; otherwise it is
+ * a plain action. We make selected nullable so TalkBack doesn't read it as "not selected" when none of the options will be
+ * selected (like in the case of a reminder option)
+ */
 @Composable
-internal fun PresetDialogItem(text: String, selected: () -> Boolean, onClick: () -> Unit) {
-    val isSelected = selected()
+internal fun PresetDialogItem(text: String, onClick: () -> Unit, selected: (() -> Boolean)? = null) {
+    val colors = ListItemDefaults.colors(containerColor = AlertDialogDefaults.containerColor)
 
-    ListItem(
-        selected = isSelected,
-        trailingContent = if (isSelected) ({ Icon(EsdsIcons.Check.Small, null) }) else null,
-        onClick = onClick,
-        colors = ListItemDefaults.colors(containerColor = AlertDialogDefaults.containerColor),
-    ) {
-        Text(text)
+    if (selected == null) {
+        ListItem(onClick = onClick, colors = colors) { Text(text) }
+    } else {
+        val isSelected = selected()
+        ListItem(
+            selected = isSelected,
+            trailingContent = if (isSelected) ({ Icon(EsdsIcons.Check.Small, null) }) else null,
+            onClick = onClick,
+            colors = colors,
+        ) {
+            Text(text)
+        }
     }
 }
 
@@ -79,7 +87,8 @@ internal fun PresetDialogItem(text: String, selected: () -> Boolean, onClick: ()
 @Composable
 private fun Preview() {
     PresetAlertDialog(onDismissRequest = {}) {
-        ListItem(content = { Text("Preset 1") }, colors = ListItemDefaults.colors(containerColor = Color.Transparent))
-        ListItem(content = { Text("Preset 2") }, colors = ListItemDefaults.colors(containerColor = Color.Transparent))
+        PresetDialogItem(text = "Preset 1", selected = { true }, onClick = {})
+        PresetDialogItem(text = "Preset 2", selected = { false }, onClick = {})
+        PresetDialogItem(text = "Custom", onClick = {})
     }
 }
