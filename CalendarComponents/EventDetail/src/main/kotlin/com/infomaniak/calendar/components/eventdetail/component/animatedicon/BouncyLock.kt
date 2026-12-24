@@ -27,18 +27,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.tooling.preview.Preview
 
 /** A padlock whose shackle swings open when [isUnlocked]. */
 @Composable
-internal fun BouncyLock(isUnlocked: Boolean, modifier: Modifier = Modifier) {
-    BouncyIcon(isToggled = isUnlocked, iconPath = ::lockPath, modifier = modifier)
+internal fun BouncyLock(isUnlocked: Boolean, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    BouncyIcon(isToggled = isUnlocked, iconPath = ::lockPath, modifier = modifier, tint = tint)
 }
 
 private fun lockPath(progress: Float): Path {
