@@ -34,14 +34,14 @@ fun rememberScrollPickerGroupState(): ScrollPickerGroupState = remember { Scroll
 @Stable
 class ScrollPickerGroupState {
 
-    internal var editingPicker by mutableStateOf<ScrollPickerState?>(null)
+    internal var editingPicker by mutableStateOf<ScrollPickerState<*>?>(null)
         private set
 
     /** Whether a picker of the group is being edited by hand. */
     val isEditing: Boolean get() = editingPicker != null
 
     /** Keyed by picker, as the next picker may start editing before the previous one reports it stopped. */
-    internal fun setEditing(picker: ScrollPickerState, editing: Boolean) {
+    internal fun setEditing(picker: ScrollPickerState<*>, editing: Boolean) {
         if (editing) editingPicker = picker else if (editingPicker == picker) editingPicker = null
     }
 }

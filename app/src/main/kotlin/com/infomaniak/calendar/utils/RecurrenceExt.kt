@@ -77,7 +77,7 @@ fun RecurrenceState.toEventRecurrenceUi(): Custom = Custom(
     },
     end = when (val end = selectedEnd) {
         RecurrenceStateEnd.Never -> End.Never
-        RecurrenceStateEnd.AfterNumberOfTime -> End.After(selectedCoercedOccurrenceCount)
+        RecurrenceStateEnd.AfterNumberOfTime -> End.After(selectedOccurrenceCount)
         is RecurrenceStateEnd.UntilDate -> End.OnDate(end.date)
     },
 )

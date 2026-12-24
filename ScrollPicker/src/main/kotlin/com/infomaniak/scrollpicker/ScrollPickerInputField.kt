@@ -58,9 +58,8 @@ import kotlinx.coroutines.channels.Channel
 
 @Composable
 internal fun <T> ScrollPickerInputField(
-    items: List<T>,
     labels: List<String>,
-    state: ScrollPickerState,
+    state: ScrollPickerState<T>,
     onInput: (String) -> T?,
     enabled: Boolean,
     keyboardOptions: KeyboardOptions,
@@ -86,7 +85,7 @@ internal fun <T> ScrollPickerInputField(
                 value = newValue
                 return@BasicTextField
             }
-            val index = onInput(text)?.let(items::indexOf)?.takeIf { it >= 0 }
+            val index = onInput(text)?.let(state.items::indexOf)?.takeIf { it >= 0 }
             val isPrefix = labels.anyLongerStartingWith(text)
             if (text.isNotEmpty() && index == null && !isPrefix) return@BasicTextField
 
@@ -135,7 +134,7 @@ private fun List<String>.anyLongerStartingWith(text: String): Boolean {
 private fun ScrollPickerInputFieldPreview() {
     val items = remember { (0..23).toList() }
     val labels = remember(items) { items.map { it.toString().padStart(2, '0') } }
-    val state = remember(items) { ScrollPickerState(initialIndex = 10).apply { setItems(items.size, loop = false) } }
+    val state = remember(items) { ScrollPickerState(initialIndex = 10, items = { items }) }
     val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
@@ -145,7 +144,6 @@ private fun ScrollPickerInputFieldPreview() {
             val colors = ScrollPickerDefaults.colors()
             Box(Modifier.padding(16.dp)) {
                 ScrollPickerInputField(
-                    items = items,
                     labels = labels,
                     state = state,
                     onInput = String::toIntOrNull,

@@ -60,6 +60,8 @@ import kotlinx.datetime.LocalTime
 import java.text.DateFormatSymbols
 
 private val Hours24 = (0..23).toList()
+private val Minutes = (0..59).toList()
+private val AmPm = listOf(0, 1)
 
 /**
  * Needs a bounded width: its wheels share the width it is given.
@@ -99,7 +101,6 @@ fun TimeScrollPicker(
 @Composable
 private fun HourPicker24(state: TimeScrollPickerState, modifier: Modifier = Modifier) {
     ScrollPicker(
-        items = Hours24,
         state = state.hourState,
         contentDescription = pluralStringResource(R.plurals.unitHours, 1),
         loop = true,
@@ -114,7 +115,6 @@ private fun HourPicker24(state: TimeScrollPickerState, modifier: Modifier = Modi
 @Composable
 private fun MinutePicker(state: TimeScrollPickerState, imeAction: ImeAction, modifier: Modifier = Modifier) {
     ScrollPicker(
-        items = (0..59).toList(),
         state = state.minuteState,
         contentDescription = pluralStringResource(R.plurals.unitMinutes, 1),
         loop = true,
@@ -136,7 +136,6 @@ private fun HourPicker12(state: TimeScrollPickerState, modifier: Modifier = Modi
     val describeHour = quantityDescription(R.plurals.hourAmount)
 
     ScrollPicker(
-        items = Hours24,
         state = state.hourState,
         contentDescription = pluralStringResource(R.plurals.unitHours, 1),
         loop = true,
@@ -162,7 +161,6 @@ private fun AmPmPicker(state: TimeScrollPickerState, modifier: Modifier = Modifi
     val locale = LocalConfiguration.current.locales[0]
     val labels = remember(locale) { DateFormatSymbols.getInstance(locale).amPmStrings.toList() }
     ScrollPicker(
-        items = listOf(0, 1),
         state = state.amPmState,
         contentDescription = null,
         itemLabel = labels::get,
@@ -194,12 +192,12 @@ class TimeScrollPickerState(initialTime: LocalTime = LocalTime(0, 0)) {
     val isEditing: Boolean get() = group.isEditing
 
     /** Shared by both clocks' hour wheels, its index is the hour of the day. */
-    internal val hourState = ScrollPickerState(initialIndex = initialTime.hour, group = group)
-    internal val minuteState = ScrollPickerState(initialIndex = initialTime.minute, group = group)
-    internal val amPmState = ScrollPickerState(initialIndex = initialTime.hour / 12, group = group)
+    internal val hourState = ScrollPickerState(initialIndex = initialTime.hour, group = group, items = { Hours24 })
+    internal val minuteState = ScrollPickerState(initialIndex = initialTime.minute, group = group, items = { Minutes })
+    internal val amPmState = ScrollPickerState(initialIndex = initialTime.hour / 12, group = group, items = { AmPm })
 
-    internal val hour: Int get() = hourState.selectedIndex
-    private val minute: Int get() = minuteState.selectedIndex
+    internal val hour: Int get() = hourState.selectedItem
+    private val minute: Int get() = minuteState.selectedItem
 
     /** Moves the wheels to [time] when it's set, and hands the times picked on them to [onPick], while the picker is shown. */
     internal suspend fun syncWheels(onPick: (LocalTime) -> Unit) = coroutineScope {

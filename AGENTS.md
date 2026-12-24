@@ -257,8 +257,10 @@ All CalendarComponents source lives **in this repository**. Changes to these mod
 `:ScrollPicker` (`ScrollPicker/`, package `com.infomaniak.scrollpicker`) is a wheel picker meant to move to its own
 repository later, so it has no dependency on `:app` or CalendarComponents. It uses Compose, Material 3, and the Infomaniak
 Design System foundation for its default styling, through the plain `core.plugins.android.library` plugin. Its API
-follows Material component conventions: `ScrollPicker(items, state, …)` is generic over its items (numbers, text, …),
-hoists its selection in a `ScrollPickerState` (`rememberScrollPickerState`), can loop infinitely, accepts typed input
+follows Material component conventions: `ScrollPicker(state, …)` is generic over its items (numbers, text, …). Its
+`ScrollPickerState` (`rememberScrollPickerState(items = { … })`) reads them from a lambda, like `PagerState` reads its
+page count, so `selectedIndex` and `selectedItem` always fit the current items, even before the wheel shows them (on the last
+item when they shrink past it). The picker can loop infinitely, accepts typed input
 when `onInput` is given, and is themed through `ScrollPickerColors` / `ScrollPickerDefaults`, whose defaults read
 `MaterialTheme`. It scrolls, flings and snaps a `LazyColumn`, three rows high by default and centered in any given height;
 tapping the centre row opens a text field where every keystroke that maps to an item updates `selectedIndex` immediately

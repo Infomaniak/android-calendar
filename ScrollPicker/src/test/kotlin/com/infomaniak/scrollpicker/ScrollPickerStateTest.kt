@@ -26,15 +26,16 @@ class ScrollPickerStateTest {
 
     @Test
     fun selectedItemFollowsTheWheelRowAcrossConfigurationChanges() {
-        val state = ScrollPickerState(initialIndex = 8)
+        var itemCount = 10
+        val state = ScrollPickerState(initialIndex = 8, items = { List(itemCount) { it } })
         assertEquals(8, state.selectedIndex)
 
-        assertEquals(10, state.setItems(itemCount = 10, loop = false))
+        assertEquals(10, state.showItems(loop = false))
         state.select(2)
         assertEquals(2, state.selectedListIndex)
         assertEquals(2, state.selectedIndex)
 
-        assertEquals(Int.MAX_VALUE, state.setItems(itemCount = 10, loop = true))
+        assertEquals(Int.MAX_VALUE, state.showItems(loop = true))
         state.select(9)
         assertEquals(9, state.itemIndexOf(state.selectedListIndex))
         assertEquals(9, state.selectedIndex)
@@ -45,22 +46,24 @@ class ScrollPickerStateTest {
         assertEquals(0, state.selectedIndex)
         state.select(9)
 
-        state.setItems(itemCount = 4, loop = true)
+        itemCount = 4
+        state.showItems(loop = true)
         assertEquals(3, state.selectedIndex)
         assertEquals(3, state.itemIndexOf(state.selectedListIndex))
 
-        state.setItems(itemCount = 4, loop = false)
+        state.showItems(loop = false)
         assertEquals(3, state.selectedListIndex)
         assertEquals(3, state.selectedIndex)
 
-        state.setItems(itemCount = 0, loop = true)
+        itemCount = 0
+        state.showItems(loop = true)
         assertEquals(0, state.selectedIndex)
     }
 
     @Test
     fun selectionSetFromCodeIsSelectedBeforeTheWheelGetsThere() {
-        val state = ScrollPickerState(initialIndex = 2)
-        state.setItems(itemCount = 10, loop = true)
+        val state = ScrollPickerState(initialIndex = 2, items = { List(10) { it } })
+        state.showItems(loop = true)
         val wheelRow = state.selectedListIndex
 
         state.selectedIndex = 7
@@ -73,10 +76,35 @@ class ScrollPickerStateTest {
     }
 
     @Test
+    fun selectionStaysWithinItemsThatShrinkBeforeTheWheelShowsThem() {
+        var items = List(31) { it + 1 }
+        val state = ScrollPickerState(initialIndex = 30, items = { items })
+        state.showItems(loop = true)
+
+        items = List(28) { it + 1 }
+        assertEquals(27, state.selectedIndex)
+        assertEquals(28, state.selectedItem)
+    }
+
+    @Test
+    fun showingShrunkItemsDropsATargetPastThem() {
+        var items = List(31) { it + 1 }
+        val state = ScrollPickerState(items = { items })
+        state.selectedIndex = 30
+
+        items = List(30) { it + 1 }
+        state.showItems(loop = true)
+        assertEquals(29, state.itemIndexOf(state.selectedListIndex))
+
+        items = List(31) { it + 1 }
+        assertEquals(29, state.selectedIndex)
+    }
+
+    @Test
     fun previousPickerLosingFocusDoesNotEndTheNewPickersEditing() {
         val group = ScrollPickerGroupState()
-        val first = ScrollPickerState(group = group)
-        val second = ScrollPickerState(group = group)
+        val first = ScrollPickerState(group = group, items = { emptyList<Int>() })
+        val second = ScrollPickerState(group = group, items = { emptyList<Int>() })
 
         group.setEditing(first, editing = true)
         group.setEditing(second, editing = true)

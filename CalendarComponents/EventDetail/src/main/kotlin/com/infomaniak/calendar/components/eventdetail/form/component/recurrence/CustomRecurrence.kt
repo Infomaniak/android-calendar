@@ -45,6 +45,7 @@ import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
@@ -371,7 +372,6 @@ private fun OccurrenceLimitPicker(
         modifier = modifier,
     ) {
         ScrollPicker(
-            items = remember(range) { range.toList() },
             contentDescription = stringResource(RPicker.string.contentDescriptionAmount),
             state = recurrenceState.occurrenceLimitPickerState,
             modifier = Modifier.width(ScrollPickerDefaults.MinWheelWidth),
@@ -380,7 +380,7 @@ private fun OccurrenceLimitPicker(
             onInput = String::toIntOrNull,
         )
 
-        OccurrenceLimitUnit(range = range, selectedOccurrenceCount = { recurrenceState.selectedCoercedOccurrenceCount })
+        OccurrenceLimitUnit(range = range, selectedOccurrenceCount = { recurrenceState.selectedOccurrenceCount })
     }
 }
 
@@ -466,17 +466,13 @@ class RecurrenceState(
             BigDurationScrollPickerUnit.Month -> OccurrenceLimitRange
             BigDurationScrollPickerUnit.Year -> YearOccurrenceLimitRange
         }
+    private val occurrenceLimits by derivedStateOf { currentOccurrenceLimitRange.toList() }
     internal val occurrenceLimitPickerState = ScrollPickerState(
         initialIndex = initialOccurrenceLimit - currentOccurrenceLimitRange.first,
+        items = { occurrenceLimits },
     )
 
-    /**
-     * Caps the picked limit to the unit's range, even when the unit changed while the picker was hidden.
-     * Otherwise, a limit picked for days, weeks or months goes past the yearly maximum.
-     */
-    val selectedCoercedOccurrenceCount: Int
-        get() = (currentOccurrenceLimitRange.first + occurrenceLimitPickerState.selectedIndex)
-            .coerceIn(currentOccurrenceLimitRange)
+    val selectedOccurrenceCount: Int get() = occurrenceLimitPickerState.selectedItem
 
     // Per unit states
     // Week unit
@@ -512,7 +508,7 @@ class RecurrenceState(
                         }
                         else -> end
                     },
-                    it.selectedCoercedOccurrenceCount,
+                    it.selectedOccurrenceCount,
                     // TODO: Use autoSaver once on Compose 1.13+, SnapshotStateSet only parcels its first element before (b/537461421)
                     ArrayList(it.selectedDays),
                     it.selectedMonthDay.value,
