@@ -19,9 +19,13 @@ package com.infomaniak.calendar.ui.screen.eventDetail.locationSearch
 
 import com.infomaniak.calendar.components.eventdetail.form.EventFormState
 import com.infomaniak.calendar.utils.bounds
+import com.infomaniak.multiplatform_calendar.bookable_resources.domain.model.BookableResourceUuid
 import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventBounds
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventEditData
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.Location
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
+import kotlinx.datetime.TimeZone
 
 /**
  * The rooms of [calendarId] must be free over [bounds], and on every occurrence when [editedOccurrenceId] belongs to a recurring
@@ -34,3 +38,27 @@ fun EventFormState.toRoomAvailabilityRequest(editedOccurrenceId: OccurrenceId?):
     bounds = bounds(),
     editedOccurrenceId = editedOccurrenceId,
 )
+
+/**
+ * The API counts [editedEvent]'s own booking as making its room busy. Its room is available within the time it's already booked
+ * for, and left out when the booking may be what makes it busy over [bounds].
+ */
+fun Map<BookableResourceUuid, Boolean>.ignoringBookingOf(
+    editedEvent: EventEditData,
+    bounds: EventBounds,
+    timeZone: TimeZone,
+): Map<BookableResourceUuid, Boolean> {
+    val bookedRoom = (editedEvent.location as? Location.BookableRoom)?.uuid
+    if (bookedRoom == null || this[bookedRoom] != false) return this
+
+    val start = bounds.startInstant(timeZone)
+    val end = bounds.endInstant(timeZone)
+    val bookedStart = editedEvent.timing.startInstant(timeZone)
+    val bookedEnd = editedEvent.timing.endInstant(timeZone)
+
+    return when {
+        start >= bookedStart && end <= bookedEnd -> this + (bookedRoom to true)
+        editedEvent.timing.recurrenceRule != null || (start < bookedEnd && end > bookedStart) -> this - bookedRoom
+        else -> this
+    }
+}

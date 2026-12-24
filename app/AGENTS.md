@@ -98,6 +98,8 @@ app/src/main/kotlin/com/infomaniak/calendar/
     │                              #   LocationSearchViewModel, shared through the form's ViewModelStore, observes the bookable rooms of the form's calendar
     │                              #   as soon as EventCreation / EventEdit opens, then sorts them by availability over the form's time, and over the edited
     │                              #   event's recurrence. Rooms are listed with an unknown availability until it loads (or when it fails), then sorted.
+    │                              #   The API counts the edited event's own booking as busy: ignoringBookingOf makes its room available within the booked
+    │                              #   time, unknown when overlapping it.
     │                              #   It merges the search's results: the typed text, the Geocoder's places, then the rooms whose name matches.
     │                              #   Switching the form's calendar clears its room when the new calendar can't book it (compared by id).
     │                              #   A room unknown locally isn't shown in the form, it's kept on save until another location is picked.

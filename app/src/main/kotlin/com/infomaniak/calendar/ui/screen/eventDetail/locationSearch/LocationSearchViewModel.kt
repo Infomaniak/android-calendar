@@ -30,6 +30,7 @@ import com.infomaniak.core.common.cancellable
 import com.infomaniak.multiplatform_calendar.bookable_resources.domain.model.BookableResource
 import com.infomaniak.multiplatform_calendar.bookable_resources.domain.model.BookableResourceUuid
 import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventEditData
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventTiming
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
 import com.infomaniak.multiplatform_calendar.core.managers.CalendarBookableResourcesManager
@@ -76,7 +77,7 @@ class LocationSearchViewModel(
     private val typedQuery = MutableStateFlow("")
     private val query = typedQuery.map { it.trim() }.distinctUntilChanged()
     private val availabilityRequest = MutableStateFlow<RoomAvailabilityRequest?>(null)
-    private var editedTiming: Pair<OccurrenceId, EventTiming?>? = null
+    private var editedEvent: Pair<OccurrenceId, EventEditData?>? = null
 
     /** Null until known: the rooms are listed meanwhile with an unknown availability, then sorted once it is known. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -145,16 +146,17 @@ class LocationSearchViewModel(
 
     private suspend fun availabilityOf(request: RoomAvailabilityRequest, timeZone: TimeZone): Map<BookableResourceUuid, Boolean> {
         return runCatching {
-            val editedTiming = request.editedOccurrenceId?.let { editedTimingOf(it) }
-            val timing = editedTiming?.copy(bounds = request.bounds) ?: EventTiming(bounds = request.bounds)
-            calendarBookableResourcesManager.availability(request.calendarId, timing, timeZone)
+            val editedEvent = request.editedOccurrenceId?.let { editedEventOf(it) }
+            val timing = editedEvent?.timing?.copy(bounds = request.bounds) ?: EventTiming(bounds = request.bounds)
+            val availability = calendarBookableResourcesManager.availability(request.calendarId, timing, timeZone)
+            if (editedEvent == null) availability else availability.ignoringBookingOf(editedEvent, request.bounds, timeZone)
         }.cancellable().getOrDefault(emptyMap())
     }
 
-    /** Read once: only its recurrence is used, and reading an occurrence expands its whole series. */
-    private suspend fun editedTimingOf(occurrenceId: OccurrenceId): EventTiming? {
-        editedTiming?.let { (id, timing) -> if (id == occurrenceId) return timing }
-        return calendarManager.getEditData(occurrenceId)?.timing.also { editedTiming = occurrenceId to it }
+    /** Read once: only its stored timing and room are used, and reading an occurrence expands its whole series. */
+    private suspend fun editedEventOf(occurrenceId: OccurrenceId): EventEditData? {
+        editedEvent?.let { (id, event) -> if (id == occurrenceId) return event }
+        return calendarManager.getEditData(occurrenceId).also { editedEvent = occurrenceId to it }
     }
 
     private fun BookableResource.toRoomUi(isAvailable: Boolean?) = LocationUi.Room(
