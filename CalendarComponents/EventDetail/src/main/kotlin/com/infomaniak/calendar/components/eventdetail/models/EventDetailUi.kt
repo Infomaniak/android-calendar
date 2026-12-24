@@ -54,7 +54,7 @@ data class EventDetailUi(
     val description: String?,
     val files: List<File>,
     val reminders: List<Reminder>,
-    val isOccupied: Boolean,
+    val availability: Availability,
     val classification: Classification,
     val canEdit: Boolean,
 ) {
@@ -83,6 +83,12 @@ data class EventDetailUi(
             Email(EsdsIcons.Envelope, R.string.notificationTypeEmail),
             Push(EsdsIcons.BubbleTopRightCircle, R.string.notificationTypePush),
         }
+    }
+
+    @Immutable
+    enum class Availability(@StringRes val label: Int) {
+        Occupied(R.string.occupiedLabel),
+        Available(R.string.availableLabel),
     }
 
     @Immutable

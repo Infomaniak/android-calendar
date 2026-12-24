@@ -30,19 +30,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.eventdetail.component.animatedicon.BouncyBriefcase
 import com.infomaniak.calendar.components.eventdetail.component.items.DialogSelector
+import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.resources.R
 
 @Composable
-internal fun OccupiedStatus(isOccupied: Boolean, shapes: ListItemShapes, modifier: Modifier = Modifier) {
+internal fun OccupiedStatus(
+    availability: EventDetailUi.Availability,
+    shapes: ListItemShapes,
+    modifier: Modifier = Modifier,
+) {
     SegmentedListItem(
-        shapes = shapes,
-        colors = CustomColors.EventFormItemColors,
         content = { Text(text = stringResource(R.string.slotLabel)) },
-        leadingContent = { OccupiedIcon(isOccupied) },
-        trailingContent = {
-            Text(text = stringResource(occupiedLabel(isOccupied)), style = MaterialTheme.typography.labelLarge)
-        },
+        leadingContent = { OccupiedIcon(availability) },
+        trailingContent = { Text(text = stringResource(availability.label), style = MaterialTheme.typography.labelLarge) },
+        colors = CustomColors.EventFormItemColors,
+        shapes = shapes,
         modifier = modifier,
     )
 }
@@ -54,25 +57,23 @@ internal fun OccupiedStatusEditable(
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
 ) {
-    val isCurrentlyOccupied = isOccupied()
+    val availability = if (isOccupied()) EventDetailUi.Availability.Occupied else EventDetailUi.Availability.Available
 
     DialogSelector(
         title = stringResource(R.string.slotLabel),
-        options = listOf(true, false),
-        selectedOption = isCurrentlyOccupied,
-        optionLabel = ::occupiedLabel,
-        onSelect = onSelect,
-        leadingContent = { OccupiedIcon(isCurrentlyOccupied) },
+        options = EventDetailUi.Availability.entries,
+        selectedOption = availability,
+        optionLabel = { it.label },
+        onSelect = { onSelect(it == EventDetailUi.Availability.Occupied) },
+        leadingContent = { OccupiedIcon(availability) },
         shapes = shapes,
         modifier = modifier,
     )
 }
 
-private fun occupiedLabel(isOccupied: Boolean) = if (isOccupied) R.string.occupiedLabel else R.string.availableLabel
-
 @Composable
-private fun OccupiedIcon(isOccupied: Boolean) {
-    BouncyBriefcase(isOpened = !isOccupied)
+private fun OccupiedIcon(availability: EventDetailUi.Availability) {
+    BouncyBriefcase(isOpened = availability == EventDetailUi.Availability.Available)
 }
 
 @Preview
@@ -81,8 +82,12 @@ private fun PreviewOccupiedStatus() {
     MaterialTheme {
         Surface {
             Column {
-                OccupiedStatus(isOccupied = true, shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1))
-                OccupiedStatus(isOccupied = false, shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1))
+                EventDetailUi.Availability.entries.forEach {
+                    OccupiedStatus(
+                        availability = it,
+                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+                    )
+                }
             }
         }
     }
