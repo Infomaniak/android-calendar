@@ -25,6 +25,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Surface
@@ -34,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.designsystem.core.theme.EsdsTheme
+import com.infomaniak.designsystem.icons.EsdsIcons
+import com.infomaniak.designsystem.icons.symbols.Check
 
 @Composable
 internal fun PresetAlertDialog(
@@ -54,6 +57,21 @@ internal fun PresetAlertDialog(
                 content = content,
             )
         }
+    }
+}
+
+/** A [PresetAlertDialog] option, highlighted with a check when [selected]. */
+@Composable
+internal fun PresetDialogItem(text: String, selected: () -> Boolean, onClick: () -> Unit) {
+    val isSelected = selected()
+
+    ListItem(
+        selected = isSelected,
+        trailingContent = if (isSelected) ({ Icon(EsdsIcons.Check.Small, null) }) else null,
+        onClick = onClick,
+        colors = ListItemDefaults.colors(containerColor = AlertDialogDefaults.containerColor),
+    ) {
+        Text(text)
     }
 }
 

@@ -135,6 +135,7 @@
     <string name="sectionCalendarHeader">Kalender</string>
     <string name="sectionOrganizerHeader">Organisator</string>
     <string name="shareLabel">Delen</string>
+    <string name="slotLabel">Tijdslot</string>
     <string name="startLabel">Begin</string>
     <string name="statusAcceptedLabel">Geaccepteerd</string>
     <string name="statusDeclinedLabel">Afgewezen</string>
@@ -154,6 +155,7 @@
         <item quantity="one">minuut</item>
         <item quantity="other">minuten</item>
     </plurals>
+    <string name="visibilityLabel">Zichtbaarheid</string>
     <plurals name="weekAmount">
         <item quantity="one">%d week</item>
         <item quantity="other">%d weken</item>

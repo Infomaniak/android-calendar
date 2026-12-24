@@ -49,9 +49,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.eventdetail.component.AttendeesButton
 import com.infomaniak.calendar.components.eventdetail.component.CalendarEditable
-import com.infomaniak.calendar.components.eventdetail.component.ClassificationStatusSwitch
+import com.infomaniak.calendar.components.eventdetail.component.ClassificationStatusEditable
 import com.infomaniak.calendar.components.eventdetail.component.KMeetEditable
-import com.infomaniak.calendar.components.eventdetail.component.OccupiedStatusSwitch
+import com.infomaniak.calendar.components.eventdetail.component.OccupiedStatusEditable
 import com.infomaniak.calendar.components.eventdetail.component.RecurrenceEditable
 import com.infomaniak.calendar.components.eventdetail.component.ReminderItemEditable
 import com.infomaniak.calendar.components.eventdetail.component.Section
@@ -204,18 +204,18 @@ fun EventForm(
 
         Section {
             item {
-                OccupiedStatusSwitch(
-                    checked = state.isOccupied::value,
-                    onCheckedChange = { isChecked -> state.isOccupied.value = isChecked },
+                OccupiedStatusEditable(
+                    isOccupied = state.isOccupied::value,
+                    onSelect = { isOccupied -> state.isOccupied.value = isOccupied },
                     modifier = Modifier.eventSharedBounds(EventSharedElement.OccupiedStatus),
                     shapes = it,
                 )
             }
 
             item {
-                ClassificationStatusSwitch(
-                    checked = state.isPublic::value,
-                    onCheckedChange = { isChecked -> state.isPublic.value = isChecked },
+                ClassificationStatusEditable(
+                    isPublic = state.isPublic::value,
+                    onSelect = { isPublic -> state.isPublic.value = isPublic },
                     modifier = Modifier.eventSharedBounds(EventSharedElement.ClassificationStatus),
                     shapes = it,
                 )

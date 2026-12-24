@@ -18,21 +18,15 @@
 package com.infomaniak.calendar.components.eventdetail.component.recurrence
 
 import androidx.annotation.StringRes
-import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.eventdetail.component.dialog.PresetAlertDialog
+import com.infomaniak.calendar.components.eventdetail.component.dialog.PresetDialogItem
 import com.infomaniak.calendar.components.eventdetail.models.EventRecurrenceUi
 import com.infomaniak.calendar.components.resources.R
-import com.infomaniak.designsystem.icons.EsdsIcons
-import com.infomaniak.designsystem.icons.symbols.Check
 
 @Composable
 internal fun RecurrencePresetDialog(
@@ -44,33 +38,18 @@ internal fun RecurrencePresetDialog(
 
         val presets = remember { RecurrencePreset.entries.filterNot { it == RecurrencePreset.Custom } }
         presets.forEach { preset ->
-            Item(
+            PresetDialogItem(
                 text = stringResource(preset.labelRes),
                 selected = { selectedItem == preset.eventRecurrenceUi },
                 onClick = { onRecurrenceClick(preset) },
             )
         }
 
-        Item(
+        PresetDialogItem(
             text = stringResource(R.string.customAlarmLabel),
             selected = { selectedItem is EventRecurrenceUi.Custom },
             onClick = { onRecurrenceClick(RecurrencePreset.Custom) },
         )
-    }
-}
-
-@Composable
-private fun Item(text: String, selected: () -> Boolean, onClick: () -> Unit) {
-    val colors = ListItemDefaults.colors(containerColor = AlertDialogDefaults.containerColor)
-    val isSelected = selected()
-
-    ListItem(
-        selected = isSelected,
-        trailingContent = if (isSelected) ({ Icon(EsdsIcons.Check.Small, null) }) else null,
-        onClick = onClick,
-        colors = colors,
-    ) {
-        Text(text)
     }
 }
 
