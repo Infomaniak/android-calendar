@@ -64,7 +64,7 @@ val previewEventDetailUi = EventDetailUi(
             ReminderTime.Offset(90.days + 30.minutes),
         ),
     ),
-    isOccupied = true,
+    availability = EventDetailUi.Availability.Occupied,
     classification = EventDetailUi.Classification.Public,
     canEdit = true,
 )

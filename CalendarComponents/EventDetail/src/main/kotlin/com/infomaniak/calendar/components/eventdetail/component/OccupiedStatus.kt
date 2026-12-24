@@ -18,6 +18,7 @@
 package com.infomaniak.calendar.components.eventdetail.component
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
@@ -25,42 +26,66 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.infomaniak.calendar.components.eventdetail.component.items.ItemIcon
-import com.infomaniak.calendar.components.eventdetail.component.items.SegmentedListItemSwitch
+import com.infomaniak.calendar.components.eventdetail.component.animatedicon.BouncyBriefcase
+import com.infomaniak.calendar.components.eventdetail.component.items.DialogSelector
+import com.infomaniak.calendar.components.eventdetail.component.items.ItemIconDefaults
+import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.resources.R
-import com.infomaniak.designsystem.icons.EsdsIcons
-import com.infomaniak.designsystem.icons.symbols.Briefcase
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
-internal fun OccupiedStatus(isOccupied: Boolean, shapes: ListItemShapes, modifier: Modifier = Modifier) {
+internal fun OccupiedStatus(
+    availability: EventDetailUi.Availability,
+    shapes: ListItemShapes,
+    modifier: Modifier = Modifier,
+) {
     SegmentedListItem(
-        shapes = shapes,
+        content = { Text(text = stringResource(R.string.slotLabel)) },
+        leadingContent = { OccupiedIcon(availability) },
+        trailingContent = { Text(text = stringResource(availability.label), style = MaterialTheme.typography.labelLarge) },
         colors = CustomColors.EventFormItemColors,
-        content = { Text(text = stringResource(if (isOccupied) R.string.occupiedLabel else R.string.availableLabel)) },
-        leadingContent = { OccupiedIcon() },
+        shapes = shapes,
         modifier = modifier,
     )
 }
 
 @Composable
-internal fun OccupiedStatusSwitch(
-    checked: () -> Boolean,
-    onCheckedChange: (isChecked: Boolean) -> Unit,
+internal fun OccupiedStatusEditable(
+    isOccupied: () -> Boolean,
+    onSelect: (isOccupied: Boolean) -> Unit,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
 ) {
-    SegmentedListItemSwitch(checked, onCheckedChange, shapes = shapes, leadingContent = { OccupiedIcon() }, modifier = modifier) {
-        Text(text = stringResource(R.string.occupiedLabel))
-    }
+    val availability = if (isOccupied()) EventDetailUi.Availability.Occupied else EventDetailUi.Availability.Available
+
+    DialogSelector(
+        title = stringResource(R.string.slotLabel),
+        options = EventDetailUi.Availability.entries,
+        selectedOption = availability,
+        optionLabel = { it.label },
+        onSelect = { onSelect(it == EventDetailUi.Availability.Occupied) },
+        leadingContent = { OccupiedIcon(availability) },
+        shapes = shapes,
+        modifier = modifier,
+    )
 }
 
 @Composable
-private fun OccupiedIcon() {
-    ItemIcon(EsdsIcons.Briefcase)
+private fun OccupiedIcon(availability: EventDetailUi.Availability) {
+    BouncyBriefcase(
+        isOpened = availability == EventDetailUi.Availability.Available,
+        modifier = Modifier.size(ItemIconDefaults.size),
+    )
 }
 
 @Preview
@@ -69,8 +94,12 @@ private fun PreviewOccupiedStatus() {
     MaterialTheme {
         Surface {
             Column {
-                OccupiedStatus(isOccupied = true, shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1))
-                OccupiedStatus(isOccupied = false, shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1))
+                EventDetailUi.Availability.entries.forEach {
+                    OccupiedStatus(
+                        availability = it,
+                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+                    )
+                }
             }
         }
     }
@@ -78,13 +107,43 @@ private fun PreviewOccupiedStatus() {
 
 @Preview
 @Composable
-private fun PreviewSwitch() {
+private fun PreviewOccupiedStatusEditable() {
     MaterialTheme {
         Surface {
             Column {
-                OccupiedStatusSwitch(checked = { true }, onCheckedChange = {}, shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2))
-                OccupiedStatusSwitch(checked = { false }, onCheckedChange = {}, shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2))
+                OccupiedStatusEditable(
+                    isOccupied = { true },
+                    onSelect = {},
+                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+                )
+                OccupiedStatusEditable(
+                    isOccupied = { false },
+                    onSelect = {},
+                    shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+                )
             }
+        }
+    }
+}
+
+/** Run it in interactive mode to see the briefcase animate as the slot keeps toggling. */
+@Preview
+@Composable
+private fun PreviewOccupiedStatusEditableAnimation() {
+    var isOccupied by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1_500.milliseconds)
+            isOccupied = !isOccupied
+        }
+    }
+    MaterialTheme {
+        Surface {
+            OccupiedStatusEditable(
+                isOccupied = { isOccupied },
+                onSelect = { isOccupied = it },
+                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            )
         }
     }
 }

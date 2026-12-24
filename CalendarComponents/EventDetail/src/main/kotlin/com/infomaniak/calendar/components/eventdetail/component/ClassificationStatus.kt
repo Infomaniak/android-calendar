@@ -18,6 +18,7 @@
 package com.infomaniak.calendar.components.eventdetail.component
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
@@ -25,15 +26,22 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.infomaniak.calendar.components.eventdetail.component.items.ItemIcon
-import com.infomaniak.calendar.components.eventdetail.component.items.SegmentedListItemSwitch
+import com.infomaniak.calendar.components.eventdetail.component.animatedicon.BouncyLock
+import com.infomaniak.calendar.components.eventdetail.component.items.DialogSelector
+import com.infomaniak.calendar.components.eventdetail.component.items.ItemIconDefaults
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
-import com.infomaniak.designsystem.icons.EsdsIcons
-import com.infomaniak.designsystem.icons.symbols.Lock
+import com.infomaniak.calendar.components.resources.R
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 internal fun ClassificationStatus(
@@ -42,8 +50,9 @@ internal fun ClassificationStatus(
     modifier: Modifier = Modifier,
 ) {
     SegmentedListItem(
-        content = { Text(text = stringResource(classification.label)) },
-        leadingContent = { ClassificationIcon() },
+        content = { Text(text = stringResource(R.string.visibilityLabel)) },
+        leadingContent = { ClassificationIcon(classification) },
+        trailingContent = { Text(text = stringResource(classification.label), style = MaterialTheme.typography.labelLarge) },
         colors = CustomColors.EventFormItemColors,
         shapes = shapes,
         modifier = modifier,
@@ -51,26 +60,32 @@ internal fun ClassificationStatus(
 }
 
 @Composable
-internal fun ClassificationStatusSwitch(
-    checked: () -> Boolean,
-    onCheckedChange: (isChecked: Boolean) -> Unit,
+internal fun ClassificationStatusEditable(
+    isPublic: () -> Boolean,
+    onSelect: (isPublic: Boolean) -> Unit,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
 ) {
-    SegmentedListItemSwitch(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
+    val classification = if (isPublic()) EventDetailUi.Classification.Public else EventDetailUi.Classification.Private
+
+    DialogSelector(
+        title = stringResource(R.string.visibilityLabel),
+        options = EventDetailUi.Classification.entries,
+        selectedOption = classification,
+        optionLabel = { it.label },
+        onSelect = { onSelect(it == EventDetailUi.Classification.Public) },
+        leadingContent = { ClassificationIcon(classification) },
         shapes = shapes,
         modifier = modifier,
-        leadingContent = { ClassificationIcon() },
-    ) {
-        Text(text = stringResource(EventDetailUi.Classification.Public.label))
-    }
+    )
 }
 
 @Composable
-private fun ClassificationIcon() {
-    ItemIcon(EsdsIcons.Lock)
+private fun ClassificationIcon(classification: EventDetailUi.Classification) {
+    BouncyLock(
+        isUnlocked = classification == EventDetailUi.Classification.Public,
+        modifier = Modifier.size(ItemIconDefaults.size),
+    )
 }
 
 @Preview
@@ -92,21 +107,43 @@ private fun PreviewClassificationStatus() {
 
 @Preview
 @Composable
-private fun PreviewClassificationStatusSwitch() {
+private fun PreviewClassificationStatusEditable() {
     MaterialTheme {
         Surface {
             Column {
-                ClassificationStatusSwitch(
-                    checked = { true },
-                    onCheckedChange = {},
+                ClassificationStatusEditable(
+                    isPublic = { true },
+                    onSelect = {},
                     shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
                 )
-                ClassificationStatusSwitch(
-                    checked = { false },
-                    onCheckedChange = {},
+                ClassificationStatusEditable(
+                    isPublic = { false },
+                    onSelect = {},
                     shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
                 )
             }
+        }
+    }
+}
+
+/** Run it in interactive mode to see the lock animate as the visibility keeps toggling. */
+@Preview
+@Composable
+private fun PreviewClassificationStatusEditableAnimation() {
+    var isPublic by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1_500.milliseconds)
+            isPublic = !isPublic
+        }
+    }
+    MaterialTheme {
+        Surface {
+            ClassificationStatusEditable(
+                isPublic = { isPublic },
+                onSelect = { isPublic = it },
+                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            )
         }
     }
 }

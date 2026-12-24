@@ -135,6 +135,7 @@
     <string name="sectionCalendarHeader">Calendario</string>
     <string name="sectionOrganizerHeader">Organizzatore</string>
     <string name="shareLabel">Condividi</string>
+    <string name="slotLabel">Fascia oraria</string>
     <string name="startLabel">Inizio</string>
     <string name="statusAcceptedLabel">Accettato</string>
     <string name="statusDeclinedLabel">Rifiutato</string>
@@ -154,6 +155,7 @@
         <item quantity="one">minuto</item>
         <item quantity="other">minuti</item>
     </plurals>
+    <string name="visibilityLabel">Visibilità</string>
     <plurals name="weekAmount">
         <item quantity="one">%d settimana</item>
         <item quantity="other">%d settimane</item>
