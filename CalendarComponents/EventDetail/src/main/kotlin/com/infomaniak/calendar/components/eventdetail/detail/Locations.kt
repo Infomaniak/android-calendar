@@ -18,6 +18,10 @@
 package com.infomaniak.calendar.components.eventdetail.detail
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -54,10 +58,7 @@ internal fun SectionScope.locations(
     item(isVisible = isRoom) { shapes ->
         val room = rememberLastNonNull(currentLocation as? LocationUi.Room)
 
-        AnimatedVisibility(
-            visible = isRoom,
-            modifier = modifier,
-        ) {
+        AnimatedLocation(visible = isRoom, modifier = modifier) {
             room?.let {
                 RoomEditable(
                     room = it,
@@ -76,7 +77,7 @@ internal fun SectionScope.locations(
         val room = rememberLastNonNull(currentLocation as? LocationUi.Room)
         val address = room?.address?.takeIf { it.isNotBlank() }
 
-        AnimatedVisibility(visible = isAddressVisible) {
+        AnimatedLocation(visible = isAddressVisible) {
             address?.let {
                 PlaceEditable(
                     name = it,
@@ -94,7 +95,7 @@ internal fun SectionScope.locations(
         val currentLocation = location()
         val place = rememberLastNonNull(currentLocation as? LocationUi.Place)
 
-        AnimatedVisibility(visible = isPlace) {
+        AnimatedLocation(visible = isPlace) {
             place?.let {
                 PlaceButtonEditable(
                     name = it.name,
@@ -110,7 +111,7 @@ internal fun SectionScope.locations(
 
     val hasLocation = currentLocation == null
     item(isVisible = hasLocation) { shapes ->
-        AnimatedVisibility(visible = hasLocation) {
+        AnimatedLocation(visible = hasLocation) {
             ClickableItem(
                 text = stringResource(R.string.locationOrRoomLabel),
                 shapes = shapes,
@@ -118,6 +119,19 @@ internal fun SectionScope.locations(
                 onClick = onClick,
             )
         }
+    }
+}
+
+/** Only animates the height: outside a ColumnScope, [AnimatedVisibility] shrinks the width too by default. */
+@Composable
+private fun AnimatedLocation(visible: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut(),
+    ) {
+        content()
     }
 }
 
