@@ -210,7 +210,7 @@ object FormInitializer {
                 ?: KMeetUrlState.Empty,
             descriptionTextState = TextFieldState(description.orEmpty()),
             reminders = reminders,
-            isOccupied = isOccupied,
+            isOccupied = availability == EventDetailUi.Availability.Occupied,
             isPublic = classification == EventDetailUi.Classification.Public,
             calendars = calendars,
         )
