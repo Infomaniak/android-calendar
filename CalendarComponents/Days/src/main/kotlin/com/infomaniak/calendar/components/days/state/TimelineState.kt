@@ -18,6 +18,7 @@
 package com.infomaniak.calendar.components.days.state
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -26,8 +27,10 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -35,9 +38,14 @@ import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.days.TimelineDefaults
 import com.infomaniak.calendar.components.days.model.HOURS_PER_DAY
 import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filterNot
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.datetime.LocalDate
 import kotlin.math.roundToInt
 
 /** The hour a day opens on: early enough to have the morning in view, late enough to skip the night. */
@@ -81,6 +89,21 @@ fun rememberDayTimelineState(
     return state
 }
 
+/** Centres the time [TimelineState.requestCenterOn] asks for once [pagerState] has settled on the page of its date. */
+@Composable
+internal fun CenterOnRequestedTime(state: TimelineState, pagerState: PagerState, pageOf: (LocalDate) -> Int) {
+    val currentPageOf by rememberUpdatedState(pageOf)
+    val density = LocalDensity.current
+
+    LaunchedEffect(state, pagerState, density) {
+        snapshotFlow {
+            state.requestedCenter?.takeIf { !pagerState.isScrollInProgress && pagerState.settledPage == currentPageOf(it.date) }
+        }
+            .filterNotNull()
+            .collect { state.centerOnRequestedTime(density) }
+    }
+}
+
 /**
  * Stores the zoom level the user leaves the day view on.
  *
@@ -119,6 +142,10 @@ class TimelineState(initialHourHeight: Dp, val scrollState: ScrollState) {
     internal var padding: TimelinePadding = TimelinePadding()
 
     internal var hasScrollRequest: Boolean = false
+        private set
+
+    /** The time to centre once the pager showing the timeline has settled on its date, set by [requestCenterOn]. */
+    internal var requestedCenter: TimeOnDate? by mutableStateOf(null)
         private set
 
     var hourHeight: Dp
@@ -182,12 +209,21 @@ class TimelineState(initialHourHeight: Dp, val scrollState: ScrollState) {
     }
 
     /**
-     * Animates the timeline so [minuteOfDay] sits in the middle of the part of the viewport left clear by the host's
-     * overlays, as far as the day's ends allow. Waits for the timeline to be measured if it isn't yet.
+     * Asks the timeline to centre [minuteOfDay] in the part of the viewport left clear by the host's overlays, as far as
+     * the day's ends allow, once the pager showing it has settled on the page of [date].
      */
-    suspend fun animateScrollToCenter(minuteOfDay: Int, density: Density) {
+    fun requestCenterOn(date: LocalDate, minuteOfDay: Int) {
         hasScrollRequest = true
+        requestedCenter = TimeOnDate(date, minuteOfDay)
+    }
+
+    internal suspend fun centerOnRequestedTime(density: Density) {
+        val minuteOfDay = requestedCenter?.minuteOfDay ?: return
+        requestedCenter = null
+
         snapshotFlow { scrollState.viewportSize }.first { it > 0 }
+        // Lets the settled page's header, part of the padding, be measured and applied.
+        withFrameNanos {}
 
         val target = with(density) {
             val lineY = (padding.gridTop + verticalOffsetOf(minuteOfDay)).toPx()
@@ -195,7 +231,12 @@ class TimelineState(initialHourHeight: Dp, val scrollState: ScrollState) {
             lineY - padding.visibleTop.toPx() - visibleHeight / 2
         }
 
-        scrollState.animateScrollTo(target.roundToInt().coerceIn(0, scrollState.maxValue))
+        try {
+            scrollState.animateScrollTo(target.roundToInt().coerceIn(0, scrollState.maxValue))
+        } catch (e: CancellationException) {
+            // A user gesture interrupting the scroll is no reason to stop handling the next requests.
+            currentCoroutineContext().ensureActive()
+        }
     }
 
     private fun Dp.coerceToAllowedRange(): Dp {
@@ -209,6 +250,9 @@ class TimelineState(initialHourHeight: Dp, val scrollState: ScrollState) {
  */
 @Immutable
 internal data class PinchAnchor(val hourOfDay: Float, val viewportY: Float)
+
+@Immutable
+internal data class TimeOnDate(val date: LocalDate, val minuteOfDay: Int)
 
 /**
  * @param gridTop Distance from the top of the scrolled content to the first hour line.

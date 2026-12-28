@@ -19,13 +19,10 @@ package com.infomaniak.calendar.ui.effects
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalDensity
 import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
 import com.infomaniak.calendar.components.foundation.state.VisibleDayState
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
@@ -36,26 +33,23 @@ import kotlin.time.Clock
 @Composable
 fun ApplyJumpRequests(visibleDayState: VisibleDayState) {
     LaunchedEffect(visibleDayState) {
-        for (request in visibleDayState.jumpCommand) visibleDayState.updateVisibleDate(request.date)
+        for (date in visibleDayState.jumpCommand) visibleDayState.updateVisibleDate(date)
     }
 }
 
-/** Like [ApplyJumpRequests], also centring [timelineState] on the current time when asked to. */
+/**
+ * Like [ApplyJumpRequests], also asking [timelineState] to centre the current time when asked to. The timeline does it
+ * once its pager has reached the day.
+ */
 @Composable
 fun ApplyJumpRequests(visibleDayState: VisibleDayState, timelineState: TimelineState) {
+    ApplyJumpRequests(visibleDayState)
+
     val timeZone = LocalTimeZone.current
-    val density = LocalDensity.current
-
-    LaunchedEffect(visibleDayState, timelineState, timeZone, density) {
-        var centering: Job? = null
-        for (request in visibleDayState.jumpCommand) {
-            visibleDayState.updateVisibleDate(request.date)
-            if (!request.toCurrentTime) continue
-
+    LaunchedEffect(visibleDayState, timelineState, timeZone) {
+        for (date in visibleDayState.currentTimeCommand) {
             val now = Clock.System.now().toLocalDateTime(timeZone).time
-            centering?.cancel()
-            // In its own job, so a user gesture interrupting the scroll doesn't stop the requests from being handled.
-            centering = launch { timelineState.animateScrollToCenter(now.hour * MINUTES_PER_HOUR + now.minute, density) }
+            timelineState.requestCenterOn(date, now.hour * MINUTES_PER_HOUR + now.minute)
         }
     }
 }

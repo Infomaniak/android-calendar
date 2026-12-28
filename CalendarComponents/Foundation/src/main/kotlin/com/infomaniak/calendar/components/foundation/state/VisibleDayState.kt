@@ -19,7 +19,6 @@ package com.infomaniak.calendar.components.foundation.state
 
 import android.annotation.SuppressLint
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -42,20 +41,27 @@ fun rememberVisibleDayState(
 class VisibleDayState(private val _visibleDate: MutableState<LocalDate>) {
     val visibleDate by _visibleDate
 
-    private val _jumpCommand = Channel<JumpRequest>(Channel.CONFLATED)
-    val jumpCommand: ReceiveChannel<JumpRequest> = _jumpCommand
+    private val _jumpCommand = Channel<LocalDate>(Channel.CONFLATED)
+    val jumpCommand: ReceiveChannel<LocalDate> = _jumpCommand
+
+    private val _currentTimeCommand = Channel<LocalDate>(Channel.CONFLATED)
+
+    /**
+     * The days on which the current time was asked for by [jumpToNow]. Only views showing the hours of the day read it,
+     * so a request made while navigating to one of them waits for it.
+     */
+    val currentTimeCommand: ReceiveChannel<LocalDate> = _currentTimeCommand
 
     fun updateVisibleDate(date: LocalDate) {
         _visibleDate.value = date
     }
 
     /** Requests navigation; the content reports the date it actually reaches. */
-    fun jumpTo(date: LocalDate) = _jumpCommand.trySend(JumpRequest(date, toCurrentTime = false))
+    fun jumpTo(date: LocalDate) = _jumpCommand.trySend(date)
 
-    /** Like [jumpTo] on [today], also bringing the current time into view in views showing the hours of the day. */
-    fun jumpToNow(today: LocalDate) = _jumpCommand.trySend(JumpRequest(today, toCurrentTime = true))
+    /** Like [jumpTo] on [today], also bringing the current time into view. Only for views showing the hours of the day. */
+    fun jumpToNow(today: LocalDate) {
+        jumpTo(today)
+        _currentTimeCommand.trySend(today)
+    }
 }
-
-/** A request to show [date], centred on the current time in views showing the hours of the day when [toCurrentTime]. */
-@Immutable
-data class JumpRequest(val date: LocalDate, val toCurrentTime: Boolean)
