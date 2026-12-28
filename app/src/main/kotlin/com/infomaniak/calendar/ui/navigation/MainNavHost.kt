@@ -390,7 +390,7 @@ private fun sceneDecoratorStrategies(
                         onCalendarViewSelected(destination)
                         backStack.replaceRoot(destination)
                     },
-                    onCurrentDayClicked = { visibleDayState?.jumpTo(today) },
+                    onCurrentDayClicked = { visibleDayState?.jumpToNow(today) },
                     currentDestination = { backStack.getLastCalendarView() },
                     floatingActionButton = {
                         CalendarFab(

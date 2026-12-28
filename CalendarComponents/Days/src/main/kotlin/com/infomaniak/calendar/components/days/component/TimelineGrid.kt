@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -54,6 +55,7 @@ import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
 import com.infomaniak.calendar.components.days.model.MinuteSpan
 import com.infomaniak.calendar.components.days.model.timeOfDay
 import com.infomaniak.calendar.components.days.state.TimelineState
+import com.infomaniak.calendar.components.days.state.TimelinePadding
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
 import com.infomaniak.calendar.components.foundation.theme.ComponentColors
 import com.infomaniak.calendar.components.foundation.theme.Dimens
@@ -93,12 +95,21 @@ internal fun Modifier.verticalTimelineScroll(
     contentPadding: PaddingValues,
     overscrollEffect: OverscrollEffect? = rememberOverscrollEffect(),
     enabled: Boolean = true,
-): Modifier = this
-    .verticalScroll(state.scrollState, overscrollEffect, enabled = enabled && !state.isPinching)
-    .padding(
-        top = HourLabelOverhang + contentPadding.calculateTopPadding(),
-        bottom = HourLabelOverhang + contentPadding.calculateBottomPadding(),
+): Modifier {
+    val padding = TimelinePadding(
+        gridTop = HourLabelOverhang + contentPadding.calculateTopPadding(),
+        visibleTop = contentPadding.calculateTopPadding(),
+        visibleBottom = contentPadding.calculateBottomPadding(),
     )
+    SideEffect { state.padding = padding }
+
+    return this
+        .verticalScroll(state.scrollState, overscrollEffect, enabled = enabled && !state.isPinching)
+        .padding(
+            top = padding.gridTop,
+            bottom = HourLabelOverhang + contentPadding.calculateBottomPadding(),
+        )
+}
 
 /**
  * A line at every hour, across the whole width it is given. Midnight is drawn again at the bottom so the grid closes on a line.

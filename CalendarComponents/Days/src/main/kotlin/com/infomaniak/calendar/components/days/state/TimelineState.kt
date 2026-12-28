@@ -31,12 +31,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.days.TimelineDefaults
 import com.infomaniak.calendar.components.days.model.HOURS_PER_DAY
 import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.first
+import kotlin.math.roundToInt
 
 /** The hour a day opens on: early enough to have the morning in view, late enough to skip the night. */
 private const val INITIAL_VISIBLE_HOUR = 8
@@ -63,6 +65,8 @@ fun rememberDayTimelineState(
 
         // Scrolling before the timeline has been measured would be clamped to a scroll range of zero.
         snapshotFlow { scrollState.maxValue }.first { it > 0 }
+        // A request to show the current time, made while the timeline was being opened, wins over the opening hour.
+        if (state.hasScrollRequest) return@LaunchedEffect
         state.scrollToMinuteOfDay(INITIAL_VISIBLE_HOUR * MINUTES_PER_HOUR, density)
     }
 
@@ -110,6 +114,12 @@ class TimelineState(initialHourHeight: Dp, val scrollState: ScrollState) {
 
     /** The anchor of the zoom that is still waiting for the timeline to be measured at its new height. */
     private var heldAnchor: PinchAnchor? = null
+
+    /** Where the grid sits in the scrolled content, set by the timeline's scroll modifier. */
+    internal var padding: TimelinePadding = TimelinePadding()
+
+    internal var hasScrollRequest: Boolean = false
+        private set
 
     var hourHeight: Dp
         get() = clampedHourHeight
@@ -171,6 +181,23 @@ class TimelineState(initialHourHeight: Dp, val scrollState: ScrollState) {
         scrollState.scrollTo(with(density) { target.roundToPx() }.coerceAtLeast(0))
     }
 
+    /**
+     * Animates the timeline so [minuteOfDay] sits in the middle of the part of the viewport left clear by the host's
+     * overlays, as far as the day's ends allow. Waits for the timeline to be measured if it isn't yet.
+     */
+    suspend fun animateScrollToCenter(minuteOfDay: Int, density: Density) {
+        hasScrollRequest = true
+        snapshotFlow { scrollState.viewportSize }.first { it > 0 }
+
+        val target = with(density) {
+            val lineY = (padding.gridTop + verticalOffsetOf(minuteOfDay)).toPx()
+            val visibleHeight = scrollState.viewportSize - (padding.visibleTop + padding.visibleBottom).toPx()
+            lineY - padding.visibleTop.toPx() - visibleHeight / 2
+        }
+
+        scrollState.animateScrollTo(target.roundToInt().coerceIn(0, scrollState.maxValue))
+    }
+
     private fun Dp.coerceToAllowedRange(): Dp {
         return coerceIn(TimelineDefaults.MinHourHeight, TimelineDefaults.MaxHourHeight)
     }
@@ -182,3 +209,11 @@ class TimelineState(initialHourHeight: Dp, val scrollState: ScrollState) {
  */
 @Immutable
 internal data class PinchAnchor(val hourOfDay: Float, val viewportY: Float)
+
+/**
+ * @param gridTop Distance from the top of the scrolled content to the first hour line.
+ * @param visibleTop Height of the viewport's top covered by the host's overlays.
+ * @param visibleBottom Height of the viewport's bottom covered by the host's overlays.
+ */
+@Immutable
+internal data class TimelinePadding(val gridTop: Dp = 0.dp, val visibleTop: Dp = 0.dp, val visibleBottom: Dp = 0.dp)

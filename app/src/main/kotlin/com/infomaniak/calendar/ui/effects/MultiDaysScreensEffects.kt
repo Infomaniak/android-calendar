@@ -19,8 +19,15 @@ package com.infomaniak.calendar.ui.effects
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalDensity
+import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
+import com.infomaniak.calendar.components.days.state.TimelineState
+import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
 import com.infomaniak.calendar.components.foundation.state.VisibleDayState
-
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 
 /**
  * Turns a jump request, such as tapping a day in the calendar, into a change of visible date. The
@@ -29,6 +36,26 @@ import com.infomaniak.calendar.components.foundation.state.VisibleDayState
 @Composable
 fun ApplyJumpRequests(visibleDayState: VisibleDayState) {
     LaunchedEffect(visibleDayState) {
-        for (date in visibleDayState.jumpCommand) visibleDayState.updateVisibleDate(date)
+        for (request in visibleDayState.jumpCommand) visibleDayState.updateVisibleDate(request.date)
+    }
+}
+
+/** Like [ApplyJumpRequests], also centring [timelineState] on the current time when asked to. */
+@Composable
+fun ApplyJumpRequests(visibleDayState: VisibleDayState, timelineState: TimelineState) {
+    val timeZone = LocalTimeZone.current
+    val density = LocalDensity.current
+
+    LaunchedEffect(visibleDayState, timelineState, timeZone, density) {
+        var centering: Job? = null
+        for (request in visibleDayState.jumpCommand) {
+            visibleDayState.updateVisibleDate(request.date)
+            if (!request.toCurrentTime) continue
+
+            val now = Clock.System.now().toLocalDateTime(timeZone).time
+            centering?.cancel()
+            // In its own job, so a user gesture interrupting the scroll doesn't stop the requests from being handled.
+            centering = launch { timelineState.animateScrollToCenter(now.hour * MINUTES_PER_HOUR + now.minute, density) }
+        }
     }
 }

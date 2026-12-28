@@ -26,10 +26,10 @@ import com.infomaniak.calendar.components.planning.PlanningTimeline
 @Composable
 fun ProcessJumpRequests(lazyListState: LazyListState, visibleDayState: VisibleDayState, timeline: PlanningTimeline) {
     LaunchedEffect(visibleDayState) {
-        for (date in visibleDayState.jumpCommand) {
+        for (request in visibleDayState.jumpCommand) {
             // Swallow CancellationException thrown when a user gesture interrupts the programmatic scroll.
             runCatching {
-                lazyListState.scrollToItem(timeline.indexOf(date))
+                lazyListState.scrollToItem(timeline.indexOf(request.date))
             }
         }
     }

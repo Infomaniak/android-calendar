@@ -48,7 +48,7 @@ fun rememberTimelineScreenState(data: TimelineData): TimelineScreenState? {
         onHourHeightSaveRequest = data::saveHourHeight,
     )
 
-    ApplyJumpRequests(visibleDayState)
+    ApplyJumpRequests(visibleDayState, timelineState)
 
     return remember(data, visibleDayState, timelineState) {
         TimelineScreenState(

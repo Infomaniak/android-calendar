@@ -238,7 +238,7 @@ private fun NavBackStack<NavDestination>.navigateTo(
         PendingDestination.Today -> {
             // A day view composed anew starts on the visible date, one already shown jumps to it
             visibleDayState.updateVisibleDate(today)
-            visibleDayState.jumpTo(today)
+            visibleDayState.jumpToNow(today)
             onCalendarViewSelected(NavDestination.CalendarView.Day)
             replaceRoot(NavDestination.CalendarView.Day)
         }

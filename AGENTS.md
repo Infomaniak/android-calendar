@@ -119,6 +119,8 @@ standard row icons across font scales. Preserve its design-system icon size, bou
 The group is intentionally **self-contained**: no dependency on `:app`, no DI framework, no KMP types leaking in.
 Dates and times are shown in `LocalTimeZone` (provided by the host), never in `TimeZone.currentSystemDefault()` outside previews.
 `VisibleDayState` lives in `Foundation`: date jumps request navigation, and the content reports the date it reaches.
+Its `jumpToNow` (the toolbar's today button, the widget) also asks the hour grids to centre the current time, through
+`TimelineState.animateScrollToCenter`, which keeps it clear of the host's overlays (the timeline's `contentPadding`).
 It wraps mutable Compose state, so hosts can share the same date with their ViewModels.
 `ExpandableCalendar` accepts this state or explicit date/click callbacks; expansion state stays independent.
 Its optional `visibleDates` draws the days a host's view shows (the 3-day view's days, the week view's whole week) as
