@@ -18,7 +18,10 @@
 package com.infomaniak.calendar.ui.screen.accounts
 
 import android.app.Activity
+import android.content.Context
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -87,16 +90,18 @@ fun AccountActionsScreen(
         user = user,
         onBack = goBack,
         removeUser = { accountsViewModel.removeUser(user.id) },
-        deleteAccount = {
-            WebViewActivity.startActivity(
-                context = context,
-                url = TERMINATE_ACCOUNT_FULL_URL,
-                headers = mapOf("Authorization" to "Bearer ${user.apiToken.accessToken}"),
-                urlToQuit = URL_REDIRECT_SUCCESSFUL_ACCOUNT_DELETION,
-                activityResultLauncher = accountDeletionLauncher,
-            )
-        },
+        deleteAccount = { openAccountDeletion(context, user, accountDeletionLauncher) },
         modifier = modifier,
+    )
+}
+
+private fun openAccountDeletion(context: Context, user: User, launcher: ActivityResultLauncher<Intent>) {
+    WebViewActivity.startActivity(
+        context = context,
+        url = TERMINATE_ACCOUNT_FULL_URL,
+        headers = mapOf("Authorization" to "Bearer ${user.apiToken.accessToken}"),
+        urlToQuit = URL_REDIRECT_SUCCESSFUL_ACCOUNT_DELETION,
+        activityResultLauncher = launcher,
     )
 }
 
