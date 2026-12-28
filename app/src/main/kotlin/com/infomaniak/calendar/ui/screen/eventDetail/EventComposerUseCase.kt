@@ -59,7 +59,10 @@ class EventComposerUseCase @Inject constructor(
     suspend fun createEvent(eventDraft: EventDraft): SaveEventResult {
         return runCatching {
             val defaultOrganizer = eventDraft.typedCalendarId.toOrganizer()
-            calendarManager.createEvent(eventDraft.toNewEventEditData(defaultOrganizer, calendarManager::meetRoomOf))
+            calendarManager.createEvent(
+                eventDraft.toNewEventEditData(defaultOrganizer, calendarManager::meetRoomOf),
+                notifyAttendees = true,
+            )
 
             calendarDataValues.saveLastUsedCalendar(eventDraft)
 
@@ -79,6 +82,7 @@ class EventComposerUseCase @Inject constructor(
                     defaultOrganizer = eventDraft.typedCalendarId.toOrganizer(),
                     meetRoomOf = calendarManager::meetRoomOf,
                 ),
+                notifyAttendees = true,
             )
 
             calendarDataValues.saveLastUsedCalendar(eventDraft)
@@ -101,6 +105,7 @@ class EventComposerUseCase @Inject constructor(
                     attendeesUpdatePayload = attendeesUpdatePayload,
                     defaultOrganizer = attendeesUpdatePayload.calendarId.toOrganizer(),
                 ),
+                notifyAttendees = true,
             )
 
             SaveEventResult.Success

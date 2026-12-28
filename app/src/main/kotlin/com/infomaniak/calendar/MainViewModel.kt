@@ -23,8 +23,8 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.infomaniak.calendar.components.foundation.manager.AvatarFinder
-import com.infomaniak.calendar.data.CalendarDataValues
 import com.infomaniak.calendar.components.foundation.models.WeekNumbering
+import com.infomaniak.calendar.data.CalendarDataValues
 import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.calendar.manager.AppAvatarFinder
 import com.infomaniak.calendar.manager.BackgroundEventComposer
@@ -85,13 +85,15 @@ class MainViewModel(
     init {
         val dateBeforeRestore = visibleDate.value
         visibleDateManager.bindTo(savedStateHandle)
-        // The account observer may have preloaded around the default date before the saved one was restored.
-        if (visibleDate.value != dateBeforeRestore) {
-            viewModelScope.launch { syncEventsManager.loadCurrentMonths(visibleDate.value) }
+        val restoredDate = visibleDate.value
+        if (restoredDate != dateBeforeRestore) {
+            viewModelScope.launch { syncEventsManager.loadCurrentMonthsIfRestoredDateMissed(restoredDate) }
         }
     }
 
-    fun syncEvents() = syncEventsManager.requestSync()
+    fun syncEvents() {
+        viewModelScope.launch { syncEventsManager.requestSync() }
+    }
 
     fun saveCalendarView(calendarView: NavDestination.CalendarView) {
         viewModelScope.launch { calendarDataValues.lastCalendarView.setValue(calendarView) }

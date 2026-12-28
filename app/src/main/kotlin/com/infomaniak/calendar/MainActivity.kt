@@ -95,6 +95,8 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen().setKeepOnScreenCondition { !isReadyToShow() }
         super.onCreate(savedInstanceState)
+        // Restore the visible date before onStart queues the first foreground synchronization.
+        val restoredMainViewModel = mainViewModel
         if (savedInstanceState == null) {
             handleDestinationIntent(intent)
         } else {
@@ -108,7 +110,7 @@ class MainActivity : AppCompatActivity() {
             val isDarkTheme = isSystemInDarkTheme()
             LaunchedEffect(isDarkTheme) { adaptSystemBarsToTheme(isDarkTheme) }
 
-            val currentUiState by mainViewModel.uiState.collectAsStateWithLifecycle()
+            val currentUiState by restoredMainViewModel.uiState.collectAsStateWithLifecycle()
 
             when (val uiState = currentUiState) {
                 MainUiState.Loading -> Unit // Covered by the splash screen
@@ -121,7 +123,7 @@ class MainActivity : AppCompatActivity() {
                     twoFactorAuthManager = appGraph.twoFactorAuthManager,
                     pendingDestination = pendingDestination.value,
                     onClearPendingDestination = { pendingDestination.value = null },
-                    onCalendarViewSelected = mainViewModel::saveCalendarView,
+                    onCalendarViewSelected = restoredMainViewModel::saveCalendarView,
                 )
             }
         }

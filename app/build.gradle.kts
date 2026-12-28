@@ -55,6 +55,8 @@ android {
             localeFilters += listOf("en", "de", "es", "fr", "it", "da", "el", "fi", "nb", "nl", "pl", "pt", "sv")
             generateLocaleConfig = true
         }
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildFeatures {
@@ -219,6 +221,8 @@ dependencies {
     debugImplementation(libs.androidx.glance.appwidget.preview)
 
     testImplementation(core.junit)
+    testImplementation(core.robolectric)
+    testImplementation(core.androidx.work.testing)
     testImplementation(core.kotlinx.coroutines.test)
     androidTestImplementation(platform(core.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
