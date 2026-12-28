@@ -44,13 +44,13 @@ import com.infomaniak.designsystem.icons.symbols.ChevronsUpDown
 @Composable
 internal fun DropDownItem(
     content: @Composable () -> Unit,
-    trailingContent: @Composable RowScope.() -> Unit,
     onClick: () -> Unit,
     itemCount: Int,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = ListItemDefaults.ContentPadding,
     leadingContent: (@Composable () -> Unit)? = null,
+    trailingContent: @Composable RowScope.() -> Unit = {},
 ) {
     SegmentedListItemClickable(
         onClick = onClick,
