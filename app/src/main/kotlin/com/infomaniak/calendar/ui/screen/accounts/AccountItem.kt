@@ -49,6 +49,20 @@ import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.ChevronRight
 
 @Composable
+fun AccountItem(
+    user: User,
+    shapes: ListItemShapes,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    if (onClick != null) {
+        AccountClickableItem(user = user, shapes = shapes, onClick = onClick, modifier = modifier)
+    } else {
+        AccountInformationItem(user = user, shapes = shapes, modifier = modifier)
+    }
+}
+
+@Composable
 fun AccountClickableItem(
     user: User,
     shapes: ListItemShapes,
@@ -123,9 +137,9 @@ private fun AccountItemsPreview() {
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 modifier = Modifier.padding(EsdsTheme.spacing.md),
             ) {
-                AccountInformationItem(user = dummyUserOf(1, "John", "Doe"), shapes = SettingShape.Single)
-                AccountClickableItem(user = dummyUserOf(2, "Jane", "Doe"), shapes = SettingShape.First, onClick = {})
-                AccountClickableItem(user = dummyUserOf(3, "Team", "Studio"), shapes = SettingShape.Last, onClick = {})
+                AccountItem(user = dummyUserOf(1, "John", "Doe"), shapes = SettingShape.Single)
+                AccountItem(user = dummyUserOf(2, "Jane", "Doe"), shapes = SettingShape.First, onClick = {})
+                AccountItem(user = dummyUserOf(3, "Team", "Studio"), shapes = SettingShape.Last, onClick = {})
             }
         }
     }

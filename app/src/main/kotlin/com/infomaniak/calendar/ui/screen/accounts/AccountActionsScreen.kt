@@ -112,7 +112,7 @@ private fun AccountsActionsScreen(
 
     SettingScaffold(title = user.displayName.toString(), goBack = onBack, modifier = modifier) {
         SettingSection {
-            AccountInformationItem(user = user, shapes = SettingShape.First)
+            AccountItem(user = user, shapes = SettingShape.First)
             SettingItemOpen(
                 shapes = SettingShape.Last,
                 text = stringResource(R.string.buttonDeleteAccount),

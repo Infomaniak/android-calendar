@@ -90,7 +90,7 @@ private fun AccountsListContent(
                 items = users,
                 key = { _, userCalendars -> userCalendars.user.id },
             ) { index, userCalendars ->
-                AccountClickableItem(
+                AccountItem(
                     user = userCalendars.user,
                     shapes = ListItemDefaults.segmentedShapes(index = index, count = users.size),
                     onClick = { onAccountClick(userCalendars.user.id) },
