@@ -20,7 +20,9 @@
     <string name="buttonAddAccount">Aggiungi un account</string>
     <string name="buttonAllEvents">Tutti gli eventi</string>
     <string name="buttonDeleteAccount">Elimina account</string>
+    <string name="buttonDoNotNotify">Non notificare</string>
     <string name="buttonLogOut">Esci</string>
+    <string name="buttonNotify">Notifica</string>
     <string name="buttonThisAndFollowingEvents">Questo evento e i successivi</string>
     <string name="buttonThisEvent">Questo evento</string>
     <string name="contentDescriptionBack">Indietro</string>
@@ -56,6 +58,7 @@
     <string name="notificationChannelEventRemindersTitle">Promemoria eventi</string>
     <string name="notificationDefaultDescription">Allarme evento</string>
     <string name="notificationDefaultEventTitle">Promemoria evento</string>
+    <string name="notifyAttendeesAlertTitle">Notifica agli invitati le modifiche apportate</string>
     <string name="onboardingFourSubtitle">Ora puoi accedere ai tuoi eventi da Calendar.</string>
     <string name="onboardingFourTitle">Tutto pronto</string>
     <string name="onboardingOneSubtitle">Consulta, crea e condividi i tuoi eventi dal tuo telefono, in totale riservatezza.</string>

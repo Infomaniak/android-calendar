@@ -20,7 +20,9 @@
     <string name="buttonAddAccount">Legg til en konto</string>
     <string name="buttonAllEvents">Alle hendelsene</string>
     <string name="buttonDeleteAccount">Slett konto</string>
+    <string name="buttonDoNotNotify">Ikke varsle</string>
     <string name="buttonLogOut">Logg ut</string>
+    <string name="buttonNotify">Varsle</string>
     <string name="buttonThisAndFollowingEvents">Denne og alle påfølgende hendelser</string>
     <string name="buttonThisEvent">Denne hendelsen</string>
     <string name="contentDescriptionBack">Tilbake</string>
@@ -56,6 +58,7 @@
     <string name="notificationChannelEventRemindersTitle">Hendelsespåminnelser</string>
     <string name="notificationDefaultDescription">Hendelsesvarsel</string>
     <string name="notificationDefaultEventTitle">Påminnelse om arrangement</string>
+    <string name="notifyAttendeesAlertTitle">Varsle deltakerne om endringene som er gjort</string>
     <string name="onboardingFourSubtitle">Du kan nå få tilgang til hendelsene dine fra Calendar.</string>
     <string name="onboardingFourTitle">Alt er klart</string>
     <string name="onboardingOneSubtitle">Se, opprett og del hendelsene dine fra telefonen, med full fortrolighet.</string>

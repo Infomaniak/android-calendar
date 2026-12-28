@@ -20,7 +20,9 @@
     <string name="buttonAddAccount">Add an account</string>
     <string name="buttonAllEvents">All the events</string>
     <string name="buttonDeleteAccount">Delete Account</string>
+    <string name="buttonDoNotNotify">Don’t notify</string>
     <string name="buttonLogOut">Log Out</string>
+    <string name="buttonNotify">Notify</string>
     <string name="buttonThisAndFollowingEvents">This and following events</string>
     <string name="buttonThisEvent">This event</string>
     <string name="contentDescriptionBack">Back</string>
@@ -56,6 +58,7 @@
     <string name="notificationChannelEventRemindersTitle">Event reminders</string>
     <string name="notificationDefaultDescription">Event Alert</string>
     <string name="notificationDefaultEventTitle">Event reminder</string>
+    <string name="notifyAttendeesAlertTitle">Notify attendees of the changes made</string>
     <string name="onboardingFourSubtitle">You can now access your events from Calendar.</string>
     <string name="onboardingFourTitle">You’re all set</string>
     <string name="onboardingOneSubtitle">View, create and share events from your phone, with complete privacy.</string>

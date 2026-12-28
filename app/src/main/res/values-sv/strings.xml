@@ -20,7 +20,9 @@
     <string name="buttonAddAccount">Lägg till ett konto</string>
     <string name="buttonAllEvents">Alla evenemang</string>
     <string name="buttonDeleteAccount">Ta bort konto</string>
+    <string name="buttonDoNotNotify">Informera inte</string>
     <string name="buttonLogOut">Logga ut</string>
+    <string name="buttonNotify">Informera</string>
     <string name="buttonThisAndFollowingEvents">Detta och alla följande evenemang</string>
     <string name="buttonThisEvent">Detta evenemang</string>
     <string name="contentDescriptionBack">Tillbaka</string>
@@ -56,6 +58,7 @@
     <string name="notificationChannelEventRemindersTitle">Evenemangspåminnelser</string>
     <string name="notificationDefaultDescription">Händelsevarning</string>
     <string name="notificationDefaultEventTitle">Evenemangspåminnelse</string>
+    <string name="notifyAttendeesAlertTitle">Informera deltagarna om de gjorda ändringarna</string>
     <string name="onboardingFourSubtitle">Du kan nu komma åt dina händelser från Calendar.</string>
     <string name="onboardingFourTitle">Allt är klart</string>
     <string name="onboardingOneSubtitle">Visa, skapa och dela dina händelser från din telefon, med full sekretess.</string>

@@ -20,7 +20,9 @@
     <string name="buttonAddAccount">Lisää tili</string>
     <string name="buttonAllEvents">Kaikki tapahtumat</string>
     <string name="buttonDeleteAccount">Poista tili</string>
+    <string name="buttonDoNotNotify">Älä ilmoita</string>
     <string name="buttonLogOut">Kirjaudu ulos</string>
+    <string name="buttonNotify">Ilmoita</string>
     <string name="buttonThisAndFollowingEvents">Tämä ja seuraavat tapahtumat</string>
     <string name="buttonThisEvent">Tämä tapahtuma</string>
     <string name="contentDescriptionBack">Takaisin</string>
@@ -56,6 +58,7 @@
     <string name="notificationChannelEventRemindersTitle">Tapahtumamuistutukset</string>
     <string name="notificationDefaultDescription">Tapahtumahälytys</string>
     <string name="notificationDefaultEventTitle">Tapahtumamuistutus</string>
+    <string name="notifyAttendeesAlertTitle">Ilmoita osallistujille tehdyistä muutoksista</string>
     <string name="onboardingFourSubtitle">Voit nyt käyttää tapahtumiasi Calendarista.</string>
     <string name="onboardingFourTitle">Kaikki on valmista</string>
     <string name="onboardingOneSubtitle">Katso, luo ja jaa tapahtumasi puhelimestasi täysin luottamuksellisesti.</string>

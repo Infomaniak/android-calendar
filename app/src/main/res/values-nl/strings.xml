@@ -20,7 +20,9 @@
     <string name="buttonAddAccount">Een account toevoegen</string>
     <string name="buttonAllEvents">Alle evenementen</string>
     <string name="buttonDeleteAccount">Account verwijderen</string>
+    <string name="buttonDoNotNotify">Niet informeren</string>
     <string name="buttonLogOut">Uitloggen</string>
+    <string name="buttonNotify">Informeren</string>
     <string name="buttonThisAndFollowingEvents">Dit en alle volgende evenementen</string>
     <string name="buttonThisEvent">Dit evenement</string>
     <string name="contentDescriptionBack">Terug</string>
@@ -56,6 +58,7 @@
     <string name="notificationChannelEventRemindersTitle">Herinneringen aan evenementen</string>
     <string name="notificationDefaultDescription">Gebeurteniswaarschuwing</string>
     <string name="notificationDefaultEventTitle">Gebeurtenisherinnering</string>
+    <string name="notifyAttendeesAlertTitle">Deelnemers op de hoogte stellen van de aangebrachte wijzigingen</string>
     <string name="onboardingFourSubtitle">Je hebt nu toegang tot je afspraken via Calendar.</string>
     <string name="onboardingFourTitle">Alles is klaar</string>
     <string name="onboardingOneSubtitle">Bekijk, maak en deel je afspraken vanaf je telefoon, met volledige privacy.</string>
