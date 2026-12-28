@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.utils
 
+import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.models.EventDraft
 import com.infomaniak.calendar.components.eventdetail.models.EventRecurrenceUi
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.AlarmListEdit
@@ -174,8 +175,8 @@ class EventDraftExtTest {
         kMeetUrl = null,
         description = null,
         reminders = emptyList(),
-        isOccupied = true,
-        isPublic = false,
+        availability = EventDetailUi.Availability.Occupied,
+        classification = EventDetailUi.Classification.Private,
     )
 
     private fun EventDraft.savedOver(timing: EventTiming): EventTiming = runBlocking {

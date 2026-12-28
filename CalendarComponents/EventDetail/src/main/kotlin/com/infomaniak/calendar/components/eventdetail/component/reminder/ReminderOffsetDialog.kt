@@ -17,15 +17,12 @@
  */
 package com.infomaniak.calendar.components.eventdetail.component.reminder
 
-import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.eventdetail.component.dialog.PresetAlertDialog
+import com.infomaniak.calendar.components.eventdetail.component.dialog.PresetDialogItem
 import com.infomaniak.calendar.components.eventdetail.models.ReminderPreset
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatReminderOffset
 import com.infomaniak.calendar.components.resources.R
@@ -39,17 +36,11 @@ internal fun ReminderOffsetDialog(
     onDismissRequest: () -> Unit,
 ) {
     PresetAlertDialog(onDismissRequest) {
-        val colors = ListItemDefaults.colors(containerColor = AlertDialogDefaults.containerColor)
-
         ReminderPreset.presetsFor(isAllDay).forEach { preset ->
-            ListItem(onClick = { onOffsetSelect(preset.offset) }, colors = colors) {
-                Text(preset.offset.formatReminderOffset(isAllDay))
-            }
+            PresetDialogItem(text = preset.offset.formatReminderOffset(isAllDay), onClick = { onOffsetSelect(preset.offset) })
         }
 
-        ListItem(onClick = onCustomClick, colors = colors) {
-            Text(stringResource(R.string.customAlarmLabel))
-        }
+        PresetDialogItem(text = stringResource(R.string.customAlarmLabel), onClick = onCustomClick)
     }
 }
 

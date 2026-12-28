@@ -135,6 +135,7 @@
     <string name="sectionCalendarHeader">Kalender</string>
     <string name="sectionOrganizerHeader">Arrangör</string>
     <string name="shareLabel">Dela</string>
+    <string name="slotLabel">Tidslucka</string>
     <string name="startLabel">Början</string>
     <string name="statusAcceptedLabel">Godkänt</string>
     <string name="statusDeclinedLabel">Avvisat</string>
@@ -154,6 +155,7 @@
         <item quantity="one">minut</item>
         <item quantity="other">minuter</item>
     </plurals>
+    <string name="visibilityLabel">Synlighet</string>
     <plurals name="weekAmount">
         <item quantity="one">%d vecka</item>
         <item quantity="other">%d veckor</item>

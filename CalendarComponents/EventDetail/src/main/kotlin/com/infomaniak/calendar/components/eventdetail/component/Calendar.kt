@@ -83,7 +83,7 @@ internal fun CalendarEditable(
     DropDownItem(
         onClick = { isDialogVisible = true },
         content = { Text(stringResource(id = R.string.sectionCalendarHeader)) },
-        symbol = EsdsIcons.Calendar,
+        leadingContent = { ItemIcon(EsdsIcons.Calendar) },
         trailingContent = {
             CalendarDot(selectedCalendar.color)
             Text(text = selectedCalendar.name, style = MaterialTheme.typography.labelLarge)

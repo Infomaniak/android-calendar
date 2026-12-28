@@ -25,15 +25,17 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.designsystem.core.theme.EsdsTheme
+import com.infomaniak.designsystem.icons.EsdsIcons
+import com.infomaniak.designsystem.icons.symbols.Check
 
 @Composable
 internal fun PresetAlertDialog(
@@ -57,11 +59,36 @@ internal fun PresetAlertDialog(
     }
 }
 
+/**
+ * A [PresetAlertDialog] option. Given [selected], it is selectable and highlighted with a check when selected; otherwise it is
+ * a plain action. We make selected nullable so TalkBack doesn't read it as "not selected" when none of the options will be
+ * selected (like in the case of a reminder option)
+ */
+@Composable
+internal fun PresetDialogItem(text: String, onClick: () -> Unit, selected: (() -> Boolean)? = null) {
+    val colors = ListItemDefaults.colors(containerColor = AlertDialogDefaults.containerColor)
+
+    if (selected == null) {
+        ListItem(onClick = onClick, colors = colors) { Text(text) }
+    } else {
+        val isSelected = selected()
+        ListItem(
+            selected = isSelected,
+            trailingContent = if (isSelected) ({ Icon(EsdsIcons.Check.Small, null) }) else null,
+            onClick = onClick,
+            colors = colors,
+        ) {
+            Text(text)
+        }
+    }
+}
+
 @Preview(showSystemUi = true)
 @Composable
 private fun Preview() {
     PresetAlertDialog(onDismissRequest = {}) {
-        ListItem(content = { Text("Preset 1") }, colors = ListItemDefaults.colors(containerColor = Color.Transparent))
-        ListItem(content = { Text("Preset 2") }, colors = ListItemDefaults.colors(containerColor = Color.Transparent))
+        PresetDialogItem(text = "Preset 1", selected = { true }, onClick = {})
+        PresetDialogItem(text = "Preset 2", selected = { false }, onClick = {})
+        PresetDialogItem(text = "Custom", onClick = {})
     }
 }

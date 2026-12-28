@@ -51,8 +51,8 @@ data class EventDraft(
     val kMeetUrl: String?,
     val description: String?,
     val reminders: List<EventDetailUi.Reminder>,
-    val isOccupied: Boolean,
-    val isPublic: Boolean,
+    val availability: EventDetailUi.Availability,
+    val classification: EventDetailUi.Classification,
 ) : Parcelable
 
 private object TimeZoneParceler : Parceler<TimeZone> {
