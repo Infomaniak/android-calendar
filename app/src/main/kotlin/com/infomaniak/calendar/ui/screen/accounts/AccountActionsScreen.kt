@@ -55,6 +55,7 @@ import com.infomaniak.calendar.ui.screen.settings.components.SettingShape
 import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import com.infomaniak.core.auth.models.user.User
 import com.infomaniak.core.network.AUTOLOG_URL
+import com.infomaniak.core.network.LOGIN_ENDPOINT_URL
 import com.infomaniak.core.network.TERMINATE_ACCOUNT_URL
 import com.infomaniak.core.webview.ui.WebViewActivity
 import com.infomaniak.designsystem.core.theme.EsdsTheme
@@ -62,7 +63,7 @@ import com.infomaniak.core.common.R as RCore
 
 private val TERMINATE_ACCOUNT_FULL_URL = "$AUTOLOG_URL/?url=$TERMINATE_ACCOUNT_URL"
 // The account deletion web page redirects to the login page once the account is deleted
-private const val URL_REDIRECT_SUCCESSFUL_ACCOUNT_DELETION = "login.infomaniak.com"
+private val URL_REDIRECT_SUCCESSFUL_ACCOUNT_DELETION = LOGIN_ENDPOINT_URL
 
 @Composable
 fun AccountActionsScreen(
