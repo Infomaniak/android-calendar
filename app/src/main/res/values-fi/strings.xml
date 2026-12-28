@@ -19,6 +19,7 @@
     <string name="accountsTitle">Tilit</string>
     <string name="buttonAddAccount">Lisää tili</string>
     <string name="buttonAllEvents">Kaikki tapahtumat</string>
+    <string name="buttonDeleteAccount">Poista tili</string>
     <string name="buttonLogOut">Kirjaudu ulos</string>
     <string name="buttonThisAndFollowingEvents">Tämä ja seuraavat tapahtumat</string>
     <string name="buttonThisEvent">Tämä tapahtuma</string>

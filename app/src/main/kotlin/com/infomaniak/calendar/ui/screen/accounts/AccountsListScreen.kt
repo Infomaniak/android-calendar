@@ -17,11 +17,13 @@
  */
 package com.infomaniak.calendar.ui.screen.accounts
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -78,13 +80,19 @@ private fun AccountsListContent(
         },
         modifier = modifier,
     ) { paddingValues ->
-        LazyColumn(contentPadding = paddingValues) {
-            items(
-                items = calendarsUsers(),
-                key = { it.user.id },
-            ) { userCalendars ->
+        val users = calendarsUsers()
+        LazyColumn(
+            contentPadding = paddingValues,
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            modifier = Modifier.padding(horizontal = EsdsTheme.spacing.xl),
+        ) {
+            itemsIndexed(
+                items = users,
+                key = { _, userCalendars -> userCalendars.user.id },
+            ) { index, userCalendars ->
                 AccountItem(
                     user = userCalendars.user,
+                    shapes = ListItemDefaults.segmentedShapes(index = index, count = users.size),
                     onClick = { onAccountClick(userCalendars.user.id) },
                 )
             }
@@ -95,7 +103,7 @@ private fun AccountsListContent(
                     shape = EsdsTheme.radius.full,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(all = EsdsTheme.spacing.xl),
+                        .padding(vertical = EsdsTheme.spacing.xl),
                 ) {
                     Text(stringResource(R.string.buttonAddAccount), modifier = Modifier.padding(vertical = EsdsTheme.spacing.md))
                 }
