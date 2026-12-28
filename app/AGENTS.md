@@ -87,6 +87,9 @@ app/src/main/kotlin/com/infomaniak/calendar/
     │                              # in DataManagementScaffold, which styles it like the other settings
     │   ├── eventCreation/         # EventCreationScreen
     │   ├── eventDetail/           # EventDetailScreen + EventEditScreen + EventCreationScreen + their ViewModels, and
+    │                              # edit/ (saving an edit goes through TopAppBarButtons.SubmitButton: the recurrence scope first, then,
+    │                              #   when the event has attendees before or after the edit, NotifyAttendeesDialog; dismissing it saves nothing.
+    │                              #   The answer reaches KMP's updateEvent as notifyAttendees; a creation always notifies)
     │                              # attendeesSearch/ (AttendeesSearchScreen, reading and writing the form's participants;
     │                              # EditableAttendeesSearchScreen, reading EventDetailViewModel's AttendeesSearchState;
     │                              # AttendeesSearchViewModel.EnableSearch searching the contacts as the query is typed)

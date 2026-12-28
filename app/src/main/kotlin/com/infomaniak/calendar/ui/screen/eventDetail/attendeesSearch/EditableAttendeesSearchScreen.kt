@@ -87,7 +87,7 @@ fun EditableAttendeesSearchScreen(
             EditableAttendeesSearchScreen(
                 attendeesSearchState = attendeesSearchState,
                 config = config,
-                onSubmit = { scope ->
+                onSubmit = { scope, notifyAttendees ->
                     val isSuccess = viewModel.updateAttendees(
                         occurrenceId = config.occurrenceId,
                         attendeesUpdatePayload = AttendeesUpdatePayload(
@@ -96,6 +96,7 @@ fun EditableAttendeesSearchScreen(
                             calendarId = CalendarId(config.calendarId),
                         ),
                         scope = scope,
+                        notifyAttendees = notifyAttendees,
                     )
                     if (isSuccess) goBack()
                 },
@@ -110,11 +111,12 @@ fun EditableAttendeesSearchScreen(
 private fun EditableAttendeesSearchScreen(
     attendeesSearchState: AttendeesSearchState<*>,
     config: EditAttendeesConfig,
-    onSubmit: (RecurrentEventScope) -> Unit,
+    onSubmit: (scope: RecurrentEventScope, notifyAttendees: Boolean) -> Unit,
     goBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val initialParticipantsSnapshot = rememberSaveable(saver = SetSaver) { attendeesSearchState.participants.toSet() }
+    val hadAttendees = rememberSaveable { attendeesSearchState.attendees.isNotEmpty() }
     val isSubmitEnabled by remember { derivedStateOf { attendeesSearchState.participants.toSet() != initialParticipantsSnapshot } }
 
     AttendeesSearchScreenContent(
@@ -127,6 +129,7 @@ private fun EditableAttendeesSearchScreen(
                             SubmitButton(
                                 isRecurring = config.isRecurring,
                                 hasExistingRecurrenceChanged = { false },
+                                hasAttendees = { hadAttendees || attendeesSearchState.attendees.isNotEmpty() },
                                 onSubmit = onSubmit,
                                 modifier = Modifier,
                                 enabled = { isSubmitEnabled },
@@ -168,7 +171,7 @@ private fun Preview() {
                 organizerSource = null,
             ),
             goBack = {},
-            onSubmit = {},
+            onSubmit = { _, _ -> },
         )
     }
 }

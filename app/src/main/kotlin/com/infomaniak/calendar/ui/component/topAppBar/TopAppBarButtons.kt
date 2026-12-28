@@ -45,6 +45,7 @@ import com.infomaniak.calendar.ui.component.topAppBar.TopAppBarButtons.EventDele
 import com.infomaniak.calendar.ui.component.topAppBar.TopAppBarButtons.SaveButton
 import com.infomaniak.calendar.ui.navigation.state.LocalDrawerState
 import com.infomaniak.calendar.ui.screen.eventDetail.edit.EditRecurrentEventDialog
+import com.infomaniak.calendar.ui.screen.eventDetail.edit.NotifyAttendeesDialog
 import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventScope
 import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import com.infomaniak.designsystem.icons.EsdsIcons
@@ -125,21 +126,28 @@ object TopAppBarButtons {
     }
 
     /**
-     * Wrapper around [SaveButton] with added logic that factorizes the recurrence scope choice
+     * Wrapper around [SaveButton] with added logic that factorizes the recurrence scope choice, then whether to notify the
+     * attendees when the event [hasAttendees]
      */
     @Composable
     fun SubmitButton(
         isRecurring: Boolean,
         hasExistingRecurrenceChanged: () -> Boolean,
-        onSubmit: (RecurrentEventScope) -> Unit,
+        hasAttendees: () -> Boolean,
+        onSubmit: (scope: RecurrentEventScope, notifyAttendees: Boolean) -> Unit,
         enabled: () -> Boolean,
         modifier: Modifier = Modifier,
     ) {
         var showEditRecurrentEventDialog by rememberSaveable { mutableStateOf(false) }
+        var scopeAwaitingNotifyChoice by rememberSaveable { mutableStateOf<RecurrentEventScope?>(null) }
+
+        val submit = { scope: RecurrentEventScope ->
+            if (hasAttendees()) scopeAwaitingNotifyChoice = scope else onSubmit(scope, true)
+        }
 
         SaveButton(
             onClick = {
-                if (isRecurring) showEditRecurrentEventDialog = true else onSubmit(RecurrentEventScope.ThisEvent)
+                if (isRecurring) showEditRecurrentEventDialog = true else submit(RecurrentEventScope.ThisEvent)
             },
             modifier = modifier,
             enabled = enabled,
@@ -147,9 +155,16 @@ object TopAppBarButtons {
 
         if (showEditRecurrentEventDialog) {
             EditRecurrentEventDialog(
-                onEdit = onSubmit,
+                onEdit = submit,
                 onDismissRequest = { showEditRecurrentEventDialog = false },
                 hasRecurrenceChanged = hasExistingRecurrenceChanged(),
+            )
+        }
+
+        scopeAwaitingNotifyChoice?.let { scope ->
+            NotifyAttendeesDialog(
+                onAnswer = { notifyAttendees -> onSubmit(scope, notifyAttendees) },
+                onDismissRequest = { scopeAwaitingNotifyChoice = null },
             )
         }
     }

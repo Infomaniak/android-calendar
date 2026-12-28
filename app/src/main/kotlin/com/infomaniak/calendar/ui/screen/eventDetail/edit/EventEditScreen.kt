@@ -136,9 +136,9 @@ fun EventEditScreen(
         goBack = goBack,
         navigation = navigation,
         modifier = modifier,
-        onSubmit = { scope ->
+        onSubmit = { scope, notifyAttendees ->
             val eventDraft = eventFormViewModel.formState?.toEventDraft() ?: return@EventEditScreen
-            if (viewModel.submitEvent(occurrenceId, scope, eventDraft)) goBack()
+            if (viewModel.submitEvent(occurrenceId, scope, notifyAttendees, eventDraft)) goBack()
         },
         onGenerateKMeetUrl = { eventFormViewModel.generateKMeetUrl() },
         sharedTransitionScope = LocalSharedTransitionScope.current,
@@ -152,7 +152,7 @@ private fun EventEditScreen(
     roomAvailability: () -> RoomAvailability,
     goBack: () -> Unit,
     navigation: EventFormNavigation,
-    onSubmit: (RecurrentEventScope) -> Unit,
+    onSubmit: (scope: RecurrentEventScope, notifyAttendees: Boolean) -> Unit,
     onGenerateKMeetUrl: () -> Unit,
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -170,8 +170,11 @@ private fun EventEditScreen(
                 isRecurring = (uiState as? EventEditScreenState.Success)?.isRecurring ?: false,
                 hasExistingRecurrenceChanged = {
                     if (uiState !is EventEditScreenState.Success) return@SubmitTopAppBar false
-
                     !uiState.isRecurrenceEqualWhenUpdated(uiState.eventFormState.toEventDraft())
+                },
+                hasAttendees = {
+                    if (uiState !is EventEditScreenState.Success) return@SubmitTopAppBar false
+                    uiState.initialDraft.attendees.isNotEmpty() || uiState.eventFormState.attendees.isNotEmpty()
                 },
             )
         },
@@ -246,7 +249,7 @@ private fun Preview() {
                     goToCustomRecurrence = {},
                     goToLocationSearch = {},
                 ),
-                onSubmit = {},
+                onSubmit = { _, _ -> },
                 onGenerateKMeetUrl = {},
             )
         }

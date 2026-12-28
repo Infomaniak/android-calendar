@@ -130,7 +130,7 @@ private fun <T : Enum<T>> ScopeDialog(
     )
 }
 
-@Preview
+@Preview(showSystemUi = true)
 @Composable
 private fun RecurrentEventScopeDialogPreview() {
     RecurrentEventScopeDialog(
@@ -141,7 +141,7 @@ private fun RecurrentEventScopeDialogPreview() {
     )
 }
 
-@Preview
+@Preview(showSystemUi = true)
 @Composable
 private fun RecurrentEventThisOrAllEventsScopeDialogPreview() {
     RecurrentEventThisOrAllEventsScopeDialog(

@@ -34,11 +34,16 @@ class EventEditViewModel(private val backgroundEventComposer: BackgroundEventCom
     private var isSubmitted = false
 
     /** `false` when the event was already submitted: the request is ignored. */
-    fun submitEvent(occurrenceId: OccurrenceId, scope: RecurrentEventScope, eventDraft: EventDraft): Boolean {
+    fun submitEvent(
+        occurrenceId: OccurrenceId,
+        scope: RecurrentEventScope,
+        notifyAttendees: Boolean,
+        eventDraft: EventDraft,
+    ): Boolean {
         if (isSubmitted) return false
         isSubmitted = true
 
-        backgroundEventComposer.updateEvent(occurrenceId, scope, eventDraft)
+        backgroundEventComposer.updateEvent(occurrenceId, scope, notifyAttendees, eventDraft)
 
         return true
     }
