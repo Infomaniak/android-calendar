@@ -108,7 +108,12 @@ fun HorizontalMonthSelector(
 
     LazyRow(
         state = listState,
-        contentPadding = PaddingValues(horizontal = EsdsTheme.spacing.threeXl),
+        contentPadding = PaddingValues(
+            start = EsdsTheme.spacing.threeXl,
+            end = EsdsTheme.spacing.threeXl,
+            top = EsdsTheme.spacing.md,
+            bottom = EsdsTheme.spacing.xs,
+        ),
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier,
     ) {
@@ -120,15 +125,13 @@ fun HorizontalMonthSelector(
             when (val item = selectorItemAt(anchorYear, index)) {
                 is SelectorItem.Year -> YearSeparator(
                     year = item.year,
-                    modifier = Modifier.padding(horizontal = EsdsTheme.spacing.lg, vertical = EsdsTheme.spacing.xs),
+                    modifier = Modifier.padding(horizontal = EsdsTheme.spacing.lg),
                 )
                 is SelectorItem.Month -> MonthButton(
                     month = item.yearMonth,
                     isSelected = item.yearMonth == selectedMonth(),
                     onMonthClick = { onMonthSelected(item.yearMonth) },
-                    modifier = Modifier
-                        .padding(horizontal = EsdsTheme.spacing.md)
-                        .padding(top = EsdsTheme.spacing.md, bottom = EsdsTheme.spacing.xs),
+                    modifier = Modifier.padding(horizontal = EsdsTheme.spacing.md),
                 )
             }
         }
