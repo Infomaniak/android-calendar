@@ -51,8 +51,8 @@ private const val IS_KMEET_URL_ENABLED_KEY = "isKMeetUrlEnabled"
 private const val KMEET_URL_KEY = "kMeetUrl"
 private const val DESCRIPTION_KEY = "description"
 private const val REMINDERS_KEY = "reminders"
-private const val IS_OCCUPIED_KEY = "isOccupied"
-private const val IS_PUBLIC_KEY = "isPublic"
+private const val AVAILABILITY_KEY = "availability"
+private const val CLASSIFICATION_KEY = "classification"
 
 private val remindersSaver = autoSaver<SnapshotStateList<EventDetailUi.Reminder>>()
 
@@ -79,8 +79,8 @@ fun EventFormState.Companion.Saver(recurrenceFormatter: RecurrenceFormatter): Sa
             KMEET_URL_KEY to saveKMeetUrlState(it.kMeetUrlState),
             DESCRIPTION_KEY to with(TextFieldState.Saver) { save(it.descriptionTextState) },
             REMINDERS_KEY to with(remindersSaver) { save(it.reminders) },
-            IS_OCCUPIED_KEY to it.isOccupied.value,
-            IS_PUBLIC_KEY to it.isPublic.value,
+            AVAILABILITY_KEY to it.availability.value,
+            CLASSIFICATION_KEY to it.classification.value,
         )
     },
     restore = {
@@ -105,8 +105,8 @@ fun EventFormState.Companion.Saver(recurrenceFormatter: RecurrenceFormatter): Sa
             kMeetUrlState = restoreKMeetUrlState(it[KMEET_URL_KEY]),
             descriptionTextState = TextFieldState.Saver.restore(it[DESCRIPTION_KEY]!!)!!,
             reminders = remindersSaver.restore(it[REMINDERS_KEY]!!)!!,
-            isOccupied = it[IS_OCCUPIED_KEY] as Boolean,
-            isPublic = it[IS_PUBLIC_KEY] as Boolean,
+            availability = it[AVAILABILITY_KEY] as EventDetailUi.Availability,
+            classification = it[CLASSIFICATION_KEY] as EventDetailUi.Classification,
             calendars = emptyList(),
         )
     },

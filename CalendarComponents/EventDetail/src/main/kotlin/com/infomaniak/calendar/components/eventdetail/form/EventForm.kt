@@ -205,8 +205,8 @@ fun EventForm(
         Section {
             item {
                 OccupiedStatusEditable(
-                    isOccupied = state.isOccupied::value,
-                    onSelect = { isOccupied -> state.isOccupied.value = isOccupied },
+                    availability = state.availability::value,
+                    onSelect = { state.availability.value = it },
                     modifier = Modifier.eventSharedBounds(EventSharedElement.OccupiedStatus),
                     shapes = it,
                 )
@@ -214,8 +214,8 @@ fun EventForm(
 
             item {
                 ClassificationStatusEditable(
-                    isPublic = state.isPublic::value,
-                    onSelect = { isPublic -> state.isPublic.value = isPublic },
+                    classification = state.classification::value,
+                    onSelect = { state.classification.value = it },
                     modifier = Modifier.eventSharedBounds(EventSharedElement.ClassificationStatus),
                     shapes = it,
                 )
