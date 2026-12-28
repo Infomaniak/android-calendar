@@ -75,6 +75,7 @@ import com.infomaniak.calendar.components.eventdetail.modifier.eventSharedElemen
 import com.infomaniak.calendar.components.eventdetail.modifier.reminderSharedBounds
 import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailCalendarGroups
+import com.infomaniak.calendar.components.foundation.models.RoomAvailability
 import com.infomaniak.calendar.components.foundation.utils.rememberInitialFocusRequester
 import com.infomaniak.core.common.utils.today
 import kotlinx.datetime.DayOfWeek
@@ -92,6 +93,7 @@ import kotlin.time.Duration.Companion.minutes
 fun EventForm(
     state: EventFormState,
     firstDayOfWeek: DayOfWeek,
+    roomAvailability: () -> RoomAvailability,
     onAttendeesClick: () -> Unit,
     onLocationClick: () -> Unit,
     onTimeZoneClick: (isStart: Boolean) -> Unit,
@@ -171,6 +173,7 @@ fun EventForm(
 
             locations(
                 location = { state.location },
+                roomAvailability = roomAvailability,
                 onClick = onLocationClick,
                 onRemoveClick = { state.location = null },
             )
@@ -388,6 +391,7 @@ private fun Preview() {
             EventForm(
                 state = state,
                 firstDayOfWeek = DayOfWeek.MONDAY,
+                roomAvailability = { RoomAvailability.Available },
                 onAttendeesClick = {},
                 onLocationClick = {},
                 onTimeZoneClick = {},
