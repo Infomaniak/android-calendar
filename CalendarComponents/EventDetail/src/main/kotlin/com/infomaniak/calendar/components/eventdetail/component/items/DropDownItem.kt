@@ -40,7 +40,6 @@ import com.infomaniak.calendar.components.foundation.component.SegmentedListItem
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.ChevronsUpDown
-import com.infomaniak.designsystem.icons.symbols.Symbol
 
 @Composable
 internal fun DropDownItem(
@@ -51,8 +50,7 @@ internal fun DropDownItem(
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = ListItemDefaults.ContentPadding,
-    symbol: Symbol? = null,
-    leadingContent: (@Composable () -> Unit)? = symbol?.let { { ItemIcon(it) } },
+    leadingContent: (@Composable () -> Unit)? = null,
 ) {
     SegmentedListItemClickable(
         onClick = onClick,

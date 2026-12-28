@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.IntSize
 import com.infomaniak.calendar.components.calendar.component.datepicker.CalendarDatePicker
 import com.infomaniak.calendar.components.calendar.component.datepicker.rememberCalendarDatePickerState
 import com.infomaniak.calendar.components.eventdetail.component.items.DropDownItem
+import com.infomaniak.calendar.components.eventdetail.component.items.ItemIcon
 import com.infomaniak.calendar.components.eventdetail.modifier.bringIntoViewWhileEntering
 import com.infomaniak.calendar.components.eventdetail.state.DateAndTimeState
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
@@ -236,7 +237,7 @@ private fun TimeZoneButton(
         onClick = onClick,
         itemCount = Int.MAX_VALUE, // More than one
         modifier = modifier,
-        symbol = EsdsIcons.Globe,
+        leadingContent = { ItemIcon(EsdsIcons.Globe) },
         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
         contentPadding = contentPadding,
     )
