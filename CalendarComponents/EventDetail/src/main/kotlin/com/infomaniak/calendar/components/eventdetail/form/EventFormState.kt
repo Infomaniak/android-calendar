@@ -78,8 +78,8 @@ class EventFormState(
     kMeetUrlState: KMeetUrlState,
     val descriptionTextState: TextFieldState,
     reminders: List<EventDetailUi.Reminder>,
-    isOccupied: Boolean,
-    isPublic: Boolean,
+    availability: EventDetailUi.Availability,
+    classification: EventDetailUi.Classification,
     val calendars: List<EventDetailCalendarGroup>,
 ) {
     val eventColorState = mutableStateOf(eventColor)
@@ -117,8 +117,8 @@ class EventFormState(
     var kMeetUrlState by mutableStateOf(kMeetUrlState)
         private set
     val reminders = mutableStateListOf<EventDetailUi.Reminder>().apply { addAll(reminders) }
-    val isOccupied = mutableStateOf(isOccupied)
-    val isPublic = mutableStateOf(isPublic)
+    val availability = mutableStateOf(availability)
+    val classification = mutableStateOf(classification)
 
     val attendees: List<AttendeeUi> by derivedStateOf {
         val me = (this.organizerSource as? OrganizerSource.Dynamic)?.owner
@@ -199,8 +199,8 @@ class EventFormState(
             kMeetUrl = kMeetUrlState.text?.trim()?.ifEmpty { null },
             description = descriptionTextState.text.toString().ifEmpty { null },
             reminders = reminders.toList(),
-            isOccupied = isOccupied.value,
-            isPublic = isPublic.value,
+            availability = availability.value,
+            classification = classification.value,
         )
     }
 
@@ -255,8 +255,8 @@ class EventFormState(
                 kMeetUrlState = KMeetUrlState.Empty,
                 descriptionTextState = TextFieldState(),
                 reminders = emptyList(),
-                isOccupied = true,
-                isPublic = true,
+                availability = EventDetailUi.Availability.Occupied,
+                classification = EventDetailUi.Classification.Public,
                 calendars = calendars,
             )
         }

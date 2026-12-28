@@ -61,19 +61,19 @@ internal fun OccupiedStatus(
 
 @Composable
 internal fun OccupiedStatusEditable(
-    isOccupied: () -> Boolean,
-    onSelect: (isOccupied: Boolean) -> Unit,
+    availability: () -> EventDetailUi.Availability,
+    onSelect: (EventDetailUi.Availability) -> Unit,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
 ) {
-    val availability = if (isOccupied()) EventDetailUi.Availability.Occupied else EventDetailUi.Availability.Available
+    val availability = availability()
 
     DialogSelector(
         title = stringResource(R.string.slotLabel),
         options = EventDetailUi.Availability.entries,
         selectedOption = availability,
         optionLabel = { it.label },
-        onSelect = { onSelect(it == EventDetailUi.Availability.Occupied) },
+        onSelect = onSelect,
         leadingContent = { OccupiedIcon(availability) },
         shapes = shapes,
         modifier = modifier,
@@ -111,16 +111,13 @@ private fun PreviewOccupiedStatusEditable() {
     MaterialTheme {
         Surface {
             Column {
-                OccupiedStatusEditable(
-                    isOccupied = { true },
-                    onSelect = {},
-                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
-                )
-                OccupiedStatusEditable(
-                    isOccupied = { false },
-                    onSelect = {},
-                    shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
-                )
+                EventDetailUi.Availability.entries.forEachIndexed { index, availability ->
+                    OccupiedStatusEditable(
+                        availability = { availability },
+                        onSelect = {},
+                        shapes = ListItemDefaults.segmentedShapes(index = index, count = EventDetailUi.Availability.entries.size),
+                    )
+                }
             }
         }
     }
@@ -130,18 +127,18 @@ private fun PreviewOccupiedStatusEditable() {
 @Preview
 @Composable
 private fun PreviewOccupiedStatusEditableAnimation() {
-    var isOccupied by remember { mutableStateOf(true) }
+    var availability by remember { mutableStateOf(EventDetailUi.Availability.Occupied) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(1_500.milliseconds)
-            isOccupied = !isOccupied
+            availability = EventDetailUi.Availability.entries.first { it != availability }
         }
     }
     MaterialTheme {
         Surface {
             OccupiedStatusEditable(
-                isOccupied = { isOccupied },
-                onSelect = { isOccupied = it },
+                availability = { availability },
+                onSelect = { availability = it },
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             )
         }

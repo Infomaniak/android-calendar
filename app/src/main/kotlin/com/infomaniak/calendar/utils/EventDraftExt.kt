@@ -79,8 +79,8 @@ suspend fun EventDraft.applyTo(
     title = title,
     timing = createEventTiming(currentTiming = editData.timing),
     location = location.toLocation(editData.location),
-    timeBlocking = if (isOccupied) TimeBlocking.Blocks else TimeBlocking.DoesNotBlock,
-    classification = isPublic.toClassification(),
+    timeBlocking = availability.toTimeBlocking(),
+    classification = classification.toClassification(),
     calendarId = typedCalendarId,
     eventColor = color?.let { EventSourceColor(it.toArgb()) },
     attendees = attendees.toAttendeeEdit(),
@@ -187,7 +187,15 @@ fun eventBounds(
     EventBounds.Zoned(start = ZonedWallClock(start, startTimeZone), end = ZonedWallClock(end, endTimeZone))
 }
 
-private fun Boolean.toClassification(): Classification = if (this) Classification.Public else Classification.Private
+private fun EventDetailUi.Availability.toTimeBlocking(): TimeBlocking = when (this) {
+    EventDetailUi.Availability.Available -> TimeBlocking.DoesNotBlock
+    EventDetailUi.Availability.Occupied -> TimeBlocking.Blocks
+}
+
+private fun EventDetailUi.Classification.toClassification(): Classification = when (this) {
+    EventDetailUi.Classification.Public -> Classification.Public
+    EventDetailUi.Classification.Private -> Classification.Private
+}
 
 private fun OrganizerUi.toOrganizer(): Organizer = Organizer(email, displayName)
 

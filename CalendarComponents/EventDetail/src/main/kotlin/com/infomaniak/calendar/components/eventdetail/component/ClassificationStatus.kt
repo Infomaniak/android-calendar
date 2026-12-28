@@ -61,19 +61,19 @@ internal fun ClassificationStatus(
 
 @Composable
 internal fun ClassificationStatusEditable(
-    isPublic: () -> Boolean,
-    onSelect: (isPublic: Boolean) -> Unit,
+    classification: () -> EventDetailUi.Classification,
+    onSelect: (EventDetailUi.Classification) -> Unit,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
 ) {
-    val classification = if (isPublic()) EventDetailUi.Classification.Public else EventDetailUi.Classification.Private
+    val classification = classification()
 
     DialogSelector(
         title = stringResource(R.string.visibilityLabel),
         options = EventDetailUi.Classification.entries,
         selectedOption = classification,
         optionLabel = { it.label },
-        onSelect = { onSelect(it == EventDetailUi.Classification.Public) },
+        onSelect = onSelect,
         leadingContent = { ClassificationIcon(classification) },
         shapes = shapes,
         modifier = modifier,
@@ -111,16 +111,13 @@ private fun PreviewClassificationStatusEditable() {
     MaterialTheme {
         Surface {
             Column {
-                ClassificationStatusEditable(
-                    isPublic = { true },
-                    onSelect = {},
-                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
-                )
-                ClassificationStatusEditable(
-                    isPublic = { false },
-                    onSelect = {},
-                    shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
-                )
+                EventDetailUi.Classification.entries.forEachIndexed { index, classification ->
+                    ClassificationStatusEditable(
+                        classification = { classification },
+                        onSelect = {},
+                        shapes = ListItemDefaults.segmentedShapes(index = index, count = EventDetailUi.Classification.entries.size),
+                    )
+                }
             }
         }
     }
@@ -130,18 +127,18 @@ private fun PreviewClassificationStatusEditable() {
 @Preview
 @Composable
 private fun PreviewClassificationStatusEditableAnimation() {
-    var isPublic by remember { mutableStateOf(false) }
+    var classification by remember { mutableStateOf(EventDetailUi.Classification.Private) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(1_500.milliseconds)
-            isPublic = !isPublic
+            classification = EventDetailUi.Classification.entries.first { it != classification }
         }
     }
     MaterialTheme {
         Surface {
             ClassificationStatusEditable(
-                isPublic = { isPublic },
-                onSelect = { isPublic = it },
+                classification = { classification },
+                onSelect = { classification = it },
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             )
         }
