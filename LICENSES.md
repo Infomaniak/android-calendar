@@ -42,6 +42,7 @@ This file lists the runtime dependencies added to this project along with their 
 | com.infomaniak.core:Notifications.Registration | Core submodule (`standard` only) | GPL-3.0-or-later | https://github.com/Infomaniak/android-core/tree/main/Notifications/Registration |
 | com.infomaniak.core:TwoFactorAuth.Back.WithUserDb | Core submodule | GPL-3.0-or-later | https://github.com/Infomaniak/android-core/tree/main/TwoFactorAuth/Back/WithUserDb |
 | com.infomaniak.core:TwoFactorAuth.Front | Core submodule | GPL-3.0-or-later | https://github.com/Infomaniak/android-core/tree/main/TwoFactorAuth/Front |
+| com.infomaniak.core:WebView | Core submodule | GPL-3.0-or-later | https://github.com/Infomaniak/android-core/tree/main/WebView |
 | com.jakewharton.timber:timber | 5.0.1 | Apache License 2.0 | https://github.com/JakeWharton/timber |
 | com.kizitonwose.calendar:compose-multiplatform | 2.10.1 | Apache License 2.0 | https://github.com/kizitonwose/compose-calendar |
 | com.louiscad.splitties:splitties-appctx | 3.0.0 | Apache License 2.0 | https://github.com/LouisCAD/Splitties |

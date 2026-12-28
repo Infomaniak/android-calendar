@@ -19,6 +19,7 @@
     <string name="accountsTitle">Konton</string>
     <string name="buttonAddAccount">Lägg till ett konto</string>
     <string name="buttonAllEvents">Alla evenemang</string>
+    <string name="buttonDeleteAccount">Ta bort konto</string>
     <string name="buttonLogOut">Logga ut</string>
     <string name="buttonThisAndFollowingEvents">Detta och alla följande evenemang</string>
     <string name="buttonThisEvent">Detta evenemang</string>

@@ -19,6 +19,7 @@
     <string name="accountsTitle">Contas</string>
     <string name="buttonAddAccount">Adicionar uma conta</string>
     <string name="buttonAllEvents">Todos os eventos</string>
+    <string name="buttonDeleteAccount">Eliminar conta</string>
     <string name="buttonLogOut">Sair</string>
     <string name="buttonThisAndFollowingEvents">Este evento e os seguintes</string>
     <string name="buttonThisEvent">Este evento</string>

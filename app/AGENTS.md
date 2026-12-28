@@ -81,6 +81,7 @@ app/src/main/kotlin/com/infomaniak/calendar/
     │   ├── planning/              # PlanningScreen + PlanningViewModel (events from VisibleEventsManager) + PlanningEventGroupingExt
     │   ├── accounts/              # AccountsListScreen + AccountActionsScreen + AccountsViewModel + AccountItem
     │                              # Drawer-backed account list, per-account detail/logout screen, and remove-account flow
+    │                              # Account deletion opens Core's WebViewActivity on the manager's terminate page (as Mail and kDrive do) and removes the account once it redirects to login
     │   ├── settings/              # SettingScreen (opened from the drawer) + nested SettingThemeScreen + SettingThemeViewModel
     │                              # dataManagement/: Core's PrivacyManagement content (tracker list, tracker consent)
     │                              # in DataManagementScaffold, which styles it like the other settings
