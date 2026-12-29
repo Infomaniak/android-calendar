@@ -27,6 +27,7 @@ app/src/main/kotlin/com/infomaniak/calendar/
 ├── MainActivity.kt                 # Single Activity, hosts Compose content; navigates to an intent's PendingDestination once connected
 ├── MatomoCalendar.kt               # Matomo tracker (implements Core's Matomo interface)
 ├── notification/                   # Event notifications & AlarmManager scheduling (AlarmScheduler, AlarmReceiver, BootReceiver, NotificationHelper, CalendarNotificationChannels)
+│   └── invitation/                 # Invitation notifications: InvitationChange, InvitationChangesSource, InvitationNotifier, InvitationNotificationBuilder, InvitationAvatarLoader
 ├── widget/                         # Home screen widgets (Jetpack Glance): CalendarWidgetTheme (the app's colors, following the system's theme)
 │   └── nextEvent/                  # "Next event" 2×2 widget: NextEventFinder (pure selection), NextEventRepository (its state),
 │                                   # NextEventWidget + its receivers and NextEventWidgetUpdater (refresh), Glance UI and formatters
@@ -293,6 +294,20 @@ app/
   again as exact ones once it's granted back).
   Notification small icons use ESDS vectors rendered by `ImageVector.toBitmap` into white-on-transparent bitmaps,
   wrapped in `IconCompat`; this works without an attached Compose UI, including from `AlarmReceiver`.
+- **Invitation notifications**: `InvitationNotifier` (`AppScope` singleton, started from `MainApplication`) posts one
+  notification per `InvitationChange` its `InvitationChangesSource` reports: a `NewInvitation` (the event's date or
+  recurrence, timing, place and organizer) or an `AttendeeReplied` (accepted, declined or tentative, and who replied),
+  tagged per occurrence (and attendee) so a later change replaces it. They go to their own `event_invitations` channel,
+  skipped while notifications are disabled, read the event through `CalendarManager.getOccurrence` in the settings time
+  zone, and open `EventDetail` on tap. Their large icon is the organizer's (new invitation) or the attendee's (reply)
+  avatar, from `InvitationAvatarLoader`: the contact photo through `AppAvatarFinder`'s Coil loader, else initials drawn
+  by Core's `generateInitialsAvatarBitmap` (like Mail's notifications) on the app's avatar colors. The production
+  `SyncInvitationChangesSource` reports nothing yet: it waits for the
+  KMP sync to report which invitations and replies it received. Until then, debug builds show them through
+  `DebugInvitationReceiver` (`app/src/debug`): `adb shell am broadcast -n
+  com.infomaniak.calendar/.notification.invitation.DebugInvitationReceiver` notifies a new invitation to the next event
+  with attendees, `--es occurrenceId <OccurrenceId.value>` picks the event, `--es status accepted|declined|tentative`
+  notifies a reply instead, from `--es attendee <email>` or the event's first attendee.
 - **Opening the app on a destination**: notifications and widgets open `MainActivity` with a `PendingDestination`
   intent (`PendingDestination.toIntent`, its own `calendar://` data per destination so PendingIntents don't merge).
   `MainActivity` keeps it (saved across recreation, ignored when launched from recents since the task replays it) until

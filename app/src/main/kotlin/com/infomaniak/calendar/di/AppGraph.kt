@@ -30,6 +30,7 @@ import com.infomaniak.calendar.manager.SyncEventsManager
 import com.infomaniak.calendar.manager.TimeZoneManager
 import com.infomaniak.calendar.notification.AlarmScheduler
 import com.infomaniak.calendar.notification.CalendarNotificationChannels
+import com.infomaniak.calendar.notification.invitation.InvitationNotifier
 import com.infomaniak.calendar.utils.ConfigUtils
 import com.infomaniak.calendar.utils.account.AccountUtils
 import com.infomaniak.calendar.widget.nextEvent.NextEventWidgetUpdater
@@ -89,6 +90,8 @@ interface AppGraph : AndroidComponentProvider, ViewModelGraph {
     val networkSettings: NetworkSettings
 
     val calendarNotificationChannels: CalendarNotificationChannels
+
+    val invitationNotifier: InvitationNotifier
 
     val nextEventWidgetUpdater: NextEventWidgetUpdater
 

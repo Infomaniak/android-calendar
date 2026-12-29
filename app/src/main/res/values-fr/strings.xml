@@ -56,8 +56,26 @@
     </plurals>
     <string name="notificationChannelEventRemindersDescription">Notifications pour les évènements à venir et rappels</string>
     <string name="notificationChannelEventRemindersTitle">Rappels d’évènements</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationChannelInvitationsDescription">Nouvelles invitations et réponses à vos évènements</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationChannelInvitationsTitle">Invitations</string>
     <string name="notificationDefaultDescription">Alarme d’évènement</string>
     <string name="notificationDefaultEventTitle">Rappel d’évènement</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationInvitation">Invitation %1$s</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationInvitationAccepted">Invitation acceptée</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationInvitationBy">Par %1$s</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationInvitationDeclined">Invitation refusée</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationInvitationStarting">À partir du %1$s</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationInvitationTentative">Invitation provisoirement acceptée</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationUntitledEvent">Évènement sans titre</string>
     <string name="notifyAttendeesAlertTitle">Notifier les invités des modifications apportées</string>
     <string name="onboardingFourSubtitle">Vous pouvez désormais accéder à vos évènements depuis Calendar.</string>
     <string name="onboardingFourTitle">Tout est prêt</string>

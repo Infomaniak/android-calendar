@@ -56,8 +56,26 @@
     </plurals>
     <string name="notificationChannelEventRemindersDescription">Notifications for upcoming events and reminders</string>
     <string name="notificationChannelEventRemindersTitle">Event reminders</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationChannelInvitationsDescription">New invitations and replies to your events</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationChannelInvitationsTitle">Invitations</string>
     <string name="notificationDefaultDescription">Event Alert</string>
     <string name="notificationDefaultEventTitle">Event reminder</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationInvitation">Invitation %1$s</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationInvitationAccepted">Invitation accepted</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationInvitationBy">By %1$s</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationInvitationDeclined">Invitation declined</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationInvitationStarting">Starting %1$s</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationInvitationTentative">Invitation tentatively accepted</string>
+    <!-- TODO: ink translate -->
+    <string name="notificationUntitledEvent">Untitled event</string>
     <string name="notifyAttendeesAlertTitle">Notify attendees of the changes made</string>
     <string name="onboardingFourSubtitle">You can now access your events from Calendar.</string>
     <string name="onboardingFourTitle">You’re all set</string>

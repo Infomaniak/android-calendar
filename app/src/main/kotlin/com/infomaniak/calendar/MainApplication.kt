@@ -73,6 +73,7 @@ open class MainApplication : Application(), MetroApplication {
         initCrossAppLogin()
 
         appGraph.calendarNotificationChannels.startObserving(applicationScope)
+        appGraph.invitationNotifier.startObserving(applicationScope)
         appGraph.alarmScheduler.startObserving(applicationScope)
         appGraph.nextEventWidgetUpdater.startObserving(applicationScope)
 

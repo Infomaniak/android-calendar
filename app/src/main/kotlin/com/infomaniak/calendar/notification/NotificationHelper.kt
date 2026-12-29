@@ -61,20 +61,7 @@ object NotificationHelper {
         snoozeIntent: PendingIntent?,
         snoozeDelay: Duration,
     ): Notification {
-        val clickIntent = Intent(context, MainActivity::class.java).apply {
-            action = Intent.ACTION_VIEW
-            // Unlike its extras, an intent's data is part of the PendingIntent identity, so each occurrence gets its own
-            data = "calendar://occurrence/${Uri.encode(occurrenceIdJson)}".toUri()
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra(EXTRA_OCCURRENCE_ID_JSON, occurrenceIdJson)
-        }
-
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            0,
-            clickIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val pendingIntent = createOpenOccurrenceIntent(context, occurrenceIdJson)
 
         val timeText = formatTimingText(
             start = Instant.fromEpochMilliseconds(startInstantMs).toLocalDateTime(timeZone),
@@ -89,7 +76,7 @@ object NotificationHelper {
         val notificationTitle = title.ifBlank { context.getString(R.string.notificationDefaultEventTitle) }
 
         val builder = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(IconCompat.createWithBitmap(EsdsIcons.CalendarNumberOne.Medium.toBitmap(Density(context))))
+            .setSmallIcon(createSmallIcon(context))
             .setContentTitle(notificationTitle)
             .setContentText(contentText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
@@ -105,6 +92,28 @@ object NotificationHelper {
         }
 
         return builder.build()
+    }
+
+    fun createSmallIcon(context: Context): IconCompat {
+        return IconCompat.createWithBitmap(EsdsIcons.CalendarNumberOne.Medium.toBitmap(Density(context)))
+    }
+
+    /** Opens the event detail of the occurrence [occurrenceIdJson] names. */
+    fun createOpenOccurrenceIntent(context: Context, occurrenceIdJson: String): PendingIntent {
+        val clickIntent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            // Unlike its extras, an intent's data is part of the PendingIntent identity, so each occurrence gets its own
+            data = "calendar://occurrence/${Uri.encode(occurrenceIdJson)}".toUri()
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OCCURRENCE_ID_JSON, occurrenceIdJson)
+        }
+
+        return PendingIntent.getActivity(
+            context,
+            0,
+            clickIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     private fun createSnoozeAction(context: Context, snoozeIntent: PendingIntent, delay: Duration): NotificationCompat.Action {
