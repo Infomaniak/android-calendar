@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.eventdetail.component.calendar.CalendarChoiceDialog
 import com.infomaniak.calendar.components.eventdetail.component.calendar.CalendarDot
@@ -55,17 +56,8 @@ internal fun Calendar(calendarColor: Color, calendarName: String, shapes: ListIt
     SegmentedListItem(
         shapes = shapes,
         colors = CustomColors.EventFormItemColors,
-        content = { Text(stringResource(id = R.string.sectionCalendarHeader)) },
+        content = { CalendarContent(calendarColor, calendarName) },
         leadingContent = { ItemIcon(EsdsIcons.Calendar) },
-        trailingContent = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.md),
-            ) {
-                CalendarDot(calendarColor)
-                Text(text = calendarName, style = MaterialTheme.typography.labelLarge)
-            }
-        },
         modifier = modifier,
     )
 }
@@ -82,12 +74,8 @@ internal fun CalendarEditable(
 
     DropDownItem(
         onClick = { isDialogVisible = true },
-        content = { Text(stringResource(id = R.string.sectionCalendarHeader)) },
+        content = { CalendarContent(selectedCalendar.color, selectedCalendar.name) },
         leadingContent = { ItemIcon(EsdsIcons.Calendar) },
-        trailingContent = {
-            CalendarDot(selectedCalendar.color)
-            Text(text = selectedCalendar.name, style = MaterialTheme.typography.labelLarge)
-        },
         itemCount = calendars.sumOf { it.calendars.size },
         shapes = shapes,
         modifier = modifier,
@@ -106,6 +94,34 @@ internal fun CalendarEditable(
     }
 }
 
+/**
+ * The header and the calendar share the content slot, as a trailing slot would be measured first and squeeze the header:
+ * this way the header is always fully shown and only the calendar's name is ellipsized.
+ */
+@Composable
+private fun CalendarContent(calendarColor: Color, calendarName: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.md),
+    ) {
+        Text(stringResource(id = R.string.sectionCalendarHeader))
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(EsdsTheme.spacing.md, Alignment.End),
+        ) {
+            CalendarDot(calendarColor)
+            Text(
+                text = calendarName,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 @Preview
 @Composable
 private fun Preview() {
@@ -114,6 +130,20 @@ private fun Preview() {
             Calendar(
                 calendarColor = previewEventDetailCalendar.color,
                 calendarName = previewEventDetailCalendar.name,
+                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewLongName() {
+    MaterialTheme {
+        Surface {
+            Calendar(
+                calendarColor = previewEventDetailCalendar.color,
+                calendarName = "\uD83C\uDDE8\uD83C\uDDED Public holidays Switzerland (all cantons)",
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             )
         }
