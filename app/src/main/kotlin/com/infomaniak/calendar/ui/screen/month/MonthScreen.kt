@@ -40,7 +40,7 @@ import com.infomaniak.calendar.components.month.MonthPager
 import com.infomaniak.calendar.components.month.preview.mockPreviewMonth
 import com.infomaniak.calendar.ui.component.OverlaidTopBarScaffold
 import com.infomaniak.calendar.ui.component.topAppBar.CalendarTopAppBar
-import com.infomaniak.calendar.ui.effects.ApplyJumpRequests
+import com.infomaniak.calendar.ui.effects.ApplyDayJumpRequests
 import com.infomaniak.calendar.ui.model.occurrenceId
 import com.infomaniak.calendar.ui.state.LocalVisibleDayState
 import com.infomaniak.calendar.ui.state.LocalWeekNumbering
@@ -66,7 +66,7 @@ fun MonthScreen(
 
     val visibleDayState = LocalVisibleDayState.current ?: return
 
-    ApplyJumpRequests(visibleDayState)
+    ApplyDayJumpRequests(visibleDayState)
 
     MonthScreen(
         goToEventDetail = goToEventDetail,

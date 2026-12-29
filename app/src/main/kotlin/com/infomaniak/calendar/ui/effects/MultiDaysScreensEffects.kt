@@ -19,16 +19,37 @@ package com.infomaniak.calendar.ui.effects
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import com.infomaniak.calendar.components.days.model.MINUTES_PER_HOUR
+import com.infomaniak.calendar.components.days.state.TimelineState
+import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
 import com.infomaniak.calendar.components.foundation.state.VisibleDayState
-
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 
 /**
  * Turns a jump request, such as tapping a day in the calendar, into a change of visible date. The
  * pager then animates to it on its own, since it follows the visible date.
  */
 @Composable
-fun ApplyJumpRequests(visibleDayState: VisibleDayState) {
+fun ApplyDayJumpRequests(visibleDayState: VisibleDayState) {
     LaunchedEffect(visibleDayState) {
         for (date in visibleDayState.jumpCommand) visibleDayState.updateVisibleDate(date)
+    }
+}
+
+/**
+ * Like [ApplyDayJumpRequests], also asking [timelineState] to center the current time when asked. The timeline does it
+ * once its pager has reached the day.
+ */
+@Composable
+fun ApplyJumpToNowRequests(visibleDayState: VisibleDayState, timelineState: TimelineState) {
+    ApplyDayJumpRequests(visibleDayState)
+
+    val timeZone = LocalTimeZone.current
+    LaunchedEffect(visibleDayState, timelineState, timeZone) {
+        for (date in visibleDayState.currentTimeCommand) {
+            val now = Clock.System.now().toLocalDateTime(timeZone).time
+            timelineState.requestCenterOn(date, now.hour * MINUTES_PER_HOUR + now.minute)
+        }
     }
 }

@@ -74,6 +74,7 @@ import com.infomaniak.calendar.components.days.model.EventMove
 import com.infomaniak.calendar.components.days.model.TimeSlot
 import com.infomaniak.calendar.components.days.preview.previewDayEvents
 import com.infomaniak.calendar.components.days.state.NewEventState
+import com.infomaniak.calendar.components.days.state.CenterOnRequestedTime
 import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
 import com.infomaniak.calendar.components.days.state.rememberNewEventState
@@ -155,6 +156,8 @@ fun MultiDayPager(
             selectedPage = { pages.pageOf(selectedDate()) },
             onPageChanged = { onVisibleDateChanged(pages.firstDateOf(it)) },
         )
+
+        CenterOnRequestedTime(state, pagerState, pageOf = pages::pageOf)
 
         MultiDayPagerContent(
             pagerState = pagerState,

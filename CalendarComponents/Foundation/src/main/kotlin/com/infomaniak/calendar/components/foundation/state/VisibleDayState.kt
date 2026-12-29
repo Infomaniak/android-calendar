@@ -44,10 +44,24 @@ class VisibleDayState(private val _visibleDate: MutableState<LocalDate>) {
     private val _jumpCommand = Channel<LocalDate>(Channel.CONFLATED)
     val jumpCommand: ReceiveChannel<LocalDate> = _jumpCommand
 
+    private val _currentTimeCommand = Channel<LocalDate>(Channel.CONFLATED)
+
+    /**
+     * The days on which the current time was asked for by [jumpToNow]. Only views showing the hours of the day read it,
+     * so a request made while navigating to one of them waits for it.
+     */
+    val currentTimeCommand: ReceiveChannel<LocalDate> = _currentTimeCommand
+
     fun updateVisibleDate(date: LocalDate) {
         _visibleDate.value = date
     }
 
     /** Requests navigation; the content reports the date it actually reaches. */
     fun jumpTo(date: LocalDate) = _jumpCommand.trySend(date)
+
+    /** Like [jumpTo] on [today], also bringing the current time into view. Only for views showing the hours of the day. */
+    fun jumpToNow(today: LocalDate) {
+        jumpTo(today)
+        _currentTimeCommand.trySend(today)
+    }
 }
