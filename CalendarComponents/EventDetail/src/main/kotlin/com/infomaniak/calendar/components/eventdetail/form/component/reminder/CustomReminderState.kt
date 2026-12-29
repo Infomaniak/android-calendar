@@ -87,8 +87,12 @@ enum class AllDayReminderUnit(
     Weeks(7.days, 0..52, RPicker.plurals.unitWeeks),
 }
 
+/** @param initialType The type the reminder starts with, still changeable through [CustomReminderState.type]. */
 @Composable
-fun rememberCustomReminderState(isAllDay: Boolean): CustomReminderState {
+fun rememberCustomReminderState(
+    isAllDay: Boolean,
+    initialType: EventDetailUi.Reminder.Type = EventDetailUi.Reminder.Type.Push,
+): CustomReminderState {
     val units: List<ReminderUnit> = if (isAllDay) AllDayReminderUnit.entries else TimedReminderUnit.entries
     val durationState = rememberSaveable(units, saver = DurationScrollPickerState.Saver(units)) {
         if (isAllDay) {
@@ -102,6 +106,6 @@ fun rememberCustomReminderState(isAllDay: Boolean): CustomReminderState {
         isAllDay = isAllDay,
         durationState = durationState,
         timeState = rememberTimeScrollPickerState(DefaultAllDayReminderTime),
-        type = rememberSaveable { mutableStateOf(EventDetailUi.Reminder.Type.Push) },
+        type = rememberSaveable { mutableStateOf(initialType) },
     )
 }

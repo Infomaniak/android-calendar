@@ -44,6 +44,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import java.net.URI
+import java.util.UUID
 import kotlin.time.Duration
 
 fun interface RecurrenceFormatter {
@@ -117,6 +118,11 @@ class EventFormState(
     var kMeetUrlState by mutableStateOf(kMeetUrlState)
         private set
     val reminders = mutableStateListOf<EventDetailUi.Reminder>().apply { addAll(reminders) }
+    /**
+     * The reminders of the selected calendar's account, set by the host and not saved with the form. A new event starts with
+     * them ([applyDefaultReminders]), and every event gets them when switching between all-day and timed.
+     */
+    var defaultReminders by mutableStateOf(DefaultReminders.None)
     val availability = mutableStateOf(availability)
     val classification = mutableStateOf(classification)
 
@@ -174,11 +180,17 @@ class EventFormState(
         organizerSource = OrganizerSource.Dynamic(owner)
     }
 
-    /** Switches the event between all-day and timed, clearing its reminders. */
+    /** Switches the event between all-day and timed, replacing its reminders with the [defaultReminders] of the new kind. */
     fun updateIsAllDay(isAllDay: Boolean) {
         if (isAllDay == this.isAllDay) return
         this.isAllDay = isAllDay
+        applyDefaultReminders()
+    }
+
+    /** Replaces the reminders with the [defaultReminders] matching [isAllDay]. */
+    fun applyDefaultReminders() {
         reminders.clear()
+        defaultReminders.of(isAllDay).mapTo(reminders) { it.copy(sourceId = null, uiId = UUID.randomUUID().toString()) }
     }
 
     fun toEventDraft(): EventDraft {

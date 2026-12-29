@@ -17,32 +17,21 @@
  */
 package com.infomaniak.calendar.components.eventdetail.form
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.tooling.preview.Preview
@@ -53,7 +42,6 @@ import com.infomaniak.calendar.components.eventdetail.component.ClassificationSt
 import com.infomaniak.calendar.components.eventdetail.component.KMeetEditable
 import com.infomaniak.calendar.components.eventdetail.component.OccupiedStatusEditable
 import com.infomaniak.calendar.components.eventdetail.component.RecurrenceEditable
-import com.infomaniak.calendar.components.eventdetail.component.ReminderItemEditable
 import com.infomaniak.calendar.components.eventdetail.component.Section
 import com.infomaniak.calendar.components.eventdetail.component.TitleEditable
 import com.infomaniak.calendar.components.eventdetail.component.dateAndTimeEditable
@@ -61,8 +49,6 @@ import com.infomaniak.calendar.components.eventdetail.component.item
 import com.infomaniak.calendar.components.eventdetail.component.recurrence.RecurrencePreset
 import com.infomaniak.calendar.components.eventdetail.component.recurrence.RecurrencePresetDialog
 import com.infomaniak.calendar.components.eventdetail.component.rememberSelectedEntryState
-import com.infomaniak.calendar.components.eventdetail.component.reminder.AddReminderButton
-import com.infomaniak.calendar.components.eventdetail.component.reminder.ReminderOffsetDialog
 import com.infomaniak.calendar.components.eventdetail.detail.component.DescriptionEditable
 import com.infomaniak.calendar.components.eventdetail.detail.locations
 import com.infomaniak.calendar.components.eventdetail.form.component.AllDaySwitch
@@ -72,12 +58,12 @@ import com.infomaniak.calendar.components.eventdetail.modifier.EventSharedElemen
 import com.infomaniak.calendar.components.eventdetail.modifier.ProvideEventSharedTransition
 import com.infomaniak.calendar.components.eventdetail.modifier.eventSharedBounds
 import com.infomaniak.calendar.components.eventdetail.modifier.eventSharedElement
-import com.infomaniak.calendar.components.eventdetail.modifier.reminderSharedBounds
 import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailCalendar
 import com.infomaniak.calendar.components.eventdetail.preview.previewEventDetailCalendarGroups
 import com.infomaniak.calendar.components.foundation.models.RoomAvailability
 import com.infomaniak.calendar.components.foundation.utils.rememberInitialFocusRequester
 import com.infomaniak.core.common.utils.today
+import com.infomaniak.designsystem.core.theme.EsdsTheme
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
@@ -97,7 +83,7 @@ fun EventForm(
     onAttendeesClick: () -> Unit,
     onLocationClick: () -> Unit,
     onTimeZoneClick: (isStart: Boolean) -> Unit,
-    onCustomReminderClick: () -> Unit,
+    onCustomReminderClick: (EventDetailUi.Reminder.Type) -> Unit,
     onCustomRecurrenceClick: () -> Unit,
     onGenerateKMeetUrl: () -> Unit,
     modifier: Modifier = Modifier,
@@ -188,21 +174,13 @@ fun EventForm(
             }
         }
 
-        var isReminderOffsetDialogVisible by rememberSaveable { mutableStateOf(false) }
-
-        ReminderItemsSection(
+        EditableReminders(
             reminders = state.reminders,
             isAllDay = state::isAllDay,
-            onRemove = { reminder -> state.reminders.remove(reminder) },
-            onAddClick = { isReminderOffsetDialogVisible = true },
-        )
-
-        ReminderDialog(
-            reminders = state.reminders,
-            isAllDay = state::isAllDay,
+            onAdd = state.reminders::add,
+            onRemove = state.reminders::remove,
             onCustomReminderClick = onCustomReminderClick,
-            isReminderOffsetDialogVisible = isReminderOffsetDialogVisible,
-            setIsReminderOffsetDialogVisible = { isReminderOffsetDialogVisible = it },
+            modifier = Modifier.padding(top = EsdsTheme.spacing.md),
         )
 
         Section {
@@ -249,123 +227,6 @@ fun EventForm(
             onDismissRequest = { isRecurrencePresetDialogVisible = false },
         )
     }
-}
-
-@Composable
-private fun ReminderDialog(
-    reminders: SnapshotStateList<EventDetailUi.Reminder>,
-    isAllDay: () -> Boolean,
-    onCustomReminderClick: () -> Unit,
-    isReminderOffsetDialogVisible: Boolean,
-    setIsReminderOffsetDialogVisible: (Boolean) -> Unit,
-) {
-    if (isReminderOffsetDialogVisible) {
-        ReminderOffsetDialog(
-            isAllDay = isAllDay(),
-            onOffsetSelect = { offset ->
-                if (offset != null) {
-                    reminders.add(
-                        EventDetailUi.Reminder(
-                            type = EventDetailUi.Reminder.Type.Push,
-                            time = ReminderTime.Offset(offset),
-                        ),
-                    )
-                }
-                setIsReminderOffsetDialogVisible(false)
-            },
-            onCustomClick = {
-                setIsReminderOffsetDialogVisible(false)
-                onCustomReminderClick()
-            },
-            onDismissRequest = { setIsReminderOffsetDialogVisible(false) },
-        )
-    }
-}
-
-@Composable
-private fun ReminderItemsSection(
-    reminders: SnapshotStateList<EventDetailUi.Reminder>,
-    isAllDay: () -> Boolean,
-    onRemove: (EventDetailUi.Reminder) -> Unit,
-    onAddClick: () -> Unit,
-) {
-    val initialReminders = remember { reminders.toSet() }
-
-    // Removed reminders leave the state at once, but stay rendered until they've animated out
-    var lastRenderedReminders by remember { mutableStateOf(reminders.toList()) }
-    val renderedReminders = reminders.plusExitingFrom(lastRenderedReminders)
-    // An exiting reminder keeps the mode it was made for, as the toggle clears the reminders
-    val isAnAllDayReminder = remember { isAllDay() }
-    SideEffect { lastRenderedReminders = renderedReminders }
-
-    Section(Modifier.animateContentSize()) {
-        renderedReminders.forEach { reminder ->
-            item { shapes ->
-                key(reminder) { // Required for proper appearance/disappearance animation
-                    AnimatedReminderItem(
-                        reminder = reminder,
-                        isAllDay = isAnAllDayReminder,
-                        isVisible = reminder in reminders,
-                        onRemoveClick = { onRemove(reminder) },
-                        onExitFinish = { lastRenderedReminders -= reminder },
-                        // Reminders already there on entry don't animate in, nor clash with the shared-element transition
-                        animateEnter = reminder !in initialReminders,
-                        shapes = shapes,
-                    )
-                }
-            }
-        }
-
-        if (reminders.size < EventFormState.MAX_REMINDERS) {
-            item {
-                AddReminderButton(onClick = onAddClick, shapes = it)
-            }
-        }
-    }
-}
-
-/** A [ReminderItemEditable] that expands in, and shrinks out when no longer [isVisible], calling [onExitFinish] once gone. */
-@Composable
-private fun AnimatedReminderItem(
-    reminder: EventDetailUi.Reminder,
-    isVisible: Boolean,
-    onRemoveClick: () -> Unit,
-    onExitFinish: () -> Unit,
-    shapes: ListItemShapes,
-    isAllDay: Boolean,
-    modifier: Modifier = Modifier,
-    animateEnter: Boolean = true,
-) {
-    val visibility = remember { MutableTransitionState(!animateEnter) }
-    visibility.targetState = isVisible
-
-    AnimatedVisibility(
-        visibleState = visibility,
-        modifier = modifier,
-        enter = expandVertically() + fadeIn(),
-        exit = shrinkVertically() + fadeOut(),
-    ) {
-        ReminderItemEditable(
-            reminder = reminder,
-            isAnAllDayEvent = isAllDay,
-            shapes = shapes,
-            onRemoveClick = onRemoveClick,
-            modifier = Modifier.reminderSharedBounds(reminder),
-        )
-    }
-
-    LaunchedEffect(visibility.isIdle) {
-        if (visibility.isIdle && !visibility.targetState) onExitFinish()
-    }
-}
-
-/** This list, plus the items of [previous] it no longer has (the ones exiting), put back at their former index. */
-private fun <T> List<T>.plusExitingFrom(previous: List<T>): List<T> {
-    val result = toMutableList()
-    previous.forEachIndexed { index, item ->
-        if (item !in this) result.add(index.coerceAtMost(result.size), item)
-    }
-    return result
 }
 
 @Preview

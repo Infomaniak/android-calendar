@@ -17,10 +17,12 @@
  */
 package com.infomaniak.calendar.ui.screen.eventDetail.form
 
+import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
+
 data class EventFormNavigation(
     val goToAttendees: () -> Unit,
     val goToTimeZoneSearch: (isStart: Boolean) -> Unit,
-    val goToCustomReminder: () -> Unit,
+    val goToCustomReminder: (EventDetailUi.Reminder.Type) -> Unit,
     val goToCustomRecurrence: () -> Unit,
     val goToLocationSearch: () -> Unit,
 )

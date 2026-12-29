@@ -18,6 +18,7 @@
 package com.infomaniak.calendar.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
+import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
 import com.infomaniak.calendar.ui.screen.eventDetail.model.EditAttendeesConfig
 import com.infomaniak.core.privacymanagement.tracker.Tracker
@@ -92,6 +93,13 @@ sealed interface NavDestination : NavKey {
         @Serializable
         data object TimeZone : Settings
 
+        /** The accounts to pick one from to edit its default reminders, or the default reminders of the only account. */
+        @Serializable
+        data object DefaultReminders : Settings
+
+        @Serializable
+        data class DefaultRemindersAccount(val userId: Int) : Settings
+
         @Serializable
         data object DataManagement : Settings
 
@@ -104,6 +112,18 @@ sealed interface NavDestination : NavKey {
 
     @Serializable
     data class AttendeeSearch(val parent: EventForm) : NavDestination
+
+    /**
+     * A custom default reminder, starting as a [type] one, added through the ViewModelStore of the [parent] default reminders
+     * page.
+     */
+    @Serializable
+    data class DefaultCustomReminder(
+        val parent: Settings,
+        val userId: Int,
+        val isAllDay: Boolean,
+        val type: EventDetailUi.Reminder.Type,
+    ) : NavDestination
 
     /** A destination holding an event form, whose state is shared with its child destinations through its ViewModelStore. */
     @Serializable
@@ -121,7 +141,7 @@ sealed interface NavDestination : NavKey {
         data class EventTimeZone(val parent: NavDestination, val isStart: Boolean) : EventForm
 
         @Serializable
-        data class EventCustomReminder(val parent: NavDestination) : EventForm
+        data class EventCustomReminder(val parent: NavDestination, val type: EventDetailUi.Reminder.Type) : EventForm
 
         @Serializable
         data class EventCustomRecurrence(val parent: NavDestination) : EventForm

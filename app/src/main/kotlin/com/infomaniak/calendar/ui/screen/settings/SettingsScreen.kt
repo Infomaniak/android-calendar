@@ -74,6 +74,7 @@ fun SettingsScreen(
     goToTheme: () -> Unit,
     goToFirstDayOfWeek: () -> Unit,
     goToDefaultEventDuration: () -> Unit,
+    goToDefaultReminders: () -> Unit,
     goToTimeZone: () -> Unit,
     goToDataManagement: () -> Unit,
     modifier: Modifier = Modifier,
@@ -100,6 +101,7 @@ fun SettingsScreen(
         goToTheme = goToTheme,
         goToFirstDayOfWeek = goToFirstDayOfWeek,
         goToDefaultEventDuration = goToDefaultEventDuration,
+        goToDefaultReminders = goToDefaultReminders,
         onTimeZoneChange = settingTimeZoneViewModel::setTimeZone,
         goToTimeZone = goToTimeZone,
         goToDataManagement = goToDataManagement,
@@ -119,6 +121,7 @@ private fun SettingsScreen(
     goToTheme: () -> Unit,
     goToFirstDayOfWeek: () -> Unit,
     goToDefaultEventDuration: () -> Unit,
+    goToDefaultReminders: () -> Unit,
     onTimeZoneChange: (SettingTimeZone) -> Unit,
     goToTimeZone: () -> Unit,
     goToDataManagement: () -> Unit,
@@ -159,6 +162,12 @@ private fun SettingsScreen(
                 onClick = goToDefaultEventDuration,
                 symbol = EsdsIcons.Clock,
                 supportingText = defaultEventDuration()?.formatDuration(),
+            )
+            SettingItemClickable(
+                shapes = SettingShape.Middle,
+                text = stringResource(R.string.generalSettingsDefaultRemindersLabel),
+                onClick = goToDefaultReminders,
+                symbol = EsdsIcons.BubbleTopRightCircle,
             )
 
             // This is the only place where we can actual reference the device default time zone instead of the setting one.
@@ -240,6 +249,7 @@ private fun SettingScreenPreview() {
             goToTheme = {},
             goToFirstDayOfWeek = {},
             goToDefaultEventDuration = {},
+            goToDefaultReminders = {},
             onTimeZoneChange = {},
             goToTimeZone = {},
             goToDataManagement = {},

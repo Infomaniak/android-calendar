@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
@@ -28,20 +29,25 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
+import com.infomaniak.calendar.components.eventdetail.form.DefaultReminders
 import com.infomaniak.calendar.components.eventdetail.form.EventFormState
 import com.infomaniak.calendar.components.eventdetail.form.Saver
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.models.EventDraft
 import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.calendar.manager.TimeZoneManager
+import com.infomaniak.calendar.model.settings.toReminder
 import com.infomaniak.calendar.ui.screen.eventDetail.EventCreationCalendarsUseCase
 import com.infomaniak.calendar.ui.screen.eventDetail.EventDetailUiState
 import com.infomaniak.calendar.ui.screen.eventDetail.EventLoader
 import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
+import com.infomaniak.calendar.utils.toReminder
 import com.infomaniak.core.sentry.SentryLog
 import com.infomaniak.multiplatform_calendar.core.domain.model.calendar.CalendarId
 import com.infomaniak.multiplatform_calendar.core.managers.CalendarBookableResourcesManager
 import com.infomaniak.multiplatform_calendar.core.managers.CalendarManager
+import com.infomaniak.multiplatform_calendar.core.managers.SettingsManager
+import com.infomaniak.multiplatform_core.account.domain.model.AccountId
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -52,6 +58,8 @@ import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
@@ -74,6 +82,7 @@ class EventFormViewModel(
     private val timeZoneManager: TimeZoneManager,
     private val calendarManager: CalendarManager,
     private val calendarBookableResourcesManager: CalendarBookableResourcesManager,
+    private val settingsManager: SettingsManager,
 ) : ViewModel() {
     /** The form once loaded, for the screens it opens. */
     var formState: EventFormState? by savedStateHandle.saveable(FORM_KEY, stateSaver = NullableFormSaver) { mutableStateOf(null) }
@@ -86,6 +95,13 @@ class EventFormViewModel(
 
     private var isInitialized = false
 
+    /** The account whose default reminders a new event got, so they're only applied again once another account is selected. */
+    private var defaultRemindersAccountId: Long?
+        get() = savedStateHandle[DEFAULT_REMINDERS_ACCOUNT_ID_KEY]
+        set(value) {
+            savedStateHandle[DEFAULT_REMINDERS_ACCOUNT_ID_KEY] = value
+        }
+
     private var generateKMeetJob: Job? = null
     private val _kMeetGenerationError = Channel<Unit>(Channel.CONFLATED)
     val kMeetGenerationError: ReceiveChannel<Unit> = _kMeetGenerationError
@@ -94,9 +110,14 @@ class EventFormViewModel(
         if (isInitialized) return
         isInitialized = true
 
+        val isNewEvent = mode is EventCreationMode.Empty || mode is EventCreationMode.TimeRange
         viewModelScope.launch {
-            if (formState != null) return@launch
-            formState = initFormState(mode)
+            val form = formState ?: initFormState(mode).also { loadedForm ->
+                // Before showing the form, so it doesn't show without its default reminders first
+                updateDefaultReminders(loadedForm, loadedForm.accountId(), isNewEvent)
+                formState = loadedForm
+            }
+            followDefaultReminders(form, isNewEvent)
         }
     }
 
@@ -149,15 +170,53 @@ class EventFormViewModel(
         isInitialized = true
 
         viewModelScope.launch {
-            if (formState != null && initialDraft != null) return@launch
-            val loadedForm = FormInitializer.editForm(
-                event = event,
-                defaultTimeZone = timeZoneManager.timeZone.first(),
-                defaultEventDuration = settingsDataValues.defaultEventDuration.flow.first(),
-            )
-            if (initialDraft == null) initialDraft = loadedForm.toEventDraft()
-            if (formState == null) formState = loadedForm
+            val restoredForm = formState
+            val form = if (restoredForm != null && initialDraft != null) {
+                restoredForm
+            } else {
+                val loadedForm = FormInitializer.editForm(
+                    event = event,
+                    defaultTimeZone = timeZoneManager.timeZone.first(),
+                    defaultEventDuration = settingsDataValues.defaultEventDuration.flow.first(),
+                )
+                if (initialDraft == null) initialDraft = loadedForm.toEventDraft()
+                restoredForm ?: loadedForm.also { formState = it }
+            }
+            followDefaultReminders(form, isNewEvent = false)
         }
+    }
+
+    /**
+     * Keeps the form's default reminders those of its selected calendar's account. A new event gets them in place of its
+     * reminders each time another account is selected.
+     */
+    private suspend fun followDefaultReminders(formState: EventFormState, isNewEvent: Boolean) {
+        snapshotFlow { formState.accountId() }
+            .distinctUntilChanged()
+            .collectLatest { accountId -> updateDefaultReminders(formState, accountId, isNewEvent) }
+    }
+
+    private suspend fun updateDefaultReminders(formState: EventFormState, accountId: Long?, isNewEvent: Boolean) {
+        formState.defaultReminders = accountId?.let { loadDefaultReminders(it) } ?: DefaultReminders.None
+        if (isNewEvent && accountId != defaultRemindersAccountId) {
+            defaultRemindersAccountId = accountId
+            formState.applyDefaultReminders()
+        }
+    }
+
+    private suspend fun loadDefaultReminders(accountId: Long): DefaultReminders = runCatching {
+        DefaultReminders(
+            timed = settingsManager.observeDefaultReminders(AccountId(accountId)).first().mapNotNull { it.toReminder() },
+            allDay = settingsDataValues.temporaryAllDayDefaultReminders.flow.first()[accountId].orEmpty().map { it.toReminder() },
+        )
+    }.getOrElse {
+        if (it is CancellationException) throw it
+        SentryLog.e(TAG, "loadDefaultReminders() failed", it)
+        DefaultReminders.None
+    }
+
+    private fun EventFormState.accountId(): Long? {
+        return calendars.firstOrNull { group -> group.calendars.any { it.id == calendar.id } }?.account?.id?.toLong()
     }
 
     fun generateKMeetUrl() {
@@ -191,6 +250,7 @@ class EventFormViewModel(
     companion object {
         private const val FORM_KEY = "form"
         private const val INITIAL_DRAFT_KEY = "initialDraft"
+        private const val DEFAULT_REMINDERS_ACCOUNT_ID_KEY = "defaultRemindersAccountId"
         private const val TAG = "EventFormViewModel"
 
         private val formSaver = EventFormState.Saver(FormInitializer.recurrenceFormatter)

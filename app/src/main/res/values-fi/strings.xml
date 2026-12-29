@@ -33,9 +33,13 @@
     <string name="deleteRecurringEventAlertTitle">Mitkä tapahtumat haluat poistaa?</string>
     <string name="editRecurringEventAlertTitle">Mitä tapahtumia haluat muokata?</string>
     <string name="eventOccurrenceNotFound">Tämä tapahtuma ei ole enää saatavilla.</string>
+    <!-- TODO: ink translate -->
+    <string name="generalSettingsAllDayEventLabel">Koko päivän tapahtuma</string>
     <string name="generalSettingsAuthorizationsLabel">Luvat</string>
     <string name="generalSettingsContactSupportLabel">Ota yhteyttä tukeen</string>
     <string name="generalSettingsDefaultEventDurationLabel">Oletuskesto</string>
+    <!-- TODO: ink translate -->
+    <string name="generalSettingsDefaultRemindersLabel">Oletusmuistutukset</string>
     <string name="generalSettingsDisplayLabel">Näyttö</string>
     <string name="generalSettingsEventLabel">Tapahtuma</string>
     <string name="generalSettingsHelpAndPrivacyLabel">Ohjeet ja Yksityisyys</string>
