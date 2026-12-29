@@ -23,4 +23,5 @@ data class EventFormNavigation(
     val goToCustomReminder: () -> Unit,
     val goToCustomRecurrence: () -> Unit,
     val goToLocationSearch: () -> Unit,
+    val goToCalendarPicker: () -> Unit,
 )

@@ -127,6 +127,9 @@ sealed interface NavDestination : NavKey {
         data class EventCustomRecurrence(val parent: NavDestination) : EventForm
 
         @Serializable
+        data class EventCalendarPicker(val parent: NavDestination) : EventForm
+
+        @Serializable
         data class EventLocationSearch(val occurrenceId: OccurrenceId? = null, val parent: NavDestination) : EventForm
     }
 }

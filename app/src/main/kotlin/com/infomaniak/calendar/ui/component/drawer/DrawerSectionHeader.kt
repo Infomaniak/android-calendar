@@ -68,14 +68,21 @@ fun DrawerSectionHeader(
         verticalAlignment = Alignment.CenterVertically,
         colors = ListItemDefaults.DrawerColors,
     ) {
-        Text(
-            text = organisationName ?: stringResource(R.string.otherCalendarsSectionTitle),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        CalendarSectionTitle(organisationName)
     }
+}
+
+/** The title of a section of calendars: its organisation's name, or "Other calendars" for those outside any organisation. */
+@Composable
+fun CalendarSectionTitle(organisationName: String?, modifier: Modifier = Modifier) {
+    Text(
+        text = organisationName ?: stringResource(R.string.otherCalendarsSectionTitle),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
 }
 
 @Preview

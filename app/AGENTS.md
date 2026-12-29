@@ -62,7 +62,7 @@ app/src/main/kotlin/com/infomaniak/calendar/
     │   ├── MainNavHost.kt          # Top-level NavDisplay; manual `when` entry provider (dynamic per-key metadata)
     │   ├── PendingDestination.kt   # Where an intent opening MainActivity asks to go (Day on a date, EventCreation, EventDetail):
     │   │                           # read from / written to the intent, saved across recreation as JSON
-    │   ├── NavDestination.kt       # Navigation keys (Calendar views, EventDetail, AttendeeSearch(parent: EventForm), EventForm.{EventCreation, EventEdit, EditableAttendeeSearch(parent, config), EventTimeZone(parent, isStart), EventCustomReminder(parent), EventCustomRecurrence(parent), EventLocationSearch(parent)}, Accounts, Settings.Main / Settings.Theme / Settings.DataManagement / Settings.DataManagementTracker(tracker), Onboarding.Login(onlyLogin) / Onboarding.Permissions)
+    │   ├── NavDestination.kt       # Navigation keys (Calendar views, EventDetail, AttendeeSearch(parent: EventForm), EventForm.{EventCreation, EventEdit, EditableAttendeeSearch(parent, config), EventTimeZone(parent, isStart), EventCustomReminder(parent), EventCustomRecurrence(parent), EventCalendarPicker(parent), EventLocationSearch(parent)}, Accounts, Settings.Main / Settings.Theme / Settings.DataManagement / Settings.DataManagementTracker(tracker), Onboarding.Login(onlyLogin) / Onboarding.Permissions)
     │   ├── SharedViewModelStores.kt # `toContentKey` and the `shareViewModelStoreWith(parent)` metadata
     │   ├── SharedViewModelStoreNavEntryDecorator.kt # NavEntryDecorator + `LocalSharedViewModelStoreOwner`: lets a child entry
     │                                                # reach the ViewModelStore of a parent entry (declared via `parent(contentKey)` metadata)
@@ -95,6 +95,8 @@ app/src/main/kotlin/com/infomaniak/calendar/
     │                              # AttendeesSearchViewModel.EnableSearch searching the contacts as the query is typed)
     │                              # form/ (EventFormViewModel: the event form state of EventCreation / EventEdit; EventFormNavigation: their sub-screen callbacks)
     │                              # timeZoneSearch/ (TimeZoneSearchScreen: writes the picked time zone to the form)
+    │                              # calendarPicker/ (CalendarPickerScreen: the form's writable calendars laid out like the drawer, reusing its
+    │                              #   account rows, section titles and segmented shapes; selects the picked one in the form)
     │                              # customReminder/ (CustomReminderScreen: adds the made reminder to the form)
     │                              # customRecurrence/ (CustomRecurrenceScreen: edits a RecurrenceState draft of the form's recurrence, written back on submit; utils/RecurrenceExt.kt holds every recurrence conversion)
     │                              # locationSearch/ (LocationSearchScreen: writes the clicked place, the typed text included, to the form as its location,
