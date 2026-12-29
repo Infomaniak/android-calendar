@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.infomaniak.calendar.components.eventdetail.component.calendar.CalendarDot
 import com.infomaniak.calendar.ui.component.CalendarSectionTitle
+import com.infomaniak.calendar.ui.component.drawer.CalendarKey
 import com.infomaniak.calendar.ui.component.drawer.DrawerColors
 import com.infomaniak.calendar.ui.component.drawer.DrawerPreviewProvider
 import com.infomaniak.calendar.ui.component.drawer.SegmentCorner
@@ -171,7 +172,7 @@ private fun LazyListScope.sectionItems(
     }
 
     section.calendars.forEachIndexed { calendarIndex, calendar ->
-        item(key = "calendar/$userId/${calendar.id.url}", contentType = "calendar") {
+        item(key = CalendarKey(userId, calendar.id.url), contentType = "calendar") {
             CalendarPickerItem(
                 calendar = calendar,
                 isSelected = calendar.id.url == selectedCalendarId,
