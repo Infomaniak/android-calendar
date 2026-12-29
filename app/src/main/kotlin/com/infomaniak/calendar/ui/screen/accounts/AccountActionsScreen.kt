@@ -17,18 +17,20 @@
  */
 package com.infomaniak.calendar.ui.screen.accounts
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -44,12 +47,23 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.infomaniak.calendar.R
 import com.infomaniak.calendar.ui.component.drawer.DrawerPreviewProvider
 import com.infomaniak.calendar.ui.component.drawer.MenuDrawerViewModel
-import com.infomaniak.calendar.ui.component.topAppBar.TopAppBarButtons
 import com.infomaniak.calendar.ui.model.UserCalendarsUi
+import com.infomaniak.calendar.ui.screen.settings.components.SettingItemOpen
+import com.infomaniak.calendar.ui.screen.settings.components.SettingScaffold
+import com.infomaniak.calendar.ui.screen.settings.components.SettingSection
+import com.infomaniak.calendar.ui.screen.settings.components.SettingShape
 import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import com.infomaniak.core.auth.models.user.User
+import com.infomaniak.core.network.AUTOLOG_URL
+import com.infomaniak.core.network.LOGIN_ENDPOINT_URL
+import com.infomaniak.core.network.TERMINATE_ACCOUNT_URL
+import com.infomaniak.core.webview.ui.WebViewActivity
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.core.common.R as RCore
+
+private val TERMINATE_ACCOUNT_FULL_URL = "$AUTOLOG_URL/?url=$TERMINATE_ACCOUNT_URL"
+// The account deletion web page redirects to the login page once the account is deleted
+private val URL_REDIRECT_SUCCESSFUL_ACCOUNT_DELETION = LOGIN_ENDPOINT_URL
 
 @Composable
 fun AccountActionsScreen(
@@ -68,11 +82,27 @@ fun AccountActionsScreen(
         }
     }
 
+    val context = LocalContext.current
+    val accountDeletionLauncher = rememberLauncherForActivityResult(StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) accountsViewModel.removeUser(user.id)
+    }
+
     AccountsActionsScreen(
         user = user,
         onBack = goBack,
         removeUser = { accountsViewModel.removeUser(user.id) },
+        deleteAccount = { openAccountDeletion(context, user, accountDeletionLauncher) },
         modifier = modifier,
+    )
+}
+
+private fun openAccountDeletion(context: Context, user: User, launcher: ActivityResultLauncher<Intent>) {
+    WebViewActivity.startActivity(
+        context = context,
+        url = TERMINATE_ACCOUNT_FULL_URL,
+        headers = mapOf("Authorization" to "Bearer ${user.apiToken.accessToken}"),
+        urlToQuit = URL_REDIRECT_SUCCESSFUL_ACCOUNT_DELETION,
+        activityResultLauncher = launcher,
     )
 }
 
@@ -81,50 +111,45 @@ private fun AccountsActionsScreen(
     user: User,
     onBack: () -> Unit,
     removeUser: () -> Unit,
+    deleteAccount: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showLogoutDialog by remember { mutableStateOf(false) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(user.displayName.toString()) },
-                navigationIcon = { TopAppBarButtons.BackButton(onClick = onBack) },
+    SettingScaffold(title = user.displayName.toString(), goBack = onBack, modifier = modifier) {
+        SettingSection {
+            AccountItem(user = user, shapes = SettingShape.First)
+            SettingItemOpen(
+                shapes = SettingShape.Last,
+                text = stringResource(R.string.buttonDeleteAccount),
+                onClick = deleteAccount,
             )
-        },
-        modifier = modifier,
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxHeight(),
-        ) {
-            AccountItem(user = user)
-            FilledTonalButton(
-                onClick = { showLogoutDialog = true },
-                shape = EsdsTheme.radius.full,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(all = EsdsTheme.spacing.xl),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                ),
-            ) {
-                Text(
-                    stringResource(R.string.buttonLogOut),
-                    modifier = Modifier.padding(vertical = EsdsTheme.spacing.md),
-                )
-            }
         }
 
-        if (showLogoutDialog) {
-            LogoutDialog(
-                user = user,
-                onDismiss = { showLogoutDialog = false },
-                onRemoveAccount = removeUser,
+        FilledTonalButton(
+            onClick = { showLogoutDialog = true },
+            shape = EsdsTheme.radius.full,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = EsdsTheme.spacing.xl),
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            ),
+        ) {
+            Text(
+                stringResource(R.string.buttonLogOut),
+                modifier = Modifier.padding(vertical = EsdsTheme.spacing.md),
             )
         }
+    }
+
+    if (showLogoutDialog) {
+        LogoutDialog(
+            user = user,
+            onDismiss = { showLogoutDialog = false },
+            onRemoveAccount = removeUser,
+        )
     }
 }
 
@@ -161,6 +186,6 @@ private fun AccountsPreview(
     @PreviewParameter(DrawerPreviewProvider::class) calendarsUsers: List<UserCalendarsUi>,
 ) {
     CalendarThemeForPreview {
-        AccountsActionsScreen(user = calendarsUsers.first().user, onBack = {}, removeUser = {})
+        AccountsActionsScreen(user = calendarsUsers.first().user, onBack = {}, removeUser = {}, deleteAccount = {})
     }
 }

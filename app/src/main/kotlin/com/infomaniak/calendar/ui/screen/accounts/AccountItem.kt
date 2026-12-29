@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.ui.screen.accounts
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,16 +25,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import com.infomaniak.calendar.ui.screen.settings.components.SettingItemsDefault
+import com.infomaniak.calendar.ui.screen.settings.components.SettingShape
+import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
+import com.infomaniak.calendar.ui.theme.CustomColors
 import com.infomaniak.core.auth.models.user.User
 import com.infomaniak.core.avatar.components.Avatar
 import com.infomaniak.core.avatar.models.AvatarType
@@ -45,66 +51,54 @@ import com.infomaniak.designsystem.icons.symbols.ChevronRight
 @Composable
 fun AccountItem(
     user: User,
+    shapes: ListItemShapes,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
     if (onClick != null) {
-        AccountClickableItem(user = user, onClick = onClick, modifier = modifier)
+        AccountClickableItem(user = user, shapes = shapes, onClick = onClick, modifier = modifier)
     } else {
-        AccountInformationItem(user = user, modifier = modifier)
+        AccountInformationItem(user = user, shapes = shapes, modifier = modifier)
     }
 }
 
 @Composable
 fun AccountClickableItem(
     user: User,
+    shapes: ListItemShapes,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    SegmentedListItem(
         onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = EsdsTheme.spacing.xl)
-            .clip(EsdsTheme.radius.twoXl),
-        color = Color.Transparent,
-    ) {
-        AccountItemContent(user = user, isClickable = true)
-    }
+        shapes = shapes,
+        modifier = modifier.fillMaxWidth(),
+        colors = SettingItemsDefault.colors(),
+        leadingContent = { AccountAvatar(user) },
+        supportingContent = { AccountEmail(user) },
+        trailingContent = { Icon(imageVector = EsdsIcons.ChevronRight.Small, contentDescription = null) },
+        content = { AccountName(user) },
+    )
 }
 
 @Composable
 fun AccountInformationItem(
     user: User,
+    shapes: ListItemShapes,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = EsdsTheme.spacing.xl)
-            .clip(EsdsTheme.radius.twoXl),
-    ) {
-        AccountItemContent(user = user, isClickable = false)
-    }
-}
-
-@Composable
-fun AccountItemContent(user: User, isClickable: Boolean, modifier: Modifier = Modifier) {
-    ListItem(
+    Surface(
+        shape = shapes.shape,
+        color = CustomColors.SettingItemColors.containerColor,
         modifier = modifier.fillMaxWidth(),
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        leadingContent = { AccountAvatar(user) },
-        content = { AccountName(user) },
-        supportingContent = { AccountEmail(user) },
-        trailingContent = {
-            if (isClickable) {
-                Icon(
-                    imageVector = EsdsIcons.ChevronRight.Small,
-                    contentDescription = null,
-                )
-            }
-        },
-    )
+    ) {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            leadingContent = { AccountAvatar(user) },
+            supportingContent = { AccountEmail(user) },
+            content = { AccountName(user) },
+        )
+    }
 }
 
 @Composable
@@ -134,14 +128,19 @@ fun AccountEmail(user: User, modifier: Modifier = Modifier) {
     )
 }
 
+@PreviewLightDark
 @Composable
-@Preview(showBackground = true)
-private fun AccountItemInformationPreview() {
-    AccountInformationItem(user = dummyUserOf(1, "John", "Doe"))
-}
-
-@Composable
-@Preview(showBackground = true)
-private fun AccountItemClickablePreview() {
-    AccountClickableItem(user = dummyUserOf(1, "John", "Doe"), onClick = {})
+private fun AccountItemsPreview() {
+    CalendarThemeForPreview {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                modifier = Modifier.padding(EsdsTheme.spacing.md),
+            ) {
+                AccountItem(user = dummyUserOf(1, "John", "Doe"), shapes = SettingShape.Single)
+                AccountItem(user = dummyUserOf(2, "Jane", "Doe"), shapes = SettingShape.First, onClick = {})
+                AccountItem(user = dummyUserOf(3, "Team", "Studio"), shapes = SettingShape.Last, onClick = {})
+            }
+        }
+    }
 }

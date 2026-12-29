@@ -19,6 +19,7 @@
     <string name="accountsTitle">Accounts</string>
     <string name="buttonAddAccount">Een account toevoegen</string>
     <string name="buttonAllEvents">Alle evenementen</string>
+    <string name="buttonDeleteAccount">Account verwijderen</string>
     <string name="buttonLogOut">Uitloggen</string>
     <string name="buttonThisAndFollowingEvents">Dit en alle volgende evenementen</string>
     <string name="buttonThisEvent">Dit evenement</string>
