@@ -27,11 +27,13 @@ import com.infomaniak.calendar.components.foundation.models.LocationUi
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatFullDateInSentence
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatTimingUnderDate
 import com.infomaniak.calendar.notification.NotificationHelper
+import com.infomaniak.calendar.ui.screen.eventDetail.scope.RecurrentEventThisOrAllEventsScope
 import com.infomaniak.calendar.utils.toLocationUi
 import com.infomaniak.core.common.utils.today
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.Event
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.EventBounds
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.OccurrenceId
+import com.infomaniak.multiplatform_calendar.core.domain.model.event.ParticipationReply
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.ParticipationStatus
 import com.infomaniak.multiplatform_calendar.core.domain.model.event.toLocalizedRecurrenceString
 import kotlinx.datetime.TimeZone
@@ -39,6 +41,7 @@ import kotlinx.serialization.json.Json
 import java.util.Locale
 import kotlin.time.Clock
 import com.infomaniak.calendar.components.resources.R as RComponents
+import com.infomaniak.core.common.R as RCore
 
 object InvitationNotificationBuilder {
 
@@ -69,6 +72,19 @@ object InvitationNotificationBuilder {
             .setContentIntent(NotificationHelper.createOpenOccurrenceIntent(context, occurrenceIdJson))
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
+            .apply {
+                if (change is InvitationChange.NewInvitation) {
+                    val scope = if (recurrence == null) {
+                        RecurrentEventThisOrAllEventsScope.ThisEvent
+                    } else {
+                        RecurrentEventThisOrAllEventsScope.AllEvents
+                    }
+                    replyActions.forEach { (reply, label) ->
+                        val intent = InvitationReplyReceiver.pendingIntent(context, occurrenceIdJson, reply, scope)
+                        addAction(0, context.getString(label), intent)
+                    }
+                }
+            }
             .build()
     }
 
@@ -116,6 +132,12 @@ object InvitationNotificationBuilder {
         }
         return parts.flatMap { it.lines() }.filter { it.isNotBlank() }.joinToString(", ")
     }
+
+    private val replyActions = listOf(
+        ParticipationReply.Accepted to RCore.string.buttonYes,
+        ParticipationReply.Tentative to RCore.string.buttonMaybe,
+        ParticipationReply.Declined to RCore.string.buttonNo,
+    )
 
     private val Context.locale: Locale get() = resources.configuration.locales[0]
 }

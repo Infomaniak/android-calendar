@@ -27,7 +27,7 @@ app/src/main/kotlin/com/infomaniak/calendar/
 ├── MainActivity.kt                 # Single Activity, hosts Compose content; navigates to an intent's PendingDestination once connected
 ├── MatomoCalendar.kt               # Matomo tracker (implements Core's Matomo interface)
 ├── notification/                   # Event notifications & AlarmManager scheduling (AlarmScheduler, AlarmReceiver, BootReceiver, NotificationHelper, CalendarNotificationChannels)
-│   └── invitation/                 # Invitation notifications: InvitationChange, InvitationChangesSource, InvitationNotifier, InvitationNotificationBuilder, InvitationAvatarLoader
+│   └── invitation/                 # Invitation notifications: InvitationChange, InvitationChangesSource, InvitationNotifier, InvitationNotificationBuilder, InvitationAvatarLoader, InvitationReplyReceiver
 ├── widget/                         # Home screen widgets (Jetpack Glance): CalendarWidgetTheme (the app's colors, following the system's theme)
 │   └── nextEvent/                  # "Next event" 2×2 widget: NextEventFinder (pure selection), NextEventRepository (its state),
 │                                   # NextEventWidget + its receivers and NextEventWidgetUpdater (refresh), Glance UI and formatters
@@ -301,10 +301,12 @@ app/
   skipped while notifications are disabled, read the event through `CalendarManager.getOccurrence` in the settings time
   zone, and open `EventDetail` on tap. Their large icon is the organizer's (new invitation) or the attendee's (reply)
   avatar, from `InvitationAvatarLoader`: the contact photo through `AppAvatarFinder`'s Coil loader, else initials drawn
-  by Core's `generateInitialsAvatarBitmap` (like Mail's notifications) on the app's avatar colors. The production
-  `SyncInvitationChangesSource` reports nothing yet: it waits for the
-  KMP sync to report which invitations and replies it received. Until then, debug builds show them through
-  `DebugInvitationReceiver` (`app/src/debug`): `adb shell am broadcast -n
+  by Core's `generateInitialsAvatarBitmap` (like Mail's notifications) on the app's avatar colors. A new invitation offers
+  Yes / Maybe / No actions, handled by `InvitationReplyReceiver`: it cancels the notification, replies through
+  `BackgroundEventComposer.updateParticipationStatus` (to the whole series for a recurring event, the event itself
+  otherwise) and posts the notification again if that fails. The production `SyncInvitationChangesSource` reports
+  nothing yet: it waits for the KMP sync to report which invitations and replies it received. Until then, debug builds
+  show them through `DebugInvitationReceiver` (`app/src/debug`): `adb shell am broadcast -n
   com.infomaniak.calendar/.notification.invitation.DebugInvitationReceiver` notifies a new invitation to the next event
   with attendees, `--es occurrenceId <OccurrenceId.value>` picks the event, `--es status accepted|declined|tentative`
   notifies a reply instead, from `--es attendee <email>` or the event's first attendee.

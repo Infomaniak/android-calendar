@@ -25,6 +25,7 @@ import com.infomaniak.calendar.MainApplication
 import com.infomaniak.calendar.data.CalendarDataValues
 import com.infomaniak.calendar.data.SettingsDataValues
 import com.infomaniak.calendar.di.metroAndroidExtensions.AndroidComponentProvider
+import com.infomaniak.calendar.manager.BackgroundEventComposer
 import com.infomaniak.calendar.manager.CachedCalendarManager
 import com.infomaniak.calendar.manager.SyncEventsManager
 import com.infomaniak.calendar.manager.TimeZoneManager
@@ -92,6 +93,7 @@ interface AppGraph : AndroidComponentProvider, ViewModelGraph {
     val calendarNotificationChannels: CalendarNotificationChannels
 
     val invitationNotifier: InvitationNotifier
+    val backgroundEventComposer: BackgroundEventComposer
 
     val nextEventWidgetUpdater: NextEventWidgetUpdater
 
