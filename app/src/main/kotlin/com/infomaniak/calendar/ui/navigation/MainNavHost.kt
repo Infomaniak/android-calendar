@@ -249,7 +249,7 @@ private fun baseEntryProvider(
             key = destination,
             metadata = metaDataOf(ResponsiveDialog, shareViewModelStoreWith(destination.parent)),
         ) {
-            CalendarPickerScreen(goBack = { backStack.popOrReplaceRoot(defaultCalendarView) })
+            CalendarPickerScreen(goBack = { backStack.popOnce(destination, defaultCalendarView) })
         }
 
         is NavDestination.EventForm.EventLocationSearch -> NavEntry(
