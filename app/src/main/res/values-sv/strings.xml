@@ -33,12 +33,10 @@
     <string name="deleteRecurringEventAlertTitle">Vilka evenemang vill du ta bort?</string>
     <string name="editRecurringEventAlertTitle">Vilka evenemang vill du redigera?</string>
     <string name="eventOccurrenceNotFound">Det här evenemanget är inte längre tillgängligt.</string>
-    <!-- TODO: ink translate -->
     <string name="generalSettingsAllDayEventLabel">Heldagshändelse</string>
     <string name="generalSettingsAuthorizationsLabel">Behörigheter</string>
     <string name="generalSettingsContactSupportLabel">Kontakta support</string>
     <string name="generalSettingsDefaultEventDurationLabel">Standardlängd</string>
-    <!-- TODO: ink translate -->
     <string name="generalSettingsDefaultRemindersLabel">Standardpåminnelser</string>
     <string name="generalSettingsDisplayLabel">Visning</string>
     <string name="generalSettingsEventLabel">Händelse</string>

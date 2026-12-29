@@ -33,12 +33,10 @@
     <string name="deleteRecurringEventAlertTitle">Welche Anlässe möchten Sie löschen?</string>
     <string name="editRecurringEventAlertTitle">Welche Anlässe möchten Sie bearbeiten?</string>
     <string name="eventOccurrenceNotFound">Dieser Anlass ist nicht mehr verfügbar.</string>
-    <!-- TODO: ink translate -->
     <string name="generalSettingsAllDayEventLabel">Ganztägiger Termin</string>
     <string name="generalSettingsAuthorizationsLabel">Berechtigungen</string>
     <string name="generalSettingsContactSupportLabel">Support kontaktieren</string>
     <string name="generalSettingsDefaultEventDurationLabel">Standarddauer</string>
-    <!-- TODO: ink translate -->
     <string name="generalSettingsDefaultRemindersLabel">Standarderinnerungen</string>
     <string name="generalSettingsDisplayLabel">Anzeige</string>
     <string name="generalSettingsEventLabel">Termin</string>

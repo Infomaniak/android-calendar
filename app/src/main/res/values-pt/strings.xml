@@ -33,12 +33,10 @@
     <string name="deleteRecurringEventAlertTitle">Que eventos pretende eliminar?</string>
     <string name="editRecurringEventAlertTitle">Que eventos deseja editar?</string>
     <string name="eventOccurrenceNotFound">Este evento já não está disponível.</string>
-    <!-- TODO: ink translate -->
     <string name="generalSettingsAllDayEventLabel">Evento de dia inteiro</string>
     <string name="generalSettingsAuthorizationsLabel">Autorizações</string>
     <string name="generalSettingsContactSupportLabel">Contactar o suporte</string>
     <string name="generalSettingsDefaultEventDurationLabel">Duração predefinida</string>
-    <!-- TODO: ink translate -->
     <string name="generalSettingsDefaultRemindersLabel">Lembretes predefinidos</string>
     <string name="generalSettingsDisplayLabel">Ecrã</string>
     <string name="generalSettingsEventLabel">Evento</string>
