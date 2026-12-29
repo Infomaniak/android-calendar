@@ -18,10 +18,7 @@
 package com.infomaniak.calendar.utils
 
 import android.graphics.Bitmap
-import androidx.compose.runtime.AbstractApplier
-import androidx.compose.runtime.Composition
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Recomposer
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -29,45 +26,66 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.VectorPainter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.vector.VectorGroup
+import androidx.compose.ui.graphics.vector.VectorPath
+import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import kotlin.coroutines.EmptyCoroutineContext
 
-/** Renders a white notification silhouette on a transparent background, without an attached Compose UI. */
+/**
+ * Renders a white notification silhouette on a transparent background, drawing the vector's paths itself since a
+ * `VectorPainter` needs an attached Compose UI.
+ */
 internal fun ImageVector.toBitmap(density: Density): Bitmap {
     val bitmap = ImageBitmap(
         width = with(density) { defaultWidth.roundToPx() },
         height = with(density) { defaultHeight.roundToPx() },
     )
-    val recomposer = Recomposer(EmptyCoroutineContext)
-    val composition = Composition(
-        applier = object : AbstractApplier<Unit>(Unit) {
-            override fun insertTopDown(index: Int, instance: Unit) = error("No UI nodes expected")
-            override fun insertBottomUp(index: Int, instance: Unit) = error("No UI nodes expected")
-            override fun move(from: Int, to: Int, count: Int) = error("No UI nodes expected")
-            override fun remove(index: Int, count: Int) = error("No UI nodes expected")
-            override fun onClear() = Unit
+    val size = Size(bitmap.width.toFloat(), bitmap.height.toFloat())
+    CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(bitmap), size) {
+        scale(size.width / viewportWidth, size.height / viewportHeight, pivot = Offset.Zero) {
+            drawGroup(root)
+        }
+    }
+    return bitmap.asAndroidBitmap()
+}
+
+private fun DrawScope.drawGroup(group: VectorGroup) {
+    withTransform(
+        transformBlock = {
+            translate(group.translationX + group.pivotX, group.translationY + group.pivotY)
+            rotate(group.rotation, pivot = Offset.Zero)
+            scale(group.scaleX, group.scaleY, pivot = Offset.Zero)
+            translate(-group.pivotX, -group.pivotY)
+            if (group.clipPathData.isNotEmpty()) clipPath(group.clipPathData.toPath())
         },
-        parent = recomposer,
-    )
-    try {
-        lateinit var painter: VectorPainter
-        composition.setContent {
-            CompositionLocalProvider(LocalDensity provides density) {
-                painter = rememberVectorPainter(this@toBitmap)
+    ) {
+        group.forEach { node ->
+            when (node) {
+                is VectorGroup -> drawGroup(node)
+                is VectorPath -> drawVectorPath(node)
             }
         }
-        val size = Size(bitmap.width.toFloat(), bitmap.height.toFloat())
-        CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(bitmap), size) {
-            with(painter) { draw(size, colorFilter = ColorFilter.tint(Color.White)) }
-        }
-        return bitmap.asAndroidBitmap()
-    } finally {
-        composition.dispose()
-        recomposer.cancel()
+    }
+}
+
+private fun DrawScope.drawVectorPath(vectorPath: VectorPath) {
+    val path = vectorPath.pathData.toPath().apply { fillType = vectorPath.pathFillType }
+    val tint = ColorFilter.tint(Color.White)
+
+    vectorPath.fill?.let { drawPath(path, it, vectorPath.fillAlpha, colorFilter = tint) }
+    vectorPath.stroke?.takeIf { vectorPath.strokeLineWidth > 0.0f }?.let { brush ->
+        val stroke = Stroke(
+            width = vectorPath.strokeLineWidth,
+            miter = vectorPath.strokeLineMiter,
+            cap = vectorPath.strokeLineCap,
+            join = vectorPath.strokeLineJoin,
+        )
+        drawPath(path, brush, vectorPath.strokeAlpha, stroke, tint)
     }
 }
