@@ -31,19 +31,19 @@ import kotlin.time.Clock
  * pager then animates to it on its own, since it follows the visible date.
  */
 @Composable
-fun ApplyJumpRequests(visibleDayState: VisibleDayState) {
+fun ApplyDayJumpRequests(visibleDayState: VisibleDayState) {
     LaunchedEffect(visibleDayState) {
         for (date in visibleDayState.jumpCommand) visibleDayState.updateVisibleDate(date)
     }
 }
 
 /**
- * Like [ApplyJumpRequests], also asking [timelineState] to centre the current time when asked to. The timeline does it
+ * Like [ApplyDayJumpRequests], also asking [timelineState] to center the current time when asked. The timeline does it
  * once its pager has reached the day.
  */
 @Composable
-fun ApplyJumpRequests(visibleDayState: VisibleDayState, timelineState: TimelineState) {
-    ApplyJumpRequests(visibleDayState)
+fun ApplyJumpToNowRequests(visibleDayState: VisibleDayState, timelineState: TimelineState) {
+    ApplyDayJumpRequests(visibleDayState)
 
     val timeZone = LocalTimeZone.current
     LaunchedEffect(visibleDayState, timelineState, timeZone) {

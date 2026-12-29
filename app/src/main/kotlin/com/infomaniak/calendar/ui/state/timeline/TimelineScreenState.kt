@@ -26,7 +26,7 @@ import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
 import com.infomaniak.calendar.components.foundation.models.EventColorsUi
 import com.infomaniak.calendar.components.foundation.state.VisibleDayState
-import com.infomaniak.calendar.ui.effects.ApplyJumpRequests
+import com.infomaniak.calendar.ui.effects.ApplyJumpToNowRequests
 import com.infomaniak.calendar.ui.model.EventDurationUiState
 import com.infomaniak.calendar.ui.state.LocalVisibleDayState
 import kotlinx.datetime.LocalDate
@@ -48,7 +48,7 @@ fun rememberTimelineScreenState(data: TimelineData): TimelineScreenState? {
         onHourHeightSaveRequest = data::saveHourHeight,
     )
 
-    ApplyJumpRequests(visibleDayState, timelineState)
+    ApplyJumpToNowRequests(visibleDayState, timelineState)
 
     return remember(data, visibleDayState, timelineState) {
         TimelineScreenState(
