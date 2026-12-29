@@ -56,13 +56,10 @@ import com.infomaniak.calendar.ui.model.CalendarSectionUi
 import com.infomaniak.calendar.ui.model.CalendarUi
 import com.infomaniak.calendar.ui.model.UserCalendarsUi
 import com.infomaniak.calendar.ui.navigation.LocalSharedViewModelStoreOwner
-import com.infomaniak.calendar.ui.screen.accounts.AccountAvatar
-import com.infomaniak.calendar.ui.screen.accounts.AccountEmail
-import com.infomaniak.calendar.ui.screen.accounts.AccountName
+import com.infomaniak.calendar.ui.screen.accounts.AccountInformationItem
 import com.infomaniak.calendar.ui.screen.eventDetail.form.EventFormViewModel
 import com.infomaniak.calendar.ui.theme.CalendarThemeForPreview
 import com.infomaniak.calendar.ui.theme.Dimens
-import com.infomaniak.core.auth.models.user.User
 import com.infomaniak.designsystem.core.theme.EsdsTheme
 import com.infomaniak.designsystem.icons.EsdsIcons
 import com.infomaniak.designsystem.icons.symbols.Check
@@ -136,9 +133,13 @@ private fun LazyListScope.accountItems(
     val userId = userCalendars.user.id
 
     item(key = "account/$userId", contentType = "account") {
-        AccountHeader(
+        AccountInformationItem(
             user = userCalendars.user,
-            modifier = Modifier.padding(top = if (isFirstAccount) EsdsTheme.spacing.md else EsdsTheme.spacing.xl),
+            shapes = manuallyAnimatedSegmentedShapes(top = SegmentCorner.Outer, bottom = SegmentCorner.Inner),
+            containerColor = ListItemDefaults.DrawerColors.containerColor,
+            modifier = Modifier
+                .padding(top = if (isFirstAccount) EsdsTheme.spacing.md else EsdsTheme.spacing.xl)
+                .semantics { heading() },
         )
     }
 
@@ -183,20 +184,6 @@ private fun LazyListScope.sectionItems(
                 ),
             )
         }
-    }
-}
-
-@Composable
-private fun AccountHeader(user: User, modifier: Modifier = Modifier) {
-    SegmentedListItem(
-        shapes = manuallyAnimatedSegmentedShapes(top = SegmentCorner.Outer, bottom = SegmentCorner.Inner),
-        modifier = modifier.semantics { heading() },
-        leadingContent = { AccountAvatar(user) },
-        supportingContent = { AccountEmail(user) },
-        verticalAlignment = Alignment.CenterVertically,
-        colors = ListItemDefaults.DrawerColors,
-    ) {
-        AccountName(user)
     }
 }
 
