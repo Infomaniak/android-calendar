@@ -70,7 +70,12 @@ class EventComposerUseCase @Inject constructor(
         }.cancellable().getOrDefault(SaveEventResult.Error)
     }
 
-    suspend fun updateEvent(occurrenceId: OccurrenceId, scope: RecurrentEventScope, eventDraft: EventDraft): SaveEventResult {
+    suspend fun updateEvent(
+        occurrenceId: OccurrenceId,
+        scope: RecurrentEventScope,
+        notifyAttendees: Boolean,
+        eventDraft: EventDraft,
+    ): SaveEventResult {
         return runCatching {
             val event = getOccurrence(occurrenceId) ?: return SaveEventResult.Error
             val editData = calendarManager.getEditData(occurrenceId) ?: return SaveEventResult.Error
@@ -82,7 +87,7 @@ class EventComposerUseCase @Inject constructor(
                     defaultOrganizer = eventDraft.typedCalendarId.toOrganizer(),
                     meetRoomOf = calendarManager::meetRoomOf,
                 ),
-                notifyAttendees = true,
+                notifyAttendees = notifyAttendees,
             )
 
             calendarDataValues.saveLastUsedCalendar(eventDraft)
@@ -94,6 +99,7 @@ class EventComposerUseCase @Inject constructor(
     suspend fun updateAttendees(
         occurrenceId: OccurrenceId,
         scope: RecurrentEventScope,
+        notifyAttendees: Boolean,
         attendeesUpdatePayload: AttendeesUpdatePayload,
     ): SaveEventResult {
         return runCatching {
@@ -105,7 +111,7 @@ class EventComposerUseCase @Inject constructor(
                     attendeesUpdatePayload = attendeesUpdatePayload,
                     defaultOrganizer = attendeesUpdatePayload.calendarId.toOrganizer(),
                 ),
-                notifyAttendees = true,
+                notifyAttendees = notifyAttendees,
             )
 
             SaveEventResult.Success

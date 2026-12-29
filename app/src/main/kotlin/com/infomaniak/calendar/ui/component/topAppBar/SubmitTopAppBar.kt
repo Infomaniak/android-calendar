@@ -47,13 +47,17 @@ fun SubmitTopAppBar(
     )
 }
 
-/** Submits the form with the [RecurrentEventScope] the user picks when the edited event [isRecurring]. */
+/**
+ * Submits the form with the [RecurrentEventScope] the user picks when the edited event [isRecurring], and whether to notify
+ * the attendees when it [hasAttendees].
+ */
 @Composable
 fun SubmitTopAppBar(
     goBack: () -> Unit,
-    onSubmit: (RecurrentEventScope) -> Unit,
+    onSubmit: (scope: RecurrentEventScope, notifyAttendees: Boolean) -> Unit,
     isRecurring: Boolean,
     hasExistingRecurrenceChanged: () -> Boolean,
+    hasAttendees: () -> Boolean,
     modifier: Modifier = Modifier,
     isSubmitEnabled: () -> Boolean = { true },
     title: @Composable () -> Unit = {},
@@ -68,6 +72,7 @@ fun SubmitTopAppBar(
                 onSubmit = onSubmit,
                 isRecurring = isRecurring,
                 hasExistingRecurrenceChanged = hasExistingRecurrenceChanged,
+                hasAttendees = hasAttendees,
             )
         },
     )
@@ -102,9 +107,10 @@ private fun RecurrentSubmitTopAppBarPreview() {
     CalendarThemeForPreview {
         SubmitTopAppBar(
             goBack = {},
-            onSubmit = {},
+            onSubmit = { _, _ -> },
             isRecurring = true,
             hasExistingRecurrenceChanged = { false },
+            hasAttendees = { false },
             isSubmitEnabled = { false },
         )
     }

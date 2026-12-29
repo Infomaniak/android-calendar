@@ -64,13 +64,17 @@ class BackgroundEventComposer @Inject constructor(private val eventComposerUseCa
     fun updateAttendees(
         occurrenceId: OccurrenceId,
         scope: RecurrentEventScope,
+        notifyAttendees: Boolean,
         attendeesUpdatePayload: AttendeesUpdatePayload,
     ) {
-        enqueue { eventComposerUseCase.updateAttendees(occurrenceId, scope, attendeesUpdatePayload) == SaveEventResult.Success }
+        enqueue {
+            val result = eventComposerUseCase.updateAttendees(occurrenceId, scope, notifyAttendees, attendeesUpdatePayload)
+            result == SaveEventResult.Success
+        }
     }
 
-    fun updateEvent(occurrenceId: OccurrenceId, scope: RecurrentEventScope, eventDraft: EventDraft) {
-        enqueue { eventComposerUseCase.updateEvent(occurrenceId, scope, eventDraft) == SaveEventResult.Success }
+    fun updateEvent(occurrenceId: OccurrenceId, scope: RecurrentEventScope, notifyAttendees: Boolean, eventDraft: EventDraft) {
+        enqueue { eventComposerUseCase.updateEvent(occurrenceId, scope, notifyAttendees, eventDraft) == SaveEventResult.Success }
     }
 
     suspend fun updateParticipationStatus(

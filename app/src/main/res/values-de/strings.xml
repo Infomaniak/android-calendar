@@ -20,7 +20,9 @@
     <string name="buttonAddAccount">Konto hinzufügen</string>
     <string name="buttonAllEvents">Alle Anlässe</string>
     <string name="buttonDeleteAccount">Konto löschen</string>
+    <string name="buttonDoNotNotify">Nicht benachrichtigen</string>
     <string name="buttonLogOut">Abmelden</string>
+    <string name="buttonNotify">Benachrichtigen</string>
     <string name="buttonThisAndFollowingEvents">Diesen und alle folgenden Anlässe</string>
     <string name="buttonThisEvent">Diesen Anlass</string>
     <string name="contentDescriptionBack">Zurück</string>
@@ -56,6 +58,7 @@
     <string name="notificationChannelEventRemindersTitle">Event-Erinnerungen</string>
     <string name="notificationDefaultDescription">Ereignisalarm</string>
     <string name="notificationDefaultEventTitle">Ereigniserinnerung</string>
+    <string name="notifyAttendeesAlertTitle">Teilnehmer über die vorgenommenen Änderungen benachrichtigen</string>
     <string name="onboardingFourSubtitle">Du kannst jetzt über Calendar auf deine Anlässe zugreifen.</string>
     <string name="onboardingFourTitle">Alles bereit</string>
     <string name="onboardingOneSubtitle">Zeige Anlässe von deinem Telefon aus an, erstelle und teile sie – mit vollem Datenschutz.</string>

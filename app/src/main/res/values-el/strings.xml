@@ -20,7 +20,9 @@
     <string name="buttonAddAccount">Προσθήκη λογαριασμού</string>
     <string name="buttonAllEvents">Όλες οι εκδηλώσεις</string>
     <string name="buttonDeleteAccount">Διαγραφή λογαριασμού</string>
+    <string name="buttonDoNotNotify">Χωρίς ειδοποίηση</string>
     <string name="buttonLogOut">Αποσύνδεση</string>
+    <string name="buttonNotify">Ειδοποίηση</string>
     <string name="buttonThisAndFollowingEvents">Αυτή και οι επόμενες εκδηλώσεις</string>
     <string name="buttonThisEvent">Αυτή την εκδήλωση</string>
     <string name="contentDescriptionBack">Πίσω</string>
@@ -56,6 +58,7 @@
     <string name="notificationChannelEventRemindersTitle">Υπενθυμίσεις εκδηλώσεων</string>
     <string name="notificationDefaultDescription">Συναγερμός συμβάντος</string>
     <string name="notificationDefaultEventTitle">Υπενθύμιση συμβάντος</string>
+    <string name="notifyAttendeesAlertTitle">Ενημέρωση των συμμετεχόντων για τις αλλαγές που έγιναν</string>
     <string name="onboardingFourSubtitle">Μπορείτε πλέον να έχετε πρόσβαση στις εκδηλώσεις σας από το Calendar.</string>
     <string name="onboardingFourTitle">Όλα είναι έτοιμα</string>
     <string name="onboardingOneSubtitle">Δείτε, δημιουργήστε και μοιραστείτε τις εκδηλώσεις σας από το τηλέφωνό σας, με πλήρη εμπιστευτικότητα.</string>

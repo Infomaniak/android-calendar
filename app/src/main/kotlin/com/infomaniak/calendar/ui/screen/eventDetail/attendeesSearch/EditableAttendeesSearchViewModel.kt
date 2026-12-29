@@ -37,11 +37,12 @@ class EditableAttendeesSearchViewModel(private val backgroundEventComposer: Back
         occurrenceId: OccurrenceId,
         attendeesUpdatePayload: AttendeesUpdatePayload,
         scope: RecurrentEventScope,
+        notifyAttendees: Boolean,
     ): Boolean {
         if (hasEdited) return false
         hasEdited = true
 
-        backgroundEventComposer.updateAttendees(occurrenceId, scope, attendeesUpdatePayload)
+        backgroundEventComposer.updateAttendees(occurrenceId, scope, notifyAttendees, attendeesUpdatePayload)
 
         return true
     }
