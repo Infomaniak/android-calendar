@@ -46,7 +46,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.infomaniak.calendar.components.eventdetail.component.calendar.CalendarDot
-import com.infomaniak.calendar.ui.component.drawer.CalendarSectionTitle
+import com.infomaniak.calendar.ui.component.CalendarSectionTitle
 import com.infomaniak.calendar.ui.component.drawer.DrawerColors
 import com.infomaniak.calendar.ui.component.drawer.DrawerPreviewProvider
 import com.infomaniak.calendar.ui.component.drawer.SegmentCorner
