@@ -143,6 +143,37 @@ fun formatTimingText(
     if (firstDay == allDayDates.endInclusive && firstDay == today) return allDayText
     return formatShortDateRange(firstDay, allDayDates.endInclusive, locale, today.year)
 }
+
+/**
+ * An event's timing under a line already giving its first day, as in an invitation notification: [allDayText] for a single
+ * all-day day, `Dec 21 - Dec 23` for a longer all-day event, `09:45 - 10:45` for a timed one, or `Dec 21, 09:45 - Dec 22, 02:00`
+ * over several days. Not Composable, for callers outside of a composition such as notifications.
+ */
+fun formatTimingUnderDate(
+    start: LocalDateTime,
+    end: LocalDateTime,
+    allDayDates: LocalDateRange?,
+    allDayText: String,
+    locale: Locale,
+    use24HourFormat: Boolean,
+    currentYear: Int,
+): String {
+    if (allDayDates != null) {
+        val firstDay = allDayDates.start
+        val lastDay = allDayDates.endInclusive
+        return if (firstDay == lastDay) allDayText else formatShortDateRange(firstDay, lastDay, locale, currentYear)
+    }
+
+    val startTime = start.time.formatTime(locale, use24HourFormat)
+    val endTime = end.time.formatTime(locale, use24HourFormat)
+    if (start.date == end.date) return joinRange(startTime, endTime)
+
+    fun LocalDateTime.withShortDate(formattedTime: String): String {
+        return joinDateAndTime(date.formatShortDate(locale, currentYear), formattedTime, locale)
+    }
+
+    return joinRange(start.withShortDate(startTime), end.withShortDate(endTime))
+}
 //endregion
 
 //region Underlying testable logic

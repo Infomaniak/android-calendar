@@ -91,6 +91,15 @@ fun LocalDate.formatDayAndFullMonthWithYear(): String {
 @Composable
 fun LocalDate.formatFullDateWithYear(): String = format(FULL_DATE_WITH_YEAR_SKELETON, currentLocale())
 
+/**
+ * `Monday, December 21`, or `Monday, January 4, 2027` outside of [currentYear], cased as within a sentence (`lundi 21 décembre`
+ * in French), outside of Compose too, e.g. in a notification.
+ */
+fun LocalDate.formatFullDateInSentence(locale: Locale, currentYear: Int): String {
+    val skeleton = if (year == currentYear) FULL_DATE_SKELETON else FULL_DATE_WITH_YEAR_SKELETON
+    return toJavaLocalDate().format(localizedFormatter(skeleton, locale))
+}
+
 /** `Wed, Dec 23`, outside of Compose too, e.g. in a widget. */
 fun LocalDate.formatShortDateWithDayName(locale: Locale): String = format(SHORT_DATE_WITH_DAY_NAME_SKELETON, locale)
 
@@ -118,7 +127,7 @@ fun LocalDate.formatWidgetShortDay(locale: Locale): String {
 
 //region Underlying testable logic
 internal fun LocalDate.formatFullDate(locale: Locale, referenceYear: Int): String {
-    return format(if (year == referenceYear) FULL_DATE_SKELETON else FULL_DATE_WITH_YEAR_SKELETON, locale)
+    return formatFullDateInSentence(locale, referenceYear).titlecaseFirstChar(locale)
 }
 
 /** `Nov 20`, or `Nov 20, 2027` outside of [currentYear]. */

@@ -231,6 +231,18 @@ class RangeFormatterTest {
         )
     }
 
+    @Test
+    fun `timing under a date leaves the first day out unless the event spans several days`() {
+        val firstDay = LocalDate(CURRENT_YEAR, 12, 21)
+        assertEquals("All day", formatTimingUnderDate(firstDay..firstDay))
+        assertEquals("Dec 21 - Dec 23", formatTimingUnderDate(firstDay..LocalDate(CURRENT_YEAR, 12, 23)))
+        assertEquals("09:45 - 10:45", formatTimingUnderDate(allDayDates = null))
+        assertEquals(
+            "Dec 21, 09:45 - Dec 22, 02:00",
+            formatTimingUnderDate(allDayDates = null, end = LocalDateTime(CURRENT_YEAR, 12, 22, 2, 0)),
+        )
+    }
+
     companion object {
         private val LOCALE = Locale.ENGLISH
         private val PARIS = TimeZone.of("Europe/Paris")
@@ -269,6 +281,19 @@ class RangeFormatterTest {
             locale = LOCALE,
             use24HourFormat = true,
             today = LocalDate(CURRENT_YEAR, 5, 20),
+        )
+
+        private fun formatTimingUnderDate(
+            allDayDates: LocalDateRange?,
+            end: LocalDateTime = LocalDateTime(CURRENT_YEAR, 12, 21, 10, 45),
+        ): String = formatTimingUnderDate(
+            start = LocalDateTime(CURRENT_YEAR, 12, 21, 9, 45),
+            end = end,
+            allDayDates = allDayDates,
+            allDayText = "All day",
+            locale = LOCALE,
+            use24HourFormat = true,
+            currentYear = CURRENT_YEAR,
         )
 
         private fun formatDate(startDate: LocalDate, endDate: LocalDate): String {
