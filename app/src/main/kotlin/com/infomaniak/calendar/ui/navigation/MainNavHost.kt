@@ -61,10 +61,10 @@ import com.infomaniak.calendar.ui.screen.accounts.AccountsListScreen
 import com.infomaniak.calendar.ui.screen.day.DayScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.attendeesSearch.AttendeesSearchScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.attendeesSearch.EditableAttendeesSearchScreen
+import com.infomaniak.calendar.ui.screen.eventDetail.calendarPicker.CalendarPickerScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
 import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.customRecurrence.CustomRecurrenceScreen
-import com.infomaniak.calendar.ui.screen.eventDetail.calendarPicker.CalendarPickerScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.customReminder.CustomReminderScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.detail.EventDetailScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.edit.EventEditScreen
@@ -410,7 +410,13 @@ private fun sceneDecoratorStrategies(
                     currentDestination = { backStack.getLastCalendarView() },
                     floatingActionButton = {
                         CalendarFab(
-                            onClick = { backStack.goToEventCreation(EventCreationMode.Empty(visibleDayState?.visibleDate ?: today))},
+                            onClick = {
+                                backStack.goToEventCreation(
+                                    EventCreationMode.Empty(
+                                        visibleDayState?.visibleDate ?: today,
+                                    ),
+                                )
+                            },
                             modifier = Modifier.fillMaxSize(),
                         )
                     },
