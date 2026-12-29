@@ -41,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -211,7 +210,7 @@ private fun CalendarPickerItem(calendar: CalendarUi, isSelected: Boolean, onClic
         verticalAlignment = Alignment.CenterVertically,
         colors = ListItemDefaults.DrawerColors,
     ) {
-        Text(calendar.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(calendar.displayName)
     }
 }
 
@@ -221,6 +220,29 @@ private fun Preview() {
     CalendarThemeForPreview {
         CalendarPickerScreen(
             usersCalendars = DrawerPreviewProvider().values.first(),
+            selectedCalendarId = "2",
+            onCalendarClick = {},
+            goBack = {},
+        )
+    }
+}
+
+@Preview(fontScale = 1.5f)
+@Composable
+private fun LongNamesPreview() {
+    val usersCalendars = DrawerPreviewProvider().values.first().map { userCalendars ->
+        userCalendars.copy(
+            sections = userCalendars.sections.map { section ->
+                section.copy(
+                    calendars = section.calendars.map { it.copy(displayName = "Infomaniak team calendar ${it.displayName}") },
+                )
+            },
+        )
+    }
+
+    CalendarThemeForPreview {
+        CalendarPickerScreen(
+            usersCalendars = usersCalendars,
             selectedCalendarId = "2",
             onCalendarClick = {},
             goBack = {},
