@@ -86,10 +86,11 @@ fun AccountInformationItem(
     user: User,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
+    containerColor: Color = CustomColors.SettingItemColors.containerColor,
 ) {
     Surface(
         shape = shapes.shape,
-        color = CustomColors.SettingItemColors.containerColor,
+        color = containerColor,
         modifier = modifier.fillMaxWidth(),
     ) {
         ListItem(

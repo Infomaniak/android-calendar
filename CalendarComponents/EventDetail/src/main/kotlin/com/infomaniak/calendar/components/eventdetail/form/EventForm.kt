@@ -85,6 +85,7 @@ fun EventForm(
     onTimeZoneClick: (isStart: Boolean) -> Unit,
     onCustomReminderClick: (EventDetailUi.Reminder.Type) -> Unit,
     onCustomRecurrenceClick: () -> Unit,
+    onCalendarClick: () -> Unit,
     onGenerateKMeetUrl: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
@@ -205,8 +206,8 @@ fun EventForm(
             item {
                 CalendarEditable(
                     selectedCalendar = state.calendar,
-                    calendars = state.calendars,
-                    onSelect = state::selectCalendar,
+                    calendarCount = state.calendars.sumOf { it.calendars.size },
+                    onClick = onCalendarClick,
                     modifier = Modifier.eventSharedBounds(EventSharedElement.Calendar),
                     shapes = it,
                 )
@@ -258,6 +259,7 @@ private fun Preview() {
                 onTimeZoneClick = {},
                 onCustomReminderClick = {},
                 onCustomRecurrenceClick = {},
+                onCalendarClick = {},
                 onGenerateKMeetUrl = {},
                 contentPadding = PaddingValues(16.dp),
             )

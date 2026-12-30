@@ -61,6 +61,7 @@ import com.infomaniak.calendar.ui.screen.accounts.AccountsListScreen
 import com.infomaniak.calendar.ui.screen.day.DayScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.attendeesSearch.AttendeesSearchScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.attendeesSearch.EditableAttendeesSearchScreen
+import com.infomaniak.calendar.ui.screen.eventDetail.calendarPicker.CalendarPickerScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationMode
 import com.infomaniak.calendar.ui.screen.eventDetail.creation.EventCreationScreen
 import com.infomaniak.calendar.ui.screen.eventDetail.customRecurrence.CustomRecurrenceScreen
@@ -249,6 +250,13 @@ private fun baseEntryProvider(
             CustomRecurrenceScreen(goBack = { backStack.popOrReplaceRoot(defaultCalendarView) })
         }
 
+        is NavDestination.EventForm.EventCalendarPicker -> NavEntry(
+            key = destination,
+            metadata = metaDataOf(ResponsiveDialog, shareViewModelStoreWith(destination.parent)),
+        ) {
+            CalendarPickerScreen(goBack = { backStack.popOnce(destination, defaultCalendarView) })
+        }
+
         is NavDestination.EventForm.EventLocationSearch -> NavEntry(
             key = destination,
             metadata = metaDataOf(ResponsiveDialog, shareViewModelStoreWith(destination.parent)),
@@ -380,6 +388,7 @@ private fun NavBackStack<NavDestination>.eventFormNavigation(
     goToCustomReminder = { type -> addOnce(NavDestination.EventForm.EventCustomReminder(parent = form, type = type)) },
     goToCustomRecurrence = { addOnce(NavDestination.EventForm.EventCustomRecurrence(parent = form)) },
     goToLocationSearch = { addOnce(NavDestination.EventForm.EventLocationSearch(editedOccurrenceId, form)) },
+    goToCalendarPicker = { addOnce(NavDestination.EventForm.EventCalendarPicker(parent = form)) },
 )
 
 /**
@@ -441,7 +450,13 @@ private fun sceneDecoratorStrategies(
                     currentDestination = { backStack.getLastCalendarView() },
                     floatingActionButton = {
                         CalendarFab(
-                            onClick = { backStack.goToEventCreation(EventCreationMode.Empty(visibleDayState?.visibleDate ?: today))},
+                            onClick = {
+                                backStack.goToEventCreation(
+                                    EventCreationMode.Empty(
+                                        visibleDayState?.visibleDate ?: today,
+                                    ),
+                                )
+                            },
                             modifier = Modifier.fillMaxSize(),
                         )
                     },

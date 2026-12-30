@@ -52,6 +52,14 @@ fun <T : NavKey> NavBackStack<T>.addOnce(destination: T) {
     if (lastOrNull() != destination) add(destination)
 }
 
+/**
+ * Pops [destination] only while it's still on top: a screen stays composed while it animates out, so a second callback reaching
+ * it after the first pop must not pop what's below it.
+ */
+fun <T : NavKey> NavBackStack<T>.popOnce(destination: T, fallback: T) {
+    if (lastOrNull() == destination) popOrReplaceRoot(fallback)
+}
+
 /** Opens [destination] in place of whatever is above [anchor], e.g. to replace the shown detail of a list/detail layout. */
 fun <T : NavKey> NavBackStack<T>.replaceAbove(anchor: T, destination: T) {
     val anchorIndex = lastIndexOf(anchor)
