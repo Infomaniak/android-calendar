@@ -145,7 +145,8 @@ internal fun HourLines(state: TimelineState, modifier: Modifier = Modifier) {
  *
  * Given a [currentMinute], the current time is labelled too, in a [CurrentTimeLabel] ending
  * [currentTimeEndPadding] short of the gutter's end (beside the dot of a [CurrentTimeIndicator]),
- * hiding the hour labels it overlaps.
+ * hiding the hour labels it overlaps. It may reach up to [currentTimeOverhang] before the gutter's start, its text
+ * shrinking to fit there, and gives way to the minute labels it would cover.
  */
 @Composable
 internal fun HourLabels(
@@ -154,6 +155,7 @@ internal fun HourLabels(
     markedSpan: () -> MinuteSpan? = { null },
     currentMinute: () -> Int? = { null },
     currentTimeEndPadding: Dp = 0.dp,
+    currentTimeOverhang: Dp = 0.dp,
 ) {
     val markedMinutes by remember(markedSpan) {
         derivedStateOf { markedSpan().let { listOfNotNull(it?.start, it?.end) }.filter { it % MINUTES_PER_HOUR != 0 } }
@@ -175,8 +177,9 @@ internal fun HourLabels(
             it.layoutId == CurrentTimeLabelId
         }
         val minuteLabels = minuteMeasurables.map { it.measure(labelConstraints) to it.layoutId as Int }
-        // Measured without constraints: it may overhang the gutter's start rather than wrap.
-        val currentTimeLabel = currentTimeMeasurables.firstOrNull()?.measure(Constraints())
+        val currentTimeEnd = constraints.maxWidth - currentTimeEndPadding.roundToPx()
+        val currentTimeConstraints = Constraints(maxWidth = (currentTimeEnd + currentTimeOverhang.roundToPx()).coerceAtLeast(0))
+        val currentTimeLabel = currentTimeMeasurables.firstOrNull()?.measure(currentTimeConstraints)
 
         val hourLabelsEnd = (constraints.maxWidth + hourLabels.maxOf { it.width }) / 2
 
@@ -190,9 +193,10 @@ internal fun HourLabels(
         val minuteBounds = minuteLabels.map { (label, minuteOfDay) ->
             label.boundsOn(minuteOfDay, x = hourLabelsEnd - label.width)
         }
+        // The edited time matters more than the current one: the pill gives way to the minute labels it would cover.
         val currentTimeBounds = if (currentTimeLabel != null && currentMinuteOfDay != null) {
-            val x = constraints.maxWidth - currentTimeEndPadding.roundToPx() - currentTimeLabel.width
-            currentTimeLabel.boundsOn(currentMinuteOfDay, x)
+            currentTimeLabel.boundsOn(currentMinuteOfDay, x = currentTimeEnd - currentTimeLabel.width)
+                .takeIf { bounds -> minuteBounds.none { it.overlaps(bounds) } }
         } else {
             null
         }

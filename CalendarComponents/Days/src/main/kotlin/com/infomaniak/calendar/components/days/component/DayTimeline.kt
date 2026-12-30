@@ -19,6 +19,7 @@ package com.infomaniak.calendar.components.days.component
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -27,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import com.infomaniak.calendar.components.days.TimelineDefaults
 import com.infomaniak.calendar.components.days.layout.TimedEventsColumn
@@ -84,6 +86,7 @@ internal fun DayTimeline(
             markedSpan = { newEventState?.draftOn(date)?.span },
             currentMinute = { if (isToday) currentDateTime.minuteOfDay else null },
             currentTimeEndPadding = gutterWidth - currentTimeDotStart + CurrentTimeDotRadius + EsdsTheme.spacing.twoXs,
+            currentTimeOverhang = contentPadding.calculateStartPadding(LocalLayoutDirection.current),
             modifier = Modifier.width(gutterWidth),
         )
 
