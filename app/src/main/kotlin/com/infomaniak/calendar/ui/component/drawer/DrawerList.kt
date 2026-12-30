@@ -155,8 +155,9 @@ private fun LazyListScope.sectionItems(
     }
 }
 
+/** Keys the row of an account's calendar in a list of every account's calendars. */
 @Parcelize
-private data class CalendarKey(val userId: Int, val calendarUrl: String) : Parcelable
+internal data class CalendarKey(val userId: Int, val calendarUrl: String) : Parcelable
 
 @Composable
 private fun DrawerListPreviewContent(

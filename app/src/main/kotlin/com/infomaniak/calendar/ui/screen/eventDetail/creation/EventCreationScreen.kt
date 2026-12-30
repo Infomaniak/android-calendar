@@ -148,6 +148,7 @@ private fun EventCreationScreen(
                 onTimeZoneClick = navigation.goToTimeZoneSearch,
                 onCustomReminderClick = navigation.goToCustomReminder,
                 onCustomRecurrenceClick = navigation.goToCustomRecurrence,
+                onCalendarClick = navigation.goToCalendarPicker,
                 onGenerateKMeetUrl = onGenerateKMeetUrl,
                 contentPadding = contentPadding + Dimens.EventDetailScreensHorizontalPadding,
                 modifier = Modifier.verticalScroll(scrollState),
@@ -193,6 +194,7 @@ private fun EventCreationScreenPreview() {
                 goToCustomReminder = {},
                 goToCustomRecurrence = {},
                 goToLocationSearch = {},
+                goToCalendarPicker = {},
             ),
         )
     }
@@ -214,6 +216,7 @@ private fun PreviewEmptyWritableCalendar() {
                 goToCustomReminder = {},
                 goToCustomRecurrence = {},
                 goToLocationSearch = {},
+                goToCalendarPicker = {},
             ),
         )
     }
