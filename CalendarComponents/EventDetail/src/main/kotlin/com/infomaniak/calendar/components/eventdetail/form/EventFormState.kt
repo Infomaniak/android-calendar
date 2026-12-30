@@ -277,7 +277,7 @@ class EventFormState(
     }
 }
 
-/** A kMeet [url] to check, valid or not depending on the organisations of the account owning [calendarId]. */
+/** A kMeet [url] to check, valid or not depending on the organizations of the account owning [calendarId]. */
 data class KMeetUrlCheck(val calendarId: String, val url: String)
 
 @Stable
