@@ -38,6 +38,7 @@ import com.infomaniak.calendar.components.days.state.TimelineState
 import com.infomaniak.calendar.components.days.state.rememberDayTimelineState
 import com.infomaniak.calendar.components.event.hold.EventHoldState
 import com.infomaniak.calendar.components.event.hold.eventHoldArea
+import com.infomaniak.calendar.components.foundation.component.CurrentTimeDotRadius
 import com.infomaniak.calendar.components.foundation.models.EventSummaryUi
 import com.infomaniak.calendar.components.foundation.state.rememberCurrentDateTime
 import com.infomaniak.core.common.utils.today
@@ -46,7 +47,10 @@ import com.infomaniak.designsystem.core.theme.EsdsTheme
 import kotlin.time.Clock
 import kotlinx.datetime.LocalDate
 
-/** A single day's hour grid, carrying its timed events, under the hour gutter's labels. */
+/**
+ * A single day's hour grid, carrying its timed events, under the hour gutter's labels. On today, the current time
+ * line starts in the gutter, the current time written in a pill beside its dot.
+ */
 @Composable
 internal fun DayTimeline(
     date: LocalDate,
@@ -61,6 +65,8 @@ internal fun DayTimeline(
     val currentDateTime by rememberCurrentDateTime()
     val gutterWidth = TimelineDefaults.HourGutterWidth
     val endPadding = TimelineDefaults.TimelineEndPadding
+    val currentTimeDotStart = gutterWidth - EsdsTheme.spacing.md
+    val isToday = currentDateTime.date == date
 
     Box(
         modifier = modifier
@@ -76,6 +82,8 @@ internal fun DayTimeline(
         HourLabels(
             state = timelineState,
             markedSpan = { newEventState?.draftOn(date)?.span },
+            currentMinute = { if (isToday) currentDateTime.minuteOfDay else null },
+            currentTimeEndPadding = gutterWidth - currentTimeDotStart + CurrentTimeDotRadius + EsdsTheme.spacing.twoXs,
             modifier = Modifier.width(gutterWidth),
         )
 
@@ -120,13 +128,13 @@ internal fun DayTimeline(
             )
         }
 
-        if (currentDateTime.date == date) {
+        if (isToday) {
             CurrentTimeIndicator(
                 minuteOfDay = currentDateTime.minuteOfDay,
                 state = timelineState,
                 modifier = Modifier
                     .matchParentSize()
-                    .padding(start = gutterWidth - EsdsTheme.spacing.md, end = endPadding),
+                    .padding(start = currentTimeDotStart, end = endPadding),
             )
         }
     }
