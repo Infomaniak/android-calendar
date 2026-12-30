@@ -33,9 +33,11 @@
     <string name="deleteRecurringEventAlertTitle">Welke evenementen wilt u verwijderen?</string>
     <string name="editRecurringEventAlertTitle">Welke evenementen wil je bewerken?</string>
     <string name="eventOccurrenceNotFound">Dit evenement is niet meer beschikbaar.</string>
+    <string name="generalSettingsAllDayEventLabel">Evenement van een hele dag</string>
     <string name="generalSettingsAuthorizationsLabel">Machtigingen</string>
     <string name="generalSettingsContactSupportLabel">Contact opnemen met support</string>
     <string name="generalSettingsDefaultEventDurationLabel">Standaardduur</string>
+    <string name="generalSettingsDefaultRemindersLabel">Standaardherinneringen</string>
     <string name="generalSettingsDisplayLabel">Weergave</string>
     <string name="generalSettingsEventLabel">Evenement</string>
     <string name="generalSettingsHelpAndPrivacyLabel">Hulp &amp; Privacy</string>

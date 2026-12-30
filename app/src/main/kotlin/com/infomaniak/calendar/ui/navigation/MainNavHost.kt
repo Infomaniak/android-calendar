@@ -81,6 +81,8 @@ import com.infomaniak.calendar.ui.screen.settings.SettingsScreen
 import com.infomaniak.calendar.ui.screen.settings.dataManagement.SettingDataManagementScreen
 import com.infomaniak.calendar.ui.screen.settings.dataManagement.SettingTrackerScreen
 import com.infomaniak.calendar.ui.screen.settings.defaultEventDuration.SettingDefaultEventDurationScreen
+import com.infomaniak.calendar.ui.screen.settings.defaultReminders.DefaultCustomReminderScreen
+import com.infomaniak.calendar.ui.screen.settings.defaultReminders.DefaultRemindersScreen
 import com.infomaniak.calendar.ui.screen.settings.firstDayOfWeek.SettingFirstDayOfWeekScreen
 import com.infomaniak.calendar.ui.screen.settings.theme.SettingThemeScreen
 import com.infomaniak.calendar.ui.screen.settings.timezone.SettingTimeZoneScreen
@@ -235,7 +237,10 @@ private fun baseEntryProvider(
             key = destination,
             metadata = metaDataOf(ResponsiveDialog, shareViewModelStoreWith(destination.parent)),
         ) {
-            CustomReminderScreen(goBack = { backStack.popOrReplaceRoot(defaultCalendarView) })
+            CustomReminderScreen(
+                initialType = destination.type,
+                goBack = { backStack.popOrReplaceRoot(defaultCalendarView) },
+            )
         }
 
         is NavDestination.EventForm.EventCustomRecurrence -> NavEntry(
@@ -288,6 +293,7 @@ private fun baseEntryProvider(
                 goToTheme = { backStack.replaceAbove(destination, NavDestination.Settings.Theme) },
                 goToFirstDayOfWeek = { backStack.replaceAbove(destination, NavDestination.Settings.FirstDayOfWeek) },
                 goToDefaultEventDuration = { backStack.replaceAbove(destination, NavDestination.Settings.DefaultEventDuration) },
+                goToDefaultReminders = { backStack.replaceAbove(destination, NavDestination.Settings.DefaultReminders) },
                 goToTimeZone = { backStack.replaceAbove(destination, NavDestination.Settings.TimeZone) },
                 goToDataManagement = { backStack.replaceAbove(destination, NavDestination.Settings.DataManagement) },
             )
@@ -307,6 +313,40 @@ private fun baseEntryProvider(
 
         is NavDestination.Settings.TimeZone -> backStack.settingsSubPageEntry(destination) { goBack ->
             SettingTimeZoneScreen(goBack = goBack)
+        }
+
+        is NavDestination.Settings.DefaultReminders -> backStack.settingsSubPageEntry(destination) { goBack ->
+            DefaultRemindersScreen(
+                userId = null,
+                goToAccount = { backStack.replaceAbove(destination, NavDestination.Settings.DefaultRemindersAccount(it)) },
+                goToCustomReminder = { userId, isAllDay, type ->
+                    backStack.addOnce(NavDestination.DefaultCustomReminder(destination, userId, isAllDay, type))
+                },
+                goBack = goBack,
+            )
+        }
+
+        is NavDestination.Settings.DefaultRemindersAccount -> backStack.settingsSubPageEntry(destination) { goBack ->
+            DefaultRemindersScreen(
+                userId = destination.userId,
+                goToAccount = {},
+                goToCustomReminder = { userId, isAllDay, type ->
+                    backStack.addOnce(NavDestination.DefaultCustomReminder(destination, userId, isAllDay, type))
+                },
+                goBack = goBack,
+            )
+        }
+
+        is NavDestination.DefaultCustomReminder -> NavEntry(
+            key = destination,
+            metadata = metaDataOf(ResponsiveDialog, shareViewModelStoreWith(destination.parent)),
+        ) {
+            DefaultCustomReminderScreen(
+                userId = destination.userId,
+                isAllDay = destination.isAllDay,
+                initialType = destination.type,
+                goBack = { backStack.popOrReplaceRoot(NavDestination.Settings.Main) },
+            )
         }
 
         is NavDestination.Settings.DataManagement -> backStack.settingsSubPageEntry(destination) { goBack ->
@@ -345,7 +385,7 @@ private fun NavBackStack<NavDestination>.eventFormNavigation(
 ) = EventFormNavigation(
     goToAttendees = { addOnce(NavDestination.AttendeeSearch(parent = form)) },
     goToTimeZoneSearch = { isStart -> addOnce(NavDestination.EventForm.EventTimeZone(form, isStart)) },
-    goToCustomReminder = { addOnce(NavDestination.EventForm.EventCustomReminder(parent = form)) },
+    goToCustomReminder = { type -> addOnce(NavDestination.EventForm.EventCustomReminder(parent = form, type = type)) },
     goToCustomRecurrence = { addOnce(NavDestination.EventForm.EventCustomRecurrence(parent = form)) },
     goToLocationSearch = { addOnce(NavDestination.EventForm.EventLocationSearch(editedOccurrenceId, form)) },
     goToCalendarPicker = { addOnce(NavDestination.EventForm.EventCalendarPicker(parent = form)) },

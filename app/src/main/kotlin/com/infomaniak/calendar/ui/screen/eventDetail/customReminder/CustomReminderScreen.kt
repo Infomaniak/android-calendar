@@ -37,12 +37,14 @@ import com.infomaniak.calendar.components.resources.R as RComponents
 
 @Composable
 fun CustomReminderScreen(
+    initialType: EventDetailUi.Reminder.Type,
     goBack: () -> Unit,
     modifier: Modifier = Modifier,
     eventFormViewModel: EventFormViewModel = viewModel(LocalSharedViewModelStoreOwner.current), // shared from parent
 ) {
     CustomReminderScreen(
         isAllDay = eventFormViewModel.formState?.isAllDay == true,
+        initialType = initialType,
         onSubmit = { notification ->
             eventFormViewModel.formState?.reminders?.add(notification)
             goBack()
@@ -53,13 +55,14 @@ fun CustomReminderScreen(
 }
 
 @Composable
-private fun CustomReminderScreen(
+internal fun CustomReminderScreen(
     isAllDay: Boolean,
+    initialType: EventDetailUi.Reminder.Type,
     onSubmit: (EventDetailUi.Reminder) -> Unit,
     goBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val state = rememberCustomReminderState(isAllDay)
+    val state = rememberCustomReminderState(isAllDay, initialType)
 
     Scaffold(
         topBar = {
@@ -79,6 +82,6 @@ private fun CustomReminderScreen(
 @Composable
 private fun Preview() {
     CalendarThemeForPreview {
-        CustomReminderScreen(isAllDay = false, onSubmit = {}, goBack = {})
+        CustomReminderScreen(isAllDay = false, initialType = EventDetailUi.Reminder.Type.Push, onSubmit = {}, goBack = {})
     }
 }

@@ -85,6 +85,9 @@ app/src/main/kotlin/com/infomaniak/calendar/
     │   ├── settings/              # SettingScreen (opened from the drawer) + nested SettingThemeScreen + SettingThemeViewModel
     │                              # dataManagement/: Core's PrivacyManagement content (tracker list, tracker consent)
     │                              # in DataManagementScaffold, which styles it like the other settings
+    │                              # defaultReminders/: DefaultRemindersScreen (the accounts, then one account's timed and all-day
+    │                              #   default reminders) + DefaultRemindersViewModel, and DefaultCustomReminderScreen (CustomReminderScreen
+    │                              #   adding to an account's defaults)
     │   ├── eventCreation/         # EventCreationScreen
     │   ├── eventDetail/           # EventDetailScreen + EventEditScreen + EventCreationScreen + their ViewModels, and
     │                              # edit/ (saving an edit goes through TopAppBarButtons.SubmitButton: the recurrence scope first, then,
@@ -180,6 +183,16 @@ app/
   `LocalTimeZone`, which `rememberToday()`, `rememberCurrentDateTime()` and the date formatters default to.
   Every new feature must use this time zone: never `TimeZone.currentSystemDefault()` or a zone-less `Clock.today()` outside
   previews, and pass the zone explicitly to KMP APIs whose `timeZone` parameter defaults to the device's.
+- **Default reminders**: each account has default reminders for timed events and for all-day ones, edited in the settings
+  (`NavDestination.Settings.DefaultReminders`, straight to the account's page when there is only one, otherwise
+  `Settings.DefaultRemindersAccount(userId)`; `DefaultCustomReminder(parent, userId, isAllDay, type)`, starting with the type of the group it was opened from, shares their
+  `DefaultRemindersViewModel` store). Timed ones live on the server, through KMP's `SettingsManager`
+  (`observeDefaultReminders` / `setDefaultReminders`, mapped by `utils/DefaultReminderExt.kt`): the ViewModel shows its
+  pending list until the server's matches it, and a failed save shows a snackbar and goes back to the server's. All-day
+  ones aren't on the server yet: they are kept on the device per account in
+  `SettingsDataValues.temporaryAllDayDefaultReminders` (`StoredAllDayReminder`). `EventFormViewModel` loads the
+  defaults of the selected calendar's account into `EventFormState.defaultReminders`; a new event gets them on creation
+  and when its calendar moves to another account, and every event gets those of the new kind when switching all-day.
 - **Date and time formatting**: never format dates, times or their ranges inline in the app; reuse or add a formatter in
   Foundation's `utils.timeFormatter` package, following the rules of the root `AGENTS.md` "Date and time formatting" section.
 - **Week numbers**: the "Show week numbers" setting (`SettingsDataValues.showWeekNumbers`, off by default, like iOS) is read by
