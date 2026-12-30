@@ -42,6 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.foundation.state.DateState
 import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
+import com.infomaniak.calendar.components.foundation.state.rememberCurrentDateTime
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatMonthAndOptionalYear
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortMonth
 import com.infomaniak.core.common.utils.today
@@ -91,7 +92,7 @@ fun HorizontalMonthSelector(
     val anchorMonth = remember { selectedMonth() }
     val anchorYear = anchorMonth.year
     val timeZone = LocalTimeZone.current
-    val currentMonth = remember(timeZone) { Clock.today(timeZone).yearMonth }
+    val currentMonth = rememberCurrentDateTime(timeZone).value.date.yearMonth
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = monthIndex(anchorYear, anchorMonth),
     )
