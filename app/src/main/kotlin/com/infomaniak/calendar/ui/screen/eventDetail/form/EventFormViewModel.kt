@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
@@ -29,6 +30,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
 import com.infomaniak.calendar.components.eventdetail.form.EventFormState
+import com.infomaniak.calendar.components.eventdetail.form.KMeetUrlCheck
 import com.infomaniak.calendar.components.eventdetail.form.Saver
 import com.infomaniak.calendar.components.eventdetail.models.EventDetailUi
 import com.infomaniak.calendar.components.eventdetail.models.EventDraft
@@ -52,6 +54,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
@@ -89,6 +92,28 @@ class EventFormViewModel(
     private var generateKMeetJob: Job? = null
     private val _kMeetGenerationError = Channel<Unit>(Channel.CONFLATED)
     val kMeetGenerationError: ReceiveChannel<Unit> = _kMeetGenerationError
+
+    init {
+        viewModelScope.launch { checkKMeetUrls() }
+    }
+
+    /** Checks each kMeet URL typed in the form, in its chosen calendar, as the form can't be saved before. */
+    private suspend fun checkKMeetUrls() {
+        snapshotFlow { formState?.let { it to it.kMeetUrlToCheck } }.collectLatest { pair ->
+            val (formState, check) = pair ?: return@collectLatest
+            if (check == null) return@collectLatest
+            formState.setKMeetUrlValidity(check, isValid = isValidMeetRoomUrl(check))
+        }
+    }
+
+    /** Failures don't flag the URL as invalid, so they never block saving. */
+    private suspend fun isValidMeetRoomUrl(check: KMeetUrlCheck): Boolean = runCatching {
+        calendarManager.isValidMeetRoomUrl(CalendarId(check.calendarId), check.url)
+    }.getOrElse {
+        if (it is CancellationException) throw it
+        SentryLog.e(TAG, "Failed to validate a kMeet room URL", it)
+        true
+    }
 
     fun initCreation(mode: EventCreationMode) {
         if (isInitialized) return
