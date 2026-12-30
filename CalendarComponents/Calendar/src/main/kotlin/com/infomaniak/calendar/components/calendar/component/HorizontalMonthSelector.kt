@@ -17,6 +17,7 @@
  */
 package com.infomaniak.calendar.components.calendar.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -39,6 +40,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.infomaniak.calendar.components.foundation.state.DateState
+import com.infomaniak.calendar.components.foundation.state.LocalTimeZone
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatMonthAndOptionalYear
 import com.infomaniak.calendar.components.foundation.utils.timeFormatter.formatShortMonth
 import com.infomaniak.core.common.utils.today
@@ -46,7 +49,9 @@ import com.infomaniak.designsystem.core.theme.EsdsTheme
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.datetime.yearMonth
 import kotlin.time.Clock
@@ -85,6 +90,8 @@ fun HorizontalMonthSelector(
 ) {
     val anchorMonth = remember { selectedMonth() }
     val anchorYear = anchorMonth.year
+    val timeZone = LocalTimeZone.current
+    val currentMonth = remember(timeZone) { Clock.today(timeZone).yearMonth }
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = monthIndex(anchorYear, anchorMonth),
     )
@@ -129,7 +136,10 @@ fun HorizontalMonthSelector(
                 )
                 is SelectorItem.Month -> MonthButton(
                     month = item.yearMonth,
-                    isSelected = item.yearMonth == selectedMonth(),
+                    state = DateState.of(
+                        isSelected = item.yearMonth == selectedMonth(),
+                        isToday = item.yearMonth == currentMonth,
+                    ),
                     onMonthClick = { onMonthSelected(item.yearMonth) },
                     modifier = Modifier.padding(horizontal = EsdsTheme.spacing.md),
                 )
@@ -138,27 +148,23 @@ fun HorizontalMonthSelector(
     }
 }
 
+/** Colored like a [Day], the current month standing for today. Unmarked months keep a neutral background. */
 @Composable
 private fun MonthButton(
     month: YearMonth,
-    isSelected: Boolean,
+    state: DateState,
     onMonthClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val monthName = month.formatShortMonth()
     val monthDescription = month.formatMonthAndOptionalYear()
 
-    val backgroundColor = if (isSelected) {
-        MaterialTheme.colorScheme.primary
-    } else {
+    val backgroundColor = if (state == DateState.None) {
         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-    }
-
-    val contentColor = if (isSelected) {
-        MaterialTheme.colorScheme.onPrimary
     } else {
-        MaterialTheme.colorScheme.onSurface
+        state.containerColor()
     }
+    val contentColor = state.contentColor()
 
     TextButton(
         onClick = onMonthClick,
@@ -166,9 +172,10 @@ private fun MonthButton(
         modifier = modifier
             .clearAndSetSemantics {
                 contentDescription = monthDescription
-                selected = isSelected
+                selected = state.isSelected
             },
         contentPadding = PaddingValues(0.dp),
+        border = BorderStroke(width = 1.dp, color = state.borderColor()),
         colors = ButtonDefaults.textButtonColors(
             containerColor = backgroundColor,
             contentColor = contentColor,
@@ -203,6 +210,17 @@ private fun HorizontalMonthSelectorPreview() {
     Surface {
         HorizontalMonthSelector(
             selectedMonth = { Clock.today().yearMonth },
+            onMonthSelected = {},
+        )
+    }
+}
+
+@Composable
+@Preview
+private fun HorizontalMonthSelectorOtherMonthPreview() {
+    Surface {
+        HorizontalMonthSelector(
+            selectedMonth = { Clock.today().minus(DatePeriod(months = 1)).yearMonth },
             onMonthSelected = {},
         )
     }
