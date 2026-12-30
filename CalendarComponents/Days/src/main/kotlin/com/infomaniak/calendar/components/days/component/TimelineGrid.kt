@@ -46,6 +46,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -141,24 +142,44 @@ internal fun HourLines(state: TimelineState, modifier: Modifier = Modifier) {
  * [TimelineDefaults.HourGutterWidth]. Midnight is labelled again at the bottom. Pair it with
  * [HourLines] sharing the same [state]. The edges of [markedSpan] off the hour get their minutes
  * labelled too, ending where the widest hour label ends, hiding the hour labels they overlap.
+ *
+ * Given a [currentMinute], the current time is labelled too, in a [CurrentTimeLabel] ending
+ * [currentTimeEndPadding] short of the gutter's end (beside the dot of a [CurrentTimeIndicator]),
+ * hiding the hour labels it overlaps. It may reach up to [currentTimeOverhang] before the gutter's start, its text
+ * shrinking to fit there, and gives way to the minute labels it would cover.
  */
 @Composable
-internal fun HourLabels(state: TimelineState, modifier: Modifier = Modifier, markedSpan: () -> MinuteSpan? = { null }) {
+internal fun HourLabels(
+    state: TimelineState,
+    modifier: Modifier = Modifier,
+    markedSpan: () -> MinuteSpan? = { null },
+    currentMinute: () -> Int? = { null },
+    currentTimeEndPadding: Dp = 0.dp,
+    currentTimeOverhang: Dp = 0.dp,
+) {
     val markedMinutes by remember(markedSpan) {
         derivedStateOf { markedSpan().let { listOfNotNull(it?.start, it?.end) }.filter { it % MINUTES_PER_HOUR != 0 } }
     }
+    val currentMinuteOfDay = currentMinute()
 
     Layout(
         modifier = modifier.timelineHeight(state),
         content = {
             for (hour in FIRST_LABELLED_HOUR..HOURS_PER_DAY) HourLabel(hour)
             markedMinutes.forEach { MinuteLabel(it, Modifier.layoutId(it)) }
+            currentMinuteOfDay?.let { CurrentTimeLabel(it, Modifier.layoutId(CurrentTimeLabelId)) }
         },
     ) { measurables, constraints ->
         val labelConstraints = Constraints(maxWidth = constraints.maxWidth)
         val hourCount = HOURS_PER_DAY - FIRST_LABELLED_HOUR + 1
         val hourLabels = measurables.take(hourCount).map { it.measure(labelConstraints) }
-        val minuteLabels = measurables.drop(hourCount).map { it.measure(labelConstraints) to it.layoutId as Int }
+        val (currentTimeMeasurables, minuteMeasurables) = measurables.drop(hourCount).partition {
+            it.layoutId == CurrentTimeLabelId
+        }
+        val minuteLabels = minuteMeasurables.map { it.measure(labelConstraints) to it.layoutId as Int }
+        val currentTimeEnd = constraints.maxWidth - currentTimeEndPadding.roundToPx()
+        val currentTimeConstraints = Constraints(maxWidth = (currentTimeEnd + currentTimeOverhang.roundToPx()).coerceAtLeast(0))
+        val currentTimeLabel = currentTimeMeasurables.firstOrNull()?.measure(currentTimeConstraints)
 
         val hourLabelsEnd = (constraints.maxWidth + hourLabels.maxOf { it.width }) / 2
 
@@ -172,16 +193,27 @@ internal fun HourLabels(state: TimelineState, modifier: Modifier = Modifier, mar
         val minuteBounds = minuteLabels.map { (label, minuteOfDay) ->
             label.boundsOn(minuteOfDay, x = hourLabelsEnd - label.width)
         }
+        // The edited time matters more than the current one: the pill gives way to the minute labels it would cover.
+        val currentTimeBounds = if (currentTimeLabel != null && currentMinuteOfDay != null) {
+            currentTimeLabel.boundsOn(currentMinuteOfDay, x = currentTimeEnd - currentTimeLabel.width)
+                .takeIf { bounds -> minuteBounds.none { it.overlaps(bounds) } }
+        } else {
+            null
+        }
+        val labelBounds = minuteBounds + listOfNotNull(currentTimeBounds)
 
         layout(constraints.maxWidth, constraints.maxHeight) {
             hourLabels.forEachIndexed { index, label ->
                 val bounds = label.centredOn((index + FIRST_LABELLED_HOUR) * MINUTES_PER_HOUR)
-                if (minuteBounds.none { it.overlaps(bounds) }) label.placeRelative(bounds.topLeft)
+                if (labelBounds.none { it.overlaps(bounds) }) label.placeRelative(bounds.topLeft)
             }
             minuteLabels.forEachIndexed { index, (label, _) -> label.placeRelative(minuteBounds[index].topLeft) }
+            currentTimeBounds?.let { currentTimeLabel?.placeRelative(it.topLeft) }
         }
     }
 }
+
+private object CurrentTimeLabelId
 
 /** Makes the composable as tall as the whole day at the zoom level of [state]. */
 private fun Modifier.timelineHeight(state: TimelineState): Modifier = layout { measurable, constraints ->

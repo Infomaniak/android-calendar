@@ -32,7 +32,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.infomaniak.designsystem.core.theme.EsdsTheme.extendedColorScheme
 
-private val DotRadius = 4.dp
+/** Radius of the dot on the start edge of [CurrentTimeLine], for whatever has to sit beside it. */
+val CurrentTimeDotRadius = 4.dp
 private val LineWidth = 1.dp
 
 /**
@@ -50,7 +51,7 @@ fun CurrentTimeLine(
 ) {
     val color = MaterialTheme.extendedColorScheme.datavizPink
 
-    Canvas(modifier = modifier.defaultMinSize(minHeight = DotRadius * 2)) {
+    Canvas(modifier = modifier.defaultMinSize(minHeight = CurrentTimeDotRadius * 2)) {
         val y = lineY()
 
         drawLine(
@@ -60,9 +61,9 @@ fun CurrentTimeLine(
             strokeWidth = LineWidth.toPx(),
         )
 
-        val inset = if (isDotInside) DotRadius.toPx() else 0f
+        val inset = if (isDotInside) CurrentTimeDotRadius.toPx() else 0f
         val startX = if (layoutDirection == LayoutDirection.Ltr) inset else size.width - inset
-        drawCircle(color = color, radius = DotRadius.toPx(), center = Offset(startX, y))
+        drawCircle(color = color, radius = CurrentTimeDotRadius.toPx(), center = Offset(startX, y))
     }
 }
 
