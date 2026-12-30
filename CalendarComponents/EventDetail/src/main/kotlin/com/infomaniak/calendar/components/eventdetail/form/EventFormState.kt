@@ -43,7 +43,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
-import java.net.URI
 import kotlin.time.Duration
 
 fun interface RecurrenceFormatter {
@@ -135,10 +134,31 @@ class EventFormState(
             && titleTextState.text.length <= TITLE_MAX_CHARACTERS
             && isKMeetUrlValid()
 
-    private fun isKMeetUrlValid(): Boolean {
-        val text = kMeetUrlState.text ?: return true
-        return text.isEmpty() || isKMeetUrl(text)
+    private val kMeetUrl: String? get() = kMeetUrlState.text?.trim()?.ifEmpty { null }
+
+    /** The typed kMeet URL in the chosen calendar, for the host to check and report with [setKMeetUrlValidity]. */
+    val kMeetUrlToCheck: KMeetUrlCheck? get() = kMeetUrl?.let { KMeetUrlCheck(calendarId = calendar.id, url = it) }
+
+    private var checkedKMeetUrl by mutableStateOf<CheckedKMeetUrl?>(null)
+
+    /** Whether the typed kMeet URL was checked and found invalid, `false` while it is being checked. */
+    val isKMeetUrlInvalid: Boolean
+        get() {
+            val check = kMeetUrlToCheck ?: return false
+            return checkedKMeetUrl == CheckedKMeetUrl(check, isValid = false)
+        }
+
+    fun setKMeetUrlValidity(check: KMeetUrlCheck, isValid: Boolean) {
+        checkedKMeetUrl = CheckedKMeetUrl(check, isValid)
     }
+
+    /** No kMeet URL, or the typed one was checked and found valid: not saveable while it is being checked. */
+    private fun isKMeetUrlValid(): Boolean {
+        val check = kMeetUrlToCheck ?: return true
+        return checkedKMeetUrl == CheckedKMeetUrl(check, isValid = true)
+    }
+
+    private data class CheckedKMeetUrl(val check: KMeetUrlCheck, val isValid: Boolean)
 
     fun clearKMeetUrl() {
         kMeetUrlState = KMeetUrlState.Empty
@@ -196,7 +216,7 @@ class EventFormState(
             location = location,
             attendees = attendees,
             initialOrganizer = (organizerSource as? OrganizerSource.Static)?.organizer,
-            kMeetUrl = kMeetUrlState.text?.trim()?.ifEmpty { null },
+            kMeetUrl = kMeetUrl,
             description = descriptionTextState.text.toString().ifEmpty { null },
             reminders = reminders.toList(),
             availability = availability.value,
@@ -208,12 +228,6 @@ class EventFormState(
         const val DESCRIPTION_MAX_CHARACTERS = 10_000
         const val TITLE_MAX_CHARACTERS = 150
         const val MAX_REMINDERS = 5
-
-        fun isKMeetUrl(text: String): Boolean {
-            val uri = runCatching { URI(text.trim()) }.getOrNull() ?: return false
-            val host = uri.host ?: return false
-            return uri.scheme.equals("https", ignoreCase = true) && host.split('.').any { it.equals("kmeet", ignoreCase = true) }
-        }
 
         /** A new event on [date] in [calendar], lasting [eventDuration]. */
         fun default(
@@ -262,6 +276,9 @@ class EventFormState(
         }
     }
 }
+
+/** A kMeet [url] to check, valid or not depending on the organizations of the account owning [calendarId]. */
+data class KMeetUrlCheck(val calendarId: String, val url: String)
 
 @Stable
 sealed interface KMeetUrlState {

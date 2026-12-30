@@ -55,7 +55,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.infomaniak.calendar.components.eventdetail.component.items.ItemIcon
 import com.infomaniak.calendar.components.eventdetail.detail.component.CompactTextField
-import com.infomaniak.calendar.components.eventdetail.form.EventFormState.Companion.isKMeetUrl
 import com.infomaniak.calendar.components.eventdetail.form.KMeetUrlState
 import com.infomaniak.calendar.components.eventdetail.theme.CustomColors
 import com.infomaniak.calendar.components.resources.R
@@ -103,6 +102,7 @@ private val LOADING_INDICATOR_DELAY = 600.milliseconds
 @Composable
 internal fun KMeetEditable(
     state: () -> KMeetUrlState,
+    isUrlInvalid: () -> Boolean,
     shapes: ListItemShapes,
     onGenerateKMeetUrl: () -> Unit,
     onClearKMeetUrl: () -> Unit,
@@ -132,6 +132,7 @@ internal fun KMeetEditable(
             if (kMeetUrlState is KMeetUrlState.Filled) {
                 KMeetTextField(
                     state = kMeetUrlState.textFieldState,
+                    isInvalidLink = isUrlInvalid(),
                 )
             } else {
                 Row(
@@ -190,10 +191,9 @@ private fun TrailingButtonIcon(imageVector: ImageVector, contentDescription: Str
 @Composable
 private fun KMeetTextField(
     state: TextFieldState,
+    isInvalidLink: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val isInvalidLink = state.text.isNotEmpty() && !isKMeetUrl(state.text.toString())
-
     CompactTextField(
         state = state,
         modifier = modifier,
@@ -246,6 +246,7 @@ private fun PreviewKMeetTextField() {
         Surface {
             KMeetEditable(
                 state = { KMeetUrlState.Empty },
+                isUrlInvalid = { false },
                 onGenerateKMeetUrl = {},
                 onClearKMeetUrl = {},
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
@@ -261,6 +262,7 @@ private fun PreviewKMeetTextFieldLoading() {
         Surface {
             KMeetEditable(
                 state = { KMeetUrlState.Loading },
+                isUrlInvalid = { false },
                 loadingIndicatorDelay = Duration.ZERO,
                 onGenerateKMeetUrl = {},
                 onClearKMeetUrl = {},
@@ -277,6 +279,23 @@ private fun PreviewKMeetTextFieldWithUrl() {
         Surface {
             KMeetEditable(
                 state = { KMeetUrlState.Filled(TextFieldState("https://kmeet.infomaniak.com/uid")) },
+                isUrlInvalid = { false },
+                onGenerateKMeetUrl = {},
+                onClearKMeetUrl = {},
+                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewKMeetTextFieldWithInvalidUrl() {
+    MaterialTheme {
+        Surface {
+            KMeetEditable(
+                state = { KMeetUrlState.Filled(TextFieldState("https://meet.example.com/uid")) },
+                isUrlInvalid = { true },
                 onGenerateKMeetUrl = {},
                 onClearKMeetUrl = {},
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),

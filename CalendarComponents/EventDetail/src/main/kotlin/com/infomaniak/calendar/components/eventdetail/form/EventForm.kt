@@ -163,6 +163,7 @@ fun EventForm(
             item {
                 KMeetEditable(
                     state = { state.kMeetUrlState },
+                    isUrlInvalid = { state.isKMeetUrlInvalid },
                     shapes = it,
                     onGenerateKMeetUrl = onGenerateKMeetUrl,
                     onClearKMeetUrl = state::clearKMeetUrl,
